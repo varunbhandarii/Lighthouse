@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.devvit/
+.env*
+*.log
+coverage/
+
+# Local Phase 0 helper binaries; regenerate with scripts/install-local-tools.ps1.
+tools/bin/
+tools/*.zip
+
+# OS/editor noise.
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

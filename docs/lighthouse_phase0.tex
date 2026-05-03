@@ -1,0 +1,886 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================ PACKAGES ============================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+
+% ============================ COLORS ============================
+\definecolor{lhprimary}{HTML}{0F4C81}
+\definecolor{lhaccent}{HTML}{D97706}
+\definecolor{lhgray}{HTML}{4A4A4A}
+\definecolor{lhlight}{HTML}{F3F4F6}
+\definecolor{lhgreen}{HTML}{059669}
+\definecolor{lhred}{HTML}{DC2626}
+\definecolor{codebg}{HTML}{F8F8F8}
+
+% ============================ HYPERREF ============================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=lhprimary,
+    urlcolor=lhprimary,
+    citecolor=lhprimary,
+    pdftitle={Lighthouse Phase 0 - Foundation \& Scaffolding},
+    pdfauthor={Varun Bhandari},
+    pdfsubject={Phase 0 Implementation Plan},
+    pdfkeywords={Reddit, Devvit, Phase 0, Setup}
+}
+
+% ============================ TITLES ============================
+\titleformat{\section}{\Large\bfseries\color{lhprimary}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{lhprimary}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{lhgray}}{\thesubsubsection}{0.6em}{}
+
+% ============================ HEADER / FOOTER ============================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{lhgray}{Lighthouse | Phase 0}}
+\fancyhead[R]{\textcolor{lhgray}{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lhprimary}\leaders\hrule height \headrulewidth\hfill}}
+
+% ============================ LISTINGS ============================
+\lstdefinestyle{codestyle}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\footnotesize\ttfamily,
+    breaklines=true,
+    captionpos=b,
+    frame=single,
+    rulecolor=\color{lhprimary!30},
+    keepspaces=true,
+    showstringspaces=false,
+    keywordstyle=\color{lhprimary}\bfseries,
+    commentstyle=\color{lhgray}\itshape,
+    stringstyle=\color{lhaccent}
+}
+\lstset{style=codestyle}
+
+\lstdefinelanguage{json}{
+    basicstyle=\footnotesize\ttfamily,
+    string=[s]{"}{"},
+    stringstyle=\color{lhaccent},
+    comment=[l]{//},
+    commentstyle=\color{lhgray}\itshape,
+    morestring=[b]",
+    showstringspaces=false
+}
+
+% ============================ TASK BOX ============================
+\newtcolorbox{taskbox}[1]{
+    colback=lhlight,
+    colframe=lhprimary,
+    arc=2pt,
+    boxrule=0.6pt,
+    title={\textbf{#1}},
+    coltitle=white,
+    colbacktitle=lhprimary,
+    fonttitle=\small\bfseries,
+    left=6pt,right=6pt,top=4pt,bottom=4pt,
+    enhanced
+}
+
+\newtcolorbox{tipbox}{
+    colback=lhgreen!8,
+    colframe=lhgreen,
+    arc=2pt,
+    boxrule=0.6pt,
+    left=6pt,right=6pt,top=4pt,bottom=4pt
+}
+
+\newtcolorbox{warnbox}{
+    colback=lhred!5,
+    colframe=lhred,
+    arc=2pt,
+    boxrule=0.6pt,
+    left=6pt,right=6pt,top=4pt,bottom=4pt
+}
+
+% ============================ DOCUMENT ============================
+\begin{document}
+
+% ----------- TITLE PAGE -----------
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+
+    {\large \textcolor{lhgray}{\textsc{Lighthouse}}}\\[0.4cm]
+    {\large \textcolor{lhgray}{Software Implementation Plan}}\\[1.5cm]
+
+    \rule{\linewidth}{1pt}\\[0.4cm]
+    {\Huge \textbf{\textcolor{lhprimary}{Phase 0}}}\\[0.4cm]
+    {\Large \textit{Foundation \& Scaffolding}}\\[0.5cm]
+    \rule{\linewidth}{1pt}\\[2cm]
+
+    \begin{tabular}{rl}
+        \textbf{Phase Window:}    & May 1 -- May 2, 2026 (Days 1--2 of 27) \\[0.2em]
+        \textbf{Duration:}        & 2 calendar days, $\sim$10 working hours \\[0.2em]
+        \textbf{Risk Level:}      & Low (mostly mechanical setup) \\[0.2em]
+        \textbf{Output:}          & Working dev loop, empty app on test sub \\[0.2em]
+        \textbf{Dependencies:}    & Reddit account, Node.js 22+, GitHub account \\[0.2em]
+        \textbf{Author:}          & Varun Bhandari \\[0.2em]
+        \textbf{Document Version:}& 1.0 \\[0.2em]
+    \end{tabular}
+
+    \vfill
+
+    \begin{tcolorbox}[colback=lhlight, colframe=lhaccent, arc=3pt]
+        \small
+        \textbf{What this document covers.} A task-by-task breakdown of the Phase 0
+        runway: account setup, tooling installation, project scaffolding, test subreddit
+        creation, LLM provider keys, repository hygiene, and the validation checklist that
+        gates promotion to Phase 1. Every task lists its purpose, the exact commands or
+        clicks required, expected outputs, common pitfalls, and a binary acceptance check.
+    \end{tcolorbox}
+
+    \vspace{0.6cm}
+    {\small \textcolor{lhgray}{\textcopyright\ 2026 Varun Bhandari. Lighthouse Implementation Plan, Phase 0 of 6.}}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Phase 0 at a Glance}
+% ============================================================
+
+Phase 0 is mechanical, not creative. The single goal is to reach the moment where you can
+type \texttt{npm run dev}, submit a post on your test subreddit, and watch a
+\texttt{console.log} fire from a Devvit trigger. Every task in this phase exists to
+guarantee that moment happens reliably and repeatably.
+
+Skipping or rushing Phase 0 is the most common failure mode for hackathon projects:
+contestants discover on day 18 that they have no API key, that their Reddit account is
+sandbox-restricted, that they cannot install their own app on a community they do not
+moderate, or that their LLM provider requires a credit card they do not have. Each of
+these is a one-hour problem on day 1 and a project-killing problem on day 18.
+
+\subsection{Phase Goals}
+\begin{enumerate}[leftmargin=2em, itemsep=2pt]
+    \item A reproducible local development loop with hot reload.
+    \item A live test subreddit you fully own and moderate.
+    \item An empty Devvit app installed on that subreddit, capable of receiving events.
+    \item LLM provider accounts and API keys verified working with a one-token canary call.
+    \item A clean Git repository with CI checks (typecheck, lint) passing on the empty
+          scaffold.
+    \item A documented "how to run this from scratch" path so a teammate (or future you)
+          could reset the environment in 15 minutes.
+\end{enumerate}
+
+\subsection{Non-Goals}
+Things that are deliberately \emph{not} in scope for Phase 0:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item Any feature extraction or scoring logic (that is Phase 1).
+    \item Any UI components beyond the default Devvit Web template.
+    \item Any LLM calls beyond a one-token connectivity check.
+    \item Any Redis schema implementation (the keys are reserved, not populated).
+    \item Any documentation aimed at moderators or judges (deferred to Phase 6).
+\end{itemize}
+
+\subsection{Success Definition}
+Phase 0 is complete when all eight items in the Phase 0 acceptance checklist (Section~\ref{sec:checklist})
+are checked. No item is optional; partial completion is a Phase 1 blocker.
+
+\begin{center}
+\begin{tcolorbox}[colback=lhprimary!8, colframe=lhprimary, arc=3pt, width=0.85\linewidth]
+    \centering
+    \textbf{Phase 0 Definition of Done}\\[0.3em]
+    \emph{A test post submitted to the test subreddit produces a console log entry from
+    the Lighthouse app within 5 seconds, viewable in \texttt{devvit logs}, while CI passes
+    on the main branch.}
+\end{tcolorbox}
+\end{center}
+
+\subsection{Time Budget}
+\begin{tabularx}{\linewidth}{l l X r}
+    \toprule
+    \textbf{Block} & \textbf{Day} & \textbf{Activity} & \textbf{Hrs} \\
+    \midrule
+    1 & May 1 morning   & Account preparation, CLI install, repo bootstrap            & 2.0 \\
+    2 & May 1 midday    & Project scaffolding, \texttt{devvit.json} configuration     & 1.5 \\
+    3 & May 1 afternoon & Test subreddit creation, app upload \& install              & 1.5 \\
+    4 & May 2 morning   & LLM provider accounts, API keys, canary tests               & 1.5 \\
+    5 & May 2 midday    & Reserved Redis namespace, settings stub, trigger smoke test & 1.5 \\
+    6 & May 2 afternoon & CI setup, README skeleton, Phase 0 acceptance walkthrough   & 2.0 \\
+    \midrule
+    \multicolumn{3}{l}{\textbf{Total}} & \textbf{10.0} \\
+    \bottomrule
+\end{tabularx}
+
+\bigskip
+\begin{tipbox}
+\textbf{Pacing tip.} If by end of Day 1 you do not have an empty app installed on a
+real test sub with a working trigger, stop and resolve before starting Day 2. Phase 1
+assumes the runway is fully built.
+\end{tipbox}
+
+% ============================================================
+\section{Task 0.1 --- Account Preparation}
+% ============================================================
+
+\subsection{Purpose}
+Reddit, Devvit, and at least two LLM providers all need accounts in good standing. New
+accounts on any of these can hit gated rate limits, identity verification, or human review
+delays --- problems best discovered now, not on day 18.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{Reddit Account Audit}
+Use a Reddit account with at least 30 days of age and non-zero karma. New accounts cannot
+moderate or create subreddits in many cases.
+
+\begin{taskbox}{T-0.1.1 --- Verify Reddit account eligibility}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Log into the Reddit account intended for development.
+    \item Confirm: account age $\geq 30$~days, total karma $\geq 10$, email verified, 2FA
+          enabled.
+    \item Visit \url{https://www.reddit.com/subreddits/create} and confirm the form is
+          accessible (some accounts are gated from creating subs).
+    \item If gated, switch to an older account or wait out the restriction before
+          proceeding. Do \emph{not} create a brand new account today.
+\end{enumerate}
+\textbf{Acceptance:} You can load the "Create Community" page without warnings.
+\end{taskbox}
+
+\subsubsection{Reddit Developer Enrollment}
+Devvit requires accepting the developer terms and (in some flows) joining the developer
+beta program.
+
+\begin{taskbox}{T-0.1.2 --- Enroll as a Reddit developer}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Visit \url{https://developers.reddit.com}.
+    \item Sign in with the verified Reddit account.
+    \item Accept the Developer Platform Terms of Service when prompted.
+    \item Join \texttt{r/Devvit} and the official Devvit Discord (link from
+          \texttt{r/Devvit} sidebar). These are the support channels you will rely on.
+\end{enumerate}
+\textbf{Acceptance:} \url{https://developers.reddit.com/apps} loads your (currently empty)
+app dashboard.
+\end{taskbox}
+
+\subsubsection{LLM Provider Accounts}
+Two providers are required: a primary (Stage 2 default) and a fallback. The recommendation
+is Google Gemini Flash as primary (most generous free tier, lowest latency at small token
+counts) and Groq as fallback (free tier, very fast inference on Llama variants).
+
+\begin{taskbox}{T-0.1.3 --- Create primary LLM account (Google Gemini)}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Visit \url{https://aistudio.google.com}.
+    \item Sign in with a Google account; accept terms.
+    \item Click "Get API key" $\rightarrow$ "Create API key in new project".
+    \item Copy the API key into a password manager under "LLM / Lighthouse / Gemini".
+    \item Record the rate limits visible on the dashboard (free tier as of mid-2026 is
+          generous but bounded).
+\end{enumerate}
+\textbf{Acceptance:} A successful one-token \texttt{curl} call to
+\texttt{generativelanguage.googleapis.com} returns a 200. (See Task 0.4 for the exact
+command.)
+\end{taskbox}
+
+\begin{taskbox}{T-0.1.4 --- Create fallback LLM account (Groq)}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Visit \url{https://console.groq.com}.
+    \item Sign up; accept terms; verify email.
+    \item Navigate to "API Keys" and create a new key.
+    \item Store under "LLM / Lighthouse / Groq" in the password manager.
+\end{enumerate}
+\textbf{Acceptance:} A successful one-token \texttt{curl} call to \texttt{api.groq.com}
+returns a 200.
+\end{taskbox}
+
+\begin{warnbox}
+\textbf{Do not commit API keys to Git.} They will be configured later as Devvit secret
+settings (server-side only). Phase 0 keeps them in your password manager and your local
+shell environment, never in code.
+\end{warnbox}
+
+\subsubsection{GitHub Repository}
+\begin{taskbox}{T-0.1.5 --- Create the repository}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Create a new GitHub repo named \texttt{lighthouse} (private until submission).
+    \item Choose: TypeScript \texttt{.gitignore}, MIT or Apache-2.0 license, no README
+          yet (the Devvit template will provide one).
+    \item Clone locally to \texttt{\textasciitilde/projects/lighthouse}.
+\end{enumerate}
+\textbf{Acceptance:} \texttt{git status} in the clone returns "nothing to commit".
+\end{taskbox}
+
+% ============================================================
+\section{Task 0.2 --- Local Toolchain}
+% ============================================================
+
+\subsection{Purpose}
+A reproducible toolchain on your laptop that matches what Devvit's CI/runtime expects.
+Mismatches between local Node versions and Devvit-hosted runtime are a frequent source of
+"works on my machine" bugs.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{Node.js and Package Manager}
+\begin{taskbox}{T-0.2.1 --- Install Node.js 22 LTS}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Install \texttt{nvm} if not already present:
+          \texttt{curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash}.
+    \item \texttt{nvm install 22 \&\& nvm use 22 \&\& nvm alias default 22}.
+    \item Verify: \texttt{node -v} prints \texttt{v22.x.x}; \texttt{npm -v} prints
+          \texttt{10.x} or higher.
+\end{enumerate}
+\textbf{Acceptance:} \texttt{node -v} returns version 22 or higher.
+\end{taskbox}
+
+\subsubsection{Devvit CLI}
+\begin{taskbox}{T-0.2.2 --- Install the Devvit CLI}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item \texttt{npm install -g devvit}.
+    \item Verify: \texttt{devvit --version} returns a version string.
+    \item Authenticate: \texttt{devvit login}. A browser opens; complete OAuth with the
+          Reddit developer account from T-0.1.2.
+    \item Confirm: \texttt{devvit whoami} prints your Reddit username.
+\end{enumerate}
+\textbf{Acceptance:} \texttt{devvit whoami} prints your username.
+\end{taskbox}
+
+\subsubsection{Editor and Extensions}
+\begin{taskbox}{T-0.2.3 --- Configure the editor}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item VS Code (or Cursor / your IDE of choice) with extensions: ESLint, Prettier,
+          TypeScript Vue Plugin (if Vue chosen), GitLens, Tailwind CSS IntelliSense.
+    \item Configure format-on-save with Prettier.
+    \item Set the workspace TypeScript to use the project's local installation rather
+          than the editor's bundled version.
+\end{enumerate}
+\textbf{Acceptance:} Saving a file auto-formats; ESLint warnings appear inline.
+\end{taskbox}
+
+\subsubsection{Helper Tools}
+\begin{taskbox}{T-0.2.4 --- Install supporting tools}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item \texttt{httpie} or \texttt{curl} for API canary calls.
+    \item \texttt{jq} for JSON manipulation in shell scripts.
+    \item \texttt{redis-cli} (optional, for inspecting Devvit Redis during dev).
+    \item \texttt{gh} (GitHub CLI) for repo management from terminal.
+\end{enumerate}
+\textbf{Acceptance:} \texttt{which curl jq gh} returns a path for each.
+\end{taskbox}
+
+% ============================================================
+\section{Task 0.3 --- Project Scaffolding}
+% ============================================================
+
+\subsection{Purpose}
+Bootstrap the Devvit Web project with the chosen framework, lock down configuration, and
+commit the baseline.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{Initialize Project}
+\begin{taskbox}{T-0.3.1 --- Run \texttt{devvit new}}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item In \texttt{\textasciitilde/projects}, run: \texttt{devvit new lighthouse}.
+    \item When prompted for a template, select \textbf{web-react-typescript} (or the
+          current equivalent --- the CLI menu wording may evolve).
+    \item Decline any optional features you do not need (payments, AI defaults).
+    \item \texttt{cd lighthouse \&\& npm install}.
+\end{enumerate}
+\textbf{Acceptance:} \texttt{npm run typecheck} (or \texttt{tsc --noEmit}) passes.
+\end{taskbox}
+
+\subsubsection{Configure \texttt{devvit.json}}
+The configuration file declares your app's identity, capabilities, and external network
+permissions.
+
+\begin{taskbox}{T-0.3.2 --- Author \texttt{devvit.json}}
+Edit \texttt{devvit.json} to include:
+\begin{lstlisting}[language=json]
+{
+  "name": "lighthouse",
+  "version": "0.0.1",
+  "permissions": {
+    "redis":     true,
+    "reddit":    { "asUser": false },
+    "media":     false,
+    "payments":  false,
+    "http": {
+      "domains": [
+        "generativelanguage.googleapis.com",
+        "api.groq.com",
+        "api.openai.com",
+        "api.anthropic.com"
+      ]
+    },
+    "triggers": [
+      "PostSubmit",
+      "CommentSubmit",
+      "AppInstall",
+      "AppUpgrade"
+    ],
+    "scheduler": true,
+    "modlog":    true
+  }
+}
+\end{lstlisting}
+\textbf{Acceptance:} \texttt{devvit upload --dry-run} (if available) reports a valid
+configuration. The file is committed.
+\end{taskbox}
+
+\subsubsection{TypeScript Strict Mode}
+\begin{taskbox}{T-0.3.3 --- Enable strict TypeScript}
+Edit \texttt{tsconfig.json} so the \texttt{compilerOptions} include:
+\begin{lstlisting}[language=json]
+{
+  "strict": true,
+  "noUncheckedIndexedAccess": true,
+  "noImplicitOverride": true,
+  "noPropertyAccessFromIndexSignature": false,
+  "noFallthroughCasesInSwitch": true,
+  "exactOptionalPropertyTypes": true,
+  "skipLibCheck": true,
+  "target": "ES2022",
+  "module": "ESNext",
+  "moduleResolution": "Bundler",
+  "esModuleInterop": true,
+  "isolatedModules": true,
+  "resolveJsonModule": true,
+  "lib": ["ES2022", "DOM", "DOM.Iterable"]
+}
+\end{lstlisting}
+\textbf{Acceptance:} \texttt{tsc --noEmit} runs without errors on the empty scaffold.
+\end{taskbox}
+
+\subsubsection{Folder Layout}
+Create the directory skeleton you will populate in later phases.
+
+\begin{taskbox}{T-0.3.4 --- Create project structure}
+\begin{lstlisting}[language=]
+lighthouse/
+  src/
+    server/
+      triggers/         # PostSubmit, CommentSubmit, AppInstall handlers
+      detection/
+        stage1/         # Phase 1: feature extractors
+        stage2/         # Phase 2: LLM provider abstraction
+        calibration/    # Phase 4: Beta-Bernoulli math
+      storage/          # Redis key helpers (typed wrappers)
+      ui/               # Devvit Custom Post components
+      menu/             # Context menu items
+      settings/         # Devvit Settings schema
+      scheduler/        # Phase 4: nightly jobs
+    shared/             # Types and constants used on both sides
+    client/             # Webview React app (Evidence Panel, Dashboard)
+  test/
+    fixtures/           # Phase 1: 200-item benchmark
+    unit/
+    integration/
+  docs/                 # README, MOD-GUIDE, PRIVACY (Phase 6)
+  scripts/              # Helper scripts (canary, seed, redeploy)
+  .github/
+    workflows/          # CI
+\end{lstlisting}
+\textbf{Acceptance:} \texttt{tree -L 3 -I node\_modules} prints the layout above.
+\end{taskbox}
+
+\subsubsection{Linting and Formatting}
+\begin{taskbox}{T-0.3.5 --- Configure ESLint and Prettier}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Add \texttt{eslint}, \texttt{@typescript-eslint/parser},
+          \texttt{@typescript-eslint/eslint-plugin}, \texttt{eslint-config-prettier},
+          \texttt{prettier} as dev dependencies.
+    \item Create \texttt{.eslintrc.cjs} extending \texttt{plugin:@typescript-eslint/recommended}
+          and \texttt{prettier}; enable \texttt{no-explicit-any}, \texttt{no-floating-promises}.
+    \item Create \texttt{.prettierrc} with: \texttt{singleQuote: true},
+          \texttt{trailingComma: 'all'}, \texttt{printWidth: 100},
+          \texttt{tabWidth: 2}.
+    \item Add npm scripts: \texttt{"lint": "eslint src --ext .ts,.tsx"},
+          \texttt{"format": "prettier --write src"},
+          \texttt{"typecheck": "tsc --noEmit"}.
+\end{enumerate}
+\textbf{Acceptance:} \texttt{npm run lint} and \texttt{npm run typecheck} both exit 0.
+\end{taskbox}
+
+% ============================================================
+\section{Task 0.4 --- Test Subreddit \& First Install}
+% ============================================================
+
+\subsection{Purpose}
+You need a real subreddit you fully moderate where you can install your unpublished app
+and freely submit, delete, and inspect content without affecting strangers.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{Create the Test Subreddit}
+\begin{taskbox}{T-0.4.1 --- Create r/LighthouseLab}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Visit \url{https://www.reddit.com/subreddits/create}.
+    \item Name: \texttt{LighthouseLab} (or any available name; "Lab" suffix is conventional).
+    \item Type: \textbf{Private} for now (flip to Public on day 25 for judges). Topic: any.
+    \item Add a brief description: "Development sandbox for the Lighthouse Devvit app."
+    \item Once created, you are the sole moderator with full permissions.
+\end{enumerate}
+\textbf{Acceptance:} You can submit a test post titled "hello" without errors.
+\end{taskbox}
+
+\subsubsection{Seed Test Content}
+\begin{taskbox}{T-0.4.2 --- Submit seed content}
+Submit at least: 3 self-text posts of varying length (short, medium, long), 2 link posts, and
+5 comments distributed across them. This gives Phase 1 a small live corpus immediately.
+\end{taskbox}
+
+\subsubsection{Upload and Install the App}
+\begin{taskbox}{T-0.4.3 --- First upload}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item From the project root: \texttt{devvit upload}.
+    \item The CLI will ask for a unique app name (it must be globally unique on the Devvit
+          platform). If \texttt{lighthouse} is taken, use \texttt{lighthouse-lh},
+          \texttt{lighthouse-mod}, etc.
+    \item On success, the CLI prints an install URL like
+          \texttt{https://developers.reddit.com/apps/<name>/install}.
+\end{enumerate}
+\textbf{Acceptance:} Visiting \url{https://developers.reddit.com/apps} shows your app
+listed.
+\end{taskbox}
+
+\begin{taskbox}{T-0.4.4 --- Install on r/LighthouseLab}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item Open the install URL printed by the upload step.
+    \item Select \texttt{r/LighthouseLab} from the dropdown.
+    \item Approve the requested permissions.
+    \item The page redirects to the subreddit, where the app is now active.
+\end{enumerate}
+\textbf{Acceptance:} \url{https://developers.reddit.com/apps/<name>/installations} lists
+\texttt{r/LighthouseLab}.
+\end{taskbox}
+
+\subsubsection{Live Reload Loop}
+\begin{taskbox}{T-0.4.5 --- Confirm \texttt{devvit playtest}}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item From the project root: \texttt{devvit playtest LighthouseLab}.
+    \item Make a trivial code change (e.g., edit a string in the default trigger handler).
+    \item Save. The CLI auto-deploys a private "playtest" version to your sub.
+    \item Submit a new post to \texttt{r/LighthouseLab} and confirm the change took effect
+          (e.g., new log line).
+\end{enumerate}
+\textbf{Acceptance:} A code edit propagates to your sub without a manual upload step.
+\end{taskbox}
+
+% ============================================================
+\section{Task 0.5 --- Smoke Tests}
+% ============================================================
+
+\subsection{Purpose}
+Prove the four critical capabilities --- triggers fire, Redis reads/writes, settings load,
+and external HTTPS calls succeed --- before they are needed in anger.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{Trigger Smoke Test}
+\begin{taskbox}{T-0.5.1 --- Confirm \texttt{PostSubmit} fires}
+Add a minimal \texttt{PostSubmit} handler:
+\begin{lstlisting}[language=]
+// src/server/triggers/postSubmit.ts
+import { Devvit } from '@devvit/public-api';
+
+Devvit.addTrigger({
+  event: 'PostSubmit',
+  onEvent: async (event, context) => {
+    console.log(
+      '[Lighthouse] PostSubmit',
+      JSON.stringify({
+        id: event.post?.id,
+        author: event.author?.name,
+        title: event.post?.title?.slice(0, 40),
+      })
+    );
+  },
+});
+\end{lstlisting}
+Run \texttt{devvit playtest LighthouseLab}, submit a post, then run
+\texttt{devvit logs LighthouseLab}.
+
+\textbf{Acceptance:} The log line appears within 5 seconds of submission.
+\end{taskbox}
+
+\subsubsection{Redis Smoke Test}
+\begin{taskbox}{T-0.5.2 --- Confirm Redis read/write}
+Extend the trigger to write a counter to Redis:
+\begin{lstlisting}[language=]
+import { Devvit } from '@devvit/public-api';
+
+Devvit.addTrigger({
+  event: 'PostSubmit',
+  onEvent: async (event, context) => {
+    const key = `lh:smoke:postCount`;
+    const count = await context.redis.incrBy(key, 1);
+    console.log('[Lighthouse] post count =', count);
+  },
+});
+\end{lstlisting}
+Submit three posts; expect log values 1, 2, 3.
+
+\textbf{Acceptance:} Counter increments monotonically across posts.
+\end{taskbox}
+
+\subsubsection{Settings Smoke Test}
+\begin{taskbox}{T-0.5.3 --- Confirm secret settings load}
+Declare a \texttt{TEST\_KEY} secret setting:
+\begin{lstlisting}[language=]
+// src/server/settings/index.ts
+import { Devvit } from '@devvit/public-api';
+
+Devvit.addSettings([
+  {
+    name: 'testKey',
+    label: 'Test API Key (Phase 0 only; remove in Phase 2)',
+    type: 'string',
+    isSecret: true,
+    scope: 'installation',
+  },
+]);
+\end{lstlisting}
+Set the value via the app's settings page, then read it from a trigger handler:
+\begin{lstlisting}[language=]
+const testKey = await context.settings.get<string>('testKey');
+console.log('[Lighthouse] testKey present:', Boolean(testKey));
+\end{lstlisting}
+\textbf{Acceptance:} The log prints \texttt{true} after you save a value, \texttt{false}
+when the field is empty.
+\end{taskbox}
+
+\subsubsection{Outbound HTTPS Smoke Test}
+\begin{taskbox}{T-0.5.4 --- Confirm allow-listed fetch}
+From a trigger or a temporary scheduled job, make a one-token call to Gemini Flash:
+\begin{lstlisting}[language=]
+const apiKey = await context.settings.get<string>('testKey');
+const url =
+  'https://generativelanguage.googleapis.com/v1beta/models/' +
+  'gemini-1.5-flash-latest:generateContent?key=' + apiKey;
+
+const r = await fetch(url, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    contents: [{ parts: [{ text: 'Reply with "ok".' }] }],
+    generationConfig: { maxOutputTokens: 5 },
+  }),
+});
+console.log('[Lighthouse] gemini canary status =', r.status);
+\end{lstlisting}
+\textbf{Acceptance:} The status logs \texttt{200}. If you see a network error, recheck
+the \texttt{http.domains} list in \texttt{devvit.json} and re-upload.
+\end{taskbox}
+
+\begin{warnbox}
+\textbf{Remove the test setting and the canary code before Phase 1.} Leaving
+\texttt{testKey} in production confuses moderators during install. Phase 2 will introduce
+the real \texttt{llmApiKey} setting.
+\end{warnbox}
+
+% ============================================================
+\section{Task 0.6 --- Repository Hygiene \& CI}
+% ============================================================
+
+\subsection{Purpose}
+Lock down code quality automation now so that every Phase 1 commit ships with type and
+lint guarantees. CI failures on day 20 should be impossible because of slow drift.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{\texttt{.gitignore} and Pre-Commit}
+\begin{taskbox}{T-0.6.1 --- Solidify \texttt{.gitignore}}
+Ensure the following are ignored: \texttt{node\_modules/}, \texttt{dist/},
+\texttt{.devvit/}, \texttt{.env*}, \texttt{*.log}, \texttt{coverage/}, OS-specific files,
+editor caches.
+
+Optionally, install \texttt{husky} + \texttt{lint-staged} to run typecheck and lint on
+staged files before each commit.
+
+\textbf{Acceptance:} \texttt{git status} after a fresh \texttt{npm install} shows no
+candidate-for-commit \texttt{node\_modules}.
+\end{taskbox}
+
+\subsubsection{GitHub Actions CI}
+\begin{taskbox}{T-0.6.2 --- Author \texttt{.github/workflows/ci.yml}}
+Three jobs run on every push and PR: typecheck, lint, and (later) test.
+\begin{lstlisting}[language=]
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: 'npm' }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # - run: npm test    # Re-enable in Phase 1 once tests exist
+\end{lstlisting}
+\textbf{Acceptance:} A push to \texttt{main} produces a green check on GitHub.
+\end{taskbox}
+
+\subsubsection{Branching Strategy}
+\begin{taskbox}{T-0.6.3 --- Adopt a lightweight branching model}
+Solo project; keep it simple:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \texttt{main}: always green, always playtest-deployable.
+    \item \texttt{phase-N-...}: short-lived feature branches, squash-merged.
+    \item Tags: \texttt{v0.0.1-phase0} on the Phase 0 acceptance commit.
+\end{itemize}
+\textbf{Acceptance:} \texttt{git tag} lists \texttt{v0.0.1-phase0}.
+\end{taskbox}
+
+\subsubsection{README Skeleton}
+\begin{taskbox}{T-0.6.4 --- Stub the README}
+A 6-section README skeleton so Phase 6 has somewhere to land:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{Lighthouse} (one-line pitch).
+    \item \textbf{Problem} (placeholder).
+    \item \textbf{How it works} (placeholder; refer to SRS).
+    \item \textbf{Install} (placeholder; populated in Phase 6).
+    \item \textbf{Development setup} (populate now; this exact list of Phase 0 commands).
+    \item \textbf{License}.
+\end{enumerate}
+The "Development setup" section should be precise enough that a new contributor could
+clone the repo and reach a green \texttt{npm run typecheck} in under 10 minutes.
+
+\textbf{Acceptance:} README is committed; the Development setup is correct.
+\end{taskbox}
+
+% ============================================================
+\section{Task 0.7 --- Reserved Redis Namespace}
+% ============================================================
+
+\subsection{Purpose}
+Phase 1 will rapidly populate Redis with verdict objects, calibration counters, and audit
+events. Reserving and documenting the key namespace now prevents collisions and rewrites
+later.
+
+\subsection{Sub-Tasks}
+
+\subsubsection{Document the Schema}
+\begin{taskbox}{T-0.7.1 --- Commit \texttt{docs/redis-schema.md}}
+Copy Appendix~C of the SRS into \texttt{docs/redis-schema.md} verbatim, then add a short
+header explaining: namespacing rules (all keys begin \texttt{lh:}), TTL conventions,
+naming style (snake-case identifiers, colon-separated segments), and a "do not collide
+with these prefixes" warning for Phase 1.
+\end{taskbox}
+
+\subsubsection{Typed Helper Stubs}
+\begin{taskbox}{T-0.7.2 --- Create \texttt{src/server/storage/keys.ts}}
+A single file that centralises every key-builder so Phase 1 cannot accidentally use a
+stringly-typed key:
+\begin{lstlisting}[language=]
+export const keys = {
+  cfg:           (sub: string) => `lh:cfg:${sub}`,
+  verdict:       (id: string)  => `lh:verdict:${id}`,
+  cache:         (sha: string) => `lh:cache:${sha}`,
+  budget:        (sub: string, day: string) => `lh:budget:${sub}:${day}`,
+  calibration:   (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
+  feedback:      (sub: string) => `lh:fb:${sub}`,
+  flagged:       (sub: string) => `lh:flagged:${sub}`,
+  offenders:     (sub: string) => `lh:offenders:${sub}`,
+  audit:         (sub: string) => `lh:audit:${sub}`,
+  dashboardPost: (sub: string) => `lh:dashboard_post:${sub}`,
+} as const;
+\end{lstlisting}
+\textbf{Acceptance:} Importing \texttt{keys} from anywhere in \texttt{server/} works;
+\texttt{tsc --noEmit} is green.
+\end{taskbox}
+
+% ============================================================
+\section{Phase 0 Acceptance Checklist}
+\label{sec:checklist}
+% ============================================================
+
+The phase is complete when every item below is true. Run through this list at the end of
+Day 2; do not begin Phase 1 with any item unchecked.
+
+\begin{longtable}{p{0.6cm} p{1.5cm} p{12cm}}
+    \toprule
+    \textbf{\#} & \textbf{Task} & \textbf{Acceptance Criterion} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{\#} & \textbf{Task} & \textbf{Acceptance Criterion} \\
+    \midrule
+    \endhead
+    $\square$ & T-0.1.2 & \url{https://developers.reddit.com/apps} loads my (initially empty) app dashboard with my username. \\
+    $\square$ & T-0.1.3 & A one-token \texttt{curl} to Gemini Flash returns HTTP 200 with valid JSON. \\
+    $\square$ & T-0.1.4 & A one-token \texttt{curl} to Groq returns HTTP 200 with valid JSON. \\
+    $\square$ & T-0.2.2 & \texttt{devvit whoami} prints my Reddit username. \\
+    $\square$ & T-0.3.1 & \texttt{npm run typecheck} on the fresh scaffold exits 0. \\
+    $\square$ & T-0.3.2 & \texttt{devvit.json} declares \texttt{redis}, \texttt{reddit}, \texttt{http.domains} (4 LLM hosts), four triggers, scheduler, modlog. \\
+    $\square$ & T-0.3.5 & \texttt{npm run lint} exits 0; format-on-save works in editor. \\
+    $\square$ & T-0.4.1 & \texttt{r/LighthouseLab} (or chosen name) exists; I am the sole moderator. \\
+    $\square$ & T-0.4.3 & My app is listed at \url{https://developers.reddit.com/apps}. \\
+    $\square$ & T-0.4.4 & The app's installations page lists \texttt{r/LighthouseLab}. \\
+    $\square$ & T-0.4.5 & \texttt{devvit playtest} reflects code changes within seconds of save. \\
+    $\square$ & T-0.5.1 & A new post produces a \texttt{[Lighthouse] PostSubmit} log within 5~seconds. \\
+    $\square$ & T-0.5.2 & The \texttt{lh:smoke:postCount} counter in Redis increments monotonically. \\
+    $\square$ & T-0.5.3 & Reading the \texttt{testKey} setting after saving returns its value at runtime. \\
+    $\square$ & T-0.5.4 & A canary \texttt{fetch} to Gemini Flash returns HTTP 200 from inside the Devvit runtime. \\
+    $\square$ & T-0.6.1 & \texttt{git status} on a clean checkout shows no \texttt{node\_modules} or \texttt{.env} candidates. \\
+    $\square$ & T-0.6.2 & A push to \texttt{main} triggers a green CI check on GitHub. \\
+    $\square$ & T-0.6.3 & The commit at the end of Phase 0 is tagged \texttt{v0.0.1-phase0}. \\
+    $\square$ & T-0.6.4 & \texttt{README.md} ``Development setup'' section is accurate end-to-end. \\
+    $\square$ & T-0.7.1 & \texttt{docs/redis-schema.md} is committed and matches SRS Appendix~C. \\
+    $\square$ & T-0.7.2 & \texttt{src/server/storage/keys.ts} compiles and is importable. \\
+    \bottomrule
+\end{longtable}
+
+% ============================================================
+\section{Common Pitfalls and Their Fixes}
+% ============================================================
+
+\begin{tabularx}{\linewidth}{p{4.5cm} X}
+    \toprule
+    \textbf{Pitfall} & \textbf{Fix} \\
+    \midrule
+    \texttt{devvit upload} fails with ``app name taken''             & Names are global; pick a unique variant (\texttt{lighthouse-lh}, \texttt{lh-modtools}). \\
+    \texttt{fetch} hits a network-deny inside the Devvit runtime     & Add the host to \texttt{http.domains} in \texttt{devvit.json} and re-upload. Devvit caches the manifest. \\
+    Triggers don't fire after install                                & Confirm the install completed (the install URL must redirect, not error); check \texttt{devvit logs} for runtime errors during boot. \\
+    \texttt{devvit playtest} cannot find the sub                     & The CLI is case-sensitive on some platforms. Use exact case: \texttt{LighthouseLab}, not \texttt{lighthouselab}. \\
+    Type errors surface only after \texttt{npm install}              & A dependency upgraded its types. Pin versions in Phase 0; do not use \texttt{caret} ranges casually. \\
+    Gemini canary returns 403                                        & Most often: API key copied incorrectly, or the key is from a Google account whose project has not enabled the Generative Language API. \\
+    Redis returns \texttt{null} unexpectedly                         & Devvit Redis namespaces are scoped per installation; if you uninstall and reinstall, prior keys are gone. \\
+    Ports / firewalls block local OAuth on \texttt{devvit login}     & Try a different network; corporate VPNs often block the OAuth callback to localhost. \\
+    \bottomrule
+\end{tabularx}
+
+% ============================================================
+\section{Promotion to Phase 1}
+% ============================================================
+
+When all 21 acceptance items are checked:
+\begin{enumerate}[leftmargin=2em, itemsep=2pt]
+    \item Tag the commit: \texttt{git tag v0.0.1-phase0 \&\& git push --tags}.
+    \item Open a Phase 1 branch: \texttt{git checkout -b phase-1-stage1-engine}.
+    \item Begin Phase 1 (Detection Engine Core / Stage 1) on Day 3 with a clean slate.
+\end{enumerate}
+
+\vspace{1em}
+\begin{center}
+    \rule{0.3\linewidth}{0.6pt} \\[0.5em]
+    \textit{End of Phase 0 --- Foundation \& Scaffolding}
+\end{center}
+
+\end{document}

@@ -1,0 +1,1157 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================ PACKAGES ============================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+
+% ============================ COLORS ============================
+\definecolor{lhprimary}{HTML}{0F4C81}
+\definecolor{lhaccent}{HTML}{D97706}
+\definecolor{lhgray}{HTML}{4A4A4A}
+\definecolor{lhlight}{HTML}{F3F4F6}
+\definecolor{codebg}{HTML}{F8F8F8}
+
+% ============================ HYPERREF ============================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=lhprimary,
+    urlcolor=lhprimary,
+    citecolor=lhprimary,
+    pdftitle={Lighthouse - Software Requirements Specification},
+    pdfauthor={Varun Bhandari},
+    pdfsubject={SRS Document},
+    pdfkeywords={Reddit, Devvit, AI Detection, Moderation}
+}
+
+% ============================ TITLES ============================
+\titleformat{\section}{\Large\bfseries\color{lhprimary}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{lhprimary}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{lhgray}}{\thesubsubsection}{0.6em}{}
+
+% ============================ HEADER / FOOTER ============================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{lhgray}{Lighthouse SRS v1.0}}
+\fancyhead[R]{\textcolor{lhgray}{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lhprimary}\leaders\hrule height \headrulewidth\hfill}}
+
+% ============================ LISTINGS ============================
+\lstdefinestyle{codestyle}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\footnotesize\ttfamily,
+    breaklines=true,
+    captionpos=b,
+    frame=single,
+    rulecolor=\color{lhprimary!30},
+    keepspaces=true,
+    showstringspaces=false,
+    keywordstyle=\color{lhprimary}\bfseries,
+    commentstyle=\color{lhgray}\itshape,
+    stringstyle=\color{lhaccent}
+}
+\lstset{style=codestyle}
+
+% ============================ REQ BOX ============================
+\newtcolorbox{reqbox}[1]{
+    colback=lhlight,
+    colframe=lhprimary,
+    arc=2pt,
+    boxrule=0.6pt,
+    title={\textbf{#1}},
+    coltitle=white,
+    colbacktitle=lhprimary,
+    fonttitle=\small\bfseries,
+    left=6pt,right=6pt,top=4pt,bottom=4pt,
+    enhanced
+}
+
+% ============================ DOCUMENT ============================
+\begin{document}
+
+% ----------- TITLE PAGE -----------
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+
+    {\Huge \textbf{\textcolor{lhprimary}{LIGHTHOUSE}}}\\[0.3cm]
+    {\Large \textit{Illuminating AI-Generated Content on Reddit}}\\[1.5cm]
+
+    \rule{\linewidth}{1pt}\\[0.4cm]
+    {\Large \textbf{Software Requirements Specification}}\\[0.4cm]
+    \rule{\linewidth}{1pt}\\[2cm]
+
+    \begin{tabular}{rl}
+        \textbf{Document Version:}      & 1.0 \\[0.2em]
+        \textbf{Status:}                & Draft for Implementation \\[0.2em]
+        \textbf{Project Type:}          & Reddit Devvit Application \\[0.2em]
+        \textbf{Target Hackathon:}      & Reddit Mod Tools \& Migrated Apps Hackathon \\[0.2em]
+        \textbf{Author:}                & Varun Bhandari \\[0.2em]
+        \textbf{Affiliation:}           & Stony Brook University \\[0.2em]
+        \textbf{Date:}                  & April 30, 2026 \\[0.2em]
+        \textbf{Submission Deadline:}   & May 27, 2026 (21:00 EDT) \\[0.2em]
+    \end{tabular}
+
+    \vfill
+
+    \begin{tcolorbox}[colback=lhlight, colframe=lhaccent, arc=3pt]
+        \small
+        \textbf{Document Purpose.} This Software Requirements Specification (SRS) defines the
+        functional, non-functional, and interface requirements for \textbf{Lighthouse}, a
+        Reddit Devvit application that detects AI-generated posts and comments to assist
+        community moderators. The document conforms to IEEE Std 830-1998 and serves as the
+        authoritative reference for design, implementation, testing, and submission.
+    \end{tcolorbox}
+
+    \vspace{0.6cm}
+    {\small \textcolor{lhgray}{\textcopyright\ 2026 Varun Bhandari. Prepared for the Reddit Mod Tools and Migrated Apps Hackathon.}}
+\end{titlepage}
+
+% ----------- REVISION HISTORY -----------
+\section*{\textcolor{lhprimary}{Revision History}}
+\begin{tabularx}{\linewidth}{l l l X}
+    \toprule
+    \textbf{Version} & \textbf{Date} & \textbf{Author} & \textbf{Description} \\
+    \midrule
+    0.1 & 2026-04-28 & V. Bhandari & Initial outline derived from hackathon concept brief. \\
+    0.2 & 2026-04-29 & V. Bhandari & Drafted Sections 1-3 (Introduction, Description, Features). \\
+    1.0 & 2026-04-30 & V. Bhandari & Completed full SRS; ready for implementation. \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{1em}
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+\subsection{Purpose}
+This document specifies the requirements for \textbf{Lighthouse}, a Reddit Devvit application
+that automatically detects AI-generated text content (posts and comments) within a subreddit
+and surfaces calibrated, explainable signals to moderators. The SRS defines what the system
+shall do, the constraints it shall obey, and the interfaces it shall expose; it does not
+prescribe implementation details beyond those required to make the requirements unambiguous
+and verifiable.
+
+The intended readers of this document are: the developer (and any future contributors), the
+hackathon judges who will evaluate the submission against the published criteria, and the
+subreddit moderators who will install and configure the application.
+
+\subsection{Document Conventions}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Requirements use the keywords \textbf{shall} (mandatory), \textbf{should}
+          (recommended), and \textbf{may} (optional) per RFC 2119.
+    \item Each functional requirement is identified by a unique tag of the form
+          \texttt{FR-XXX}; non-functional requirements use \texttt{NFR-XXX}; interface
+          requirements use \texttt{IR-XXX}.
+    \item Priority levels are: \textbf{P0} (must-have for hackathon submission),
+          \textbf{P1} (target for submission), \textbf{P2} (post-hackathon roadmap).
+    \item Code identifiers, file paths, and API names are typeset in
+          \texttt{monospace}.
+\end{itemize}
+
+\subsection{Intended Audience and Reading Suggestions}
+\begin{tabularx}{\linewidth}{l X}
+    \toprule
+    \textbf{Reader} & \textbf{Recommended Path} \\
+    \midrule
+    Developer / Implementer & Read sequentially; Sections 3, 4, and 6 are the contract for build. \\
+    Hackathon Judges        & Sections 1.4 (Scope), 2.2 (Functions), 5 (NFRs), and Appendix D (Risk). \\
+    Moderators (Pilot)      & Sections 2.3 (Users), 3.4--3.7 (mod-facing features), Appendix A (signals). \\
+    Reviewer / Mentor       & Section 2 and Appendix C for architecture and use cases. \\
+    \bottomrule
+\end{tabularx}
+
+\subsection{Product Scope}
+Lighthouse is a server-and-UI Devvit application installed at the subreddit level. It
+operates on submitted posts and comments through Devvit's event triggers, executes a
+two-stage classification pipeline (a deterministic linguistic-features stage followed by an
+optional LLM stage for ambiguous content), and renders mod-only annotations and dashboards.
+The product targets the Reddit Mod Tools and Migrated Apps Hackathon (deadline 27 May 2026)
+under the \emph{Best New Mod Tool} category, with secondary positioning for the
+\emph{Moderator's Choice} grand prize.
+
+\textbf{In scope:}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item Detection of AI-generated English-language text in posts and comments.
+    \item Mod-only confidence badges, evidence panels, and aggregate analytics.
+    \item Per-subreddit configurability (sensitivity, budget, scope).
+    \item Mod feedback ingestion and per-subreddit Bayesian calibration.
+    \item Audit trail via Reddit native mod notes and an internal action log.
+\end{itemize}
+
+\textbf{Out of scope (v1.0):}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item AI-generated image detection (deferred to v1.1 roadmap).
+    \item Non-English language detection beyond best-effort heuristics.
+    \item Cross-subreddit federation of detection results.
+    \item Automatic content removal --- Lighthouse is \emph{advisory} only.
+    \item User-facing ``why was this flagged'' interfaces (mod-only product).
+\end{itemize}
+
+\subsection{Definitions, Acronyms, and Abbreviations}
+\begin{tabularx}{\linewidth}{l X}
+    \toprule
+    \textbf{Term} & \textbf{Meaning} \\
+    \midrule
+    Devvit            & Reddit's first-party developer platform for in-product applications. \\
+    AIGC              & AI-Generated Content. \\
+    LLM               & Large Language Model (e.g., GPT-5, Claude, Gemini). \\
+    Modqueue          & Reddit's native review queue for reported / filtered content. \\
+    TTR               & Type-Token Ratio (lexical diversity metric). \\
+    Burstiness        & Variance in sentence-length / perplexity distribution. \\
+    p(AI)             & Posterior probability that a content item was AI-generated. \\
+    Custom Post       & Devvit's interactive post type with a server-rendered UI. \\
+    Mod Note          & Reddit's native per-user moderator annotation. \\
+    SRS               & Software Requirements Specification (this document). \\
+    WAU               & Weekly Active Users. \\
+    SLA               & Service Level Agreement. \\
+    P0 / P1 / P2      & Priority tiers (must-have / target / future). \\
+    \bottomrule
+\end{tabularx}
+
+\subsection{References}
+\begin{enumerate}[leftmargin=2em, itemsep=1pt]
+    \item Reddit Developer Platform Documentation. \url{https://developers.reddit.com/docs}
+    \item Reddit Devvit Rules. \url{https://developers.reddit.com/docs/devvit_rules}
+    \item Reddit App Migration Program (2026). \url{https://www.reddit.com/r/Devvit/comments/1sgwkm7/}
+    \item Reddit Mod Tools \& Migrated Apps Hackathon (Devpost). Hackathon brief, April 2026.
+    \item IEEE Std 830-1998, IEEE Recommended Practice for Software Requirements Specifications.
+    \item RFC 2119, ``Key words for use in RFCs to Indicate Requirement Levels.''
+    \item Google Perspective API Documentation. \url{https://perspectiveapi.com/}
+    \item Gehrmann, S., Strobelt, H., Rush, A. M. (2019). \textit{GLTR: Statistical Detection
+          and Visualization of Generated Text}. ACL Demo Track.
+    \item Mitchell, E. et al. (2023). \textit{DetectGPT: Zero-Shot Machine-Generated Text
+          Detection using Probability Curvature}. ICML.
+\end{enumerate}
+
+% ============================================================
+\section{Overall Description}
+% ============================================================
+
+\subsection{Product Perspective}
+Lighthouse is a \emph{new, self-contained product} (not a subsystem of an existing
+platform), distributed exclusively through the Reddit Developer Platform App Directory. It
+runs entirely on Reddit-hosted Devvit infrastructure --- there are no external servers,
+databases, or hosting dependencies maintained by the developer. Persistent state is held in
+Devvit's managed Redis. The only external dependency is an LLM provider (configurable;
+default candidates: Google Gemini Flash, Groq, OpenAI, or Anthropic Claude Haiku) reached
+via outbound HTTPS \texttt{fetch} from the server runtime, with the API key supplied per
+installation as a Devvit secret setting.
+
+The system context is summarised in Figure \ref{fig:context}.
+
+\begin{figure}[h]
+    \centering
+    \begin{tcolorbox}[colback=lhlight, colframe=lhprimary, arc=3pt, width=0.95\linewidth]
+        \footnotesize
+        \begin{verbatim}
+   +-----------------+         +----------------------+
+   | Reddit User     |         | Subreddit Moderator  |
+   | (post/comment)  |         | (queue, dashboard)   |
+   +--------+--------+         +----------+-----------+
+            |                             |
+            v                             v
+   +-----------------------------------------------+
+   |  R E D D I T   P L A T F O R M  (Devvit Host) |
+   |  +-----------------------------------------+  |
+   |  |        Lighthouse Devvit App            |  |
+   |  |   - Event triggers (PostSubmit, ...)    |  |
+   |  |   - Two-stage detection pipeline        |  |
+   |  |   - Mod-only Custom Post UI             |  |
+   |  |   - Settings & menu items               |  |
+   |  +-------------------+---------------------+  |
+   |                      |                        |
+   |   +------------------v------------------+     |
+   |   |  Devvit Redis (state, calibration,  |     |
+   |   |  cache, audit log, analytics)       |     |
+   |   +-------------------------------------+     |
+   +------------------------|----------------------+
+                            |
+                            v  HTTPS (outbound, allow-listed)
+                  +---------+---------+
+                  |   LLM Provider    |
+                  | (Stage 2 verdict) |
+                  +-------------------+
+        \end{verbatim}
+    \end{tcolorbox}
+    \caption{Lighthouse system context.}
+    \label{fig:context}
+\end{figure}
+
+\subsection{Product Functions}
+At the highest level, Lighthouse performs the following functions. Each is detailed in
+Section \ref{sec:features}.
+
+\begin{enumerate}[leftmargin=2em, itemsep=1pt]
+    \item \textbf{Ingest} every new post and comment via Devvit triggers.
+    \item \textbf{Score (Stage 1)} the content using deterministic linguistic features.
+    \item \textbf{Score (Stage 2)} ambiguous (gray-zone) content using an LLM rubric.
+    \item \textbf{Calibrate} the per-subreddit threshold from moderator feedback.
+    \item \textbf{Annotate} flagged content with a mod-only badge and evidence panel.
+    \item \textbf{Record} a mod note for high-confidence flags on the offending user.
+    \item \textbf{Aggregate} detections into a Custom-Post analytics dashboard.
+    \item \textbf{Configure} sensitivity, daily budget, and scope through a Settings page.
+    \item \textbf{Learn} from explicit moderator feedback (``Yes / No / Unsure'').
+\end{enumerate}
+
+\subsection{User Classes and Characteristics}
+\begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{User Class} & \textbf{Frequency} & \textbf{Characteristics \& Needs} \\
+    \midrule
+    Subreddit Moderator (\emph{primary}) & Daily & Reviews queue, configures rules, expects fast and explainable signals; varying technical skill; primary judge of value. \\
+    Head Moderator                       & Weekly & Approves install, sets API key, manages billing/budget, sees analytics. \\
+    Subreddit Member (\emph{indirect})   & N/A    & Never sees Lighthouse UI; experiences only its downstream effects (a removal performed by a mod). \\
+    Hackathon Judge                      & One-time & Evaluates polish, impact, ecosystem fit; needs frictionless test-sub onboarding. \\
+    Developer (Author)                   & Daily & Builds, deploys, monitors via Devvit logs. \\
+    \bottomrule
+\end{tabularx}
+
+\subsection{Operating Environment}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{Runtime:} Reddit Devvit Web platform (Node.js server, server-rendered
+          React client). TypeScript 5.x.
+    \item \textbf{Storage:} Devvit-managed Redis (per-installation namespace).
+    \item \textbf{Client surfaces:} Custom Post (Devvit Web), menu items (post / comment /
+          subreddit), settings page, mod-only forms.
+    \item \textbf{Reddit clients:} new.reddit.com, sh.reddit.com, iOS app, Android app
+          (mobile parity required).
+    \item \textbf{External APIs:} one configured LLM provider over HTTPS;
+          allow-listed in \texttt{devvit.json}.
+    \item \textbf{Local development:} Devvit CLI (\texttt{npm i -g devvit}), Node.js
+          \(\geq 22\), Reddit developer account.
+\end{itemize}
+
+\subsection{Design and Implementation Constraints}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{C-1.} The application \textbf{shall} comply with the Devvit Rules (no
+          unauthorized data collection, no advertising, no user impersonation, no
+          circumvention of Reddit's safety stack).
+    \item \textbf{C-2.} The application \textbf{shall} use only allow-listed external
+          domains declared in \texttt{devvit.json}.
+    \item \textbf{C-3.} All persistent state \textbf{shall} be stored in Devvit Redis;
+          there shall be no developer-operated database or storage.
+    \item \textbf{C-4.} The application \textbf{shall} not auto-remove or auto-ban any user
+          or content. All moderation actions are advisory and require explicit moderator
+          confirmation. (Devvit Rule alignment + ethical guardrail.)
+    \item \textbf{C-5.} The application \textbf{shall not} send Personally Identifiable
+          Information (PII) such as Reddit usernames or DM bodies to the LLM provider.
+          Outbound payloads contain only the content text and minimal metadata.
+    \item \textbf{C-6.} Per-installation LLM cost \textbf{shall} be bounded by a moderator-
+          configurable daily budget; on exhaustion the system reverts to Stage-1-only mode.
+    \item \textbf{C-7.} The codebase \textbf{shall} be TypeScript with strict mode enabled.
+    \item \textbf{C-8.} The submission \textbf{shall} include a working public test
+          subreddit and a $\leq$60-second demo video per hackathon rules.
+\end{itemize}
+
+\subsection{User Documentation}
+The repository \textbf{shall} include:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item A README with: problem statement, install button (Devvit App Directory link),
+          90-second demo GIF, architecture diagram, judging-criteria-mapped feature list.
+    \item A short \texttt{MOD-GUIDE.md} aimed at non-technical moderators (install,
+          configure, interpret signals, give feedback).
+    \item A \texttt{PRIVACY.md} explaining what content is sent to the LLM provider.
+    \item In-app help text on every settings field and on the dashboard's first run.
+\end{itemize}
+
+\subsection{Assumptions and Dependencies}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{A-1.} Devvit's \texttt{PostSubmit} and \texttt{CommentSubmit} triggers
+          fire reliably within seconds of submission (per Reddit documentation).
+    \item \textbf{A-2.} Devvit Redis offers the standard data structures (strings, hashes,
+          sorted sets) and the latency budget for sub-100~ms reads.
+    \item \textbf{A-3.} The configured LLM provider has $\geq 99\%$ availability and
+          tokens-per-second sufficient for the gray-zone volume of a 500K-subscriber sub
+          (empirically $\leq 200$ items/day after Stage-1 filtering).
+    \item \textbf{A-4.} A mod team will be available to pilot Lighthouse on a real
+          subreddit during week 3 of development (recruited via r/ModSupport / r/Devvit).
+    \item \textbf{A-5.} The Reddit App Review process for hackathon-eligible apps will not
+          take longer than 5 business days for the test sub deployment.
+\end{itemize}
+
+% ============================================================
+\section{System Features (Functional Requirements)}
+\label{sec:features}
+% ============================================================
+
+This section enumerates the functional features of Lighthouse. Each feature includes:
+description, priority, stimulus/response sequences, and itemised functional requirements.
+
+\subsection{Feature 1 --- Two-Stage Detection Pipeline}
+\subsubsection{Description and Priority}
+The core engine. On any new post or comment, the pipeline computes a probability $p(\text{AI})$
+that the content was machine-generated. Stage 1 is deterministic and runs on every item;
+Stage 2 (LLM-backed) runs only on the gray zone, conserving cost. \textbf{Priority: P0.}
+
+\subsubsection{Stimulus / Response}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Stimulus:} Devvit \texttt{PostSubmit} or \texttt{CommentSubmit} trigger.
+    \item \textbf{Response:} Within 5 seconds (95th percentile, single-shot path), the system
+          stores a verdict record \texttt{\{ contentId, p\_ai, stage, evidence, ts \}} in
+          Redis and, if $p(\text{AI}) \geq \theta_{\text{flag}}$, posts a mod-only badge.
+\end{itemize}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-001 (P0) --- Trigger Subscription}
+The system \textbf{shall} subscribe to \texttt{PostSubmit} and \texttt{CommentSubmit}
+events for the installed subreddit. The system \textbf{shall not} re-process content that
+already has a stored verdict (idempotent on \texttt{contentId}).
+\end{reqbox}
+
+\begin{reqbox}{FR-002 (P0) --- Length Gating}
+The system \textbf{shall} skip any item whose body length is below the configured minimum
+(default: 80 characters) and \textbf{shall} record a \texttt{SKIPPED\_TOO\_SHORT} verdict.
+Rationale: AIGC detection is unreliable on very short inputs.
+\end{reqbox}
+
+\begin{reqbox}{FR-003 (P0) --- Stage 1 Scoring}
+The system \textbf{shall} compute the Stage~1 score using the heuristic features listed in
+Appendix~A. The Stage~1 score \textbf{shall} be a calibrated value in $[0, 1]$ obtained from
+a logistic combination of feature scores with weights stored in Redis.
+\end{reqbox}
+
+\begin{reqbox}{FR-004 (P0) --- Gray-Zone Routing}
+The system \textbf{shall} route to Stage 2 any item whose Stage~1 score lies in
+$[\theta_{\text{lo}}, \theta_{\text{hi}}]$ (defaults: $0.35$--$0.75$). Items outside this band
+\textbf{shall} receive a final verdict from Stage~1 alone.
+\end{reqbox}
+
+\begin{reqbox}{FR-005 (P0) --- Stage 2 LLM Scoring}
+For gray-zone items, the system \textbf{shall} send a structured prompt (Appendix B) to the
+configured LLM provider, request a JSON response containing \texttt{p\_ai} and a list of
+\texttt{evidence\_phrases}, and combine the LLM probability with the Stage~1 score using a
+weighted average ($w_{\text{LLM}}$ default $0.7$).
+\end{reqbox}
+
+\begin{reqbox}{FR-006 (P0) --- Budget Guard}
+Before any Stage~2 call, the system \textbf{shall} consult the daily budget counter in
+Redis. If the budget is exhausted, the system \textbf{shall} bypass Stage~2 and emit the
+Stage~1 verdict tagged \texttt{STAGE2\_BUDGET\_EXHAUSTED}.
+\end{reqbox}
+
+\begin{reqbox}{FR-007 (P0) --- Verdict Persistence}
+The system \textbf{shall} store every verdict in Redis under the key
+\texttt{verdict:\{contentId\}} with TTL = 90~days. The verdict record \textbf{shall} include:
+\texttt{contentId}, \texttt{authorId} (hashed), \texttt{p\_ai}, \texttt{stage}, \texttt{score\_stage1},
+\texttt{score\_stage2}, \texttt{evidence}, \texttt{model}, \texttt{cost\_usd},
+\texttt{timestamp}, and \texttt{calibration\_version}.
+\end{reqbox}
+
+\begin{reqbox}{FR-008 (P1) --- Latency SLO}
+The Stage 1 path \textbf{shall} complete in $\leq 800$~ms (P95). The full Stage 1 + Stage 2
+path \textbf{shall} complete in $\leq 5{,}000$~ms (P95).
+\end{reqbox}
+
+\subsection{Feature 2 --- Heuristic Feature Extraction (Stage 1)}
+\subsubsection{Description and Priority}
+The deterministic stage. It extracts a fixed bank of linguistic features that empirically
+correlate with machine-generated text. \textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-101 (P0) --- Feature Bank}
+The system \textbf{shall} extract the features listed in Appendix~A for every gated item.
+Each feature \textbf{shall} return a normalized score in $[0, 1]$ where 1 indicates
+``maximally AI-like.''
+\end{reqbox}
+
+\begin{reqbox}{FR-102 (P0) --- Phrase Dictionary}
+The system \textbf{shall} maintain a versioned dictionary of high-signal AIGC phrases (e.g.,
+\emph{``it's important to note,''} \emph{``in conclusion,''} \emph{``delve into,''}
+\emph{``a tapestry of''}). The dictionary \textbf{shall} be loadable from a JSON resource
+shipped with the app and \textbf{may} be augmented per-subreddit.
+\end{reqbox}
+
+\begin{reqbox}{FR-103 (P0) --- Em-dash and Punctuation Profile}
+The system \textbf{shall} compute em-dash density, smart-quote ratio, and Oxford-comma
+adherence; deviations from a per-subreddit baseline \textbf{shall} contribute to the score.
+\end{reqbox}
+
+\begin{reqbox}{FR-104 (P1) --- Burstiness}
+The system \textbf{shall} compute sentence-length variance (a proxy for burstiness). Lower
+variance contributes to a higher AI-likelihood score, with the relationship learned per
+subreddit (FR-401).
+\end{reqbox}
+
+\begin{reqbox}{FR-105 (P1) --- Vocabulary Banality}
+The system \textbf{shall} compute the Type-Token Ratio (TTR) and the proportion of tokens
+outside the top 5{,}000 English words; AIGC tends toward higher banality.
+\end{reqbox}
+
+\begin{reqbox}{FR-106 (P2) --- Author Style Drift}
+For authors with $\geq 20$ prior comments in the subreddit, the system \textbf{may} compare
+the new content's feature vector against the author's historical centroid and add a
+\emph{drift} score. (Roadmap; v1.1.)
+\end{reqbox}
+
+\subsection{Feature 3 --- LLM Classification (Stage 2)}
+\subsubsection{Description and Priority}
+A second-opinion classifier for gray-zone content. \textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-201 (P0) --- Provider Abstraction}
+The system \textbf{shall} support at minimum two LLM providers behind a common interface
+(\texttt{LLMProvider}). Default providers: Google Gemini Flash, Groq Llama-3.1, with
+optional OpenAI and Anthropic. The selection \textbf{shall} be a per-installation Setting.
+\end{reqbox}
+
+\begin{reqbox}{FR-202 (P0) --- Structured Prompt}
+The system \textbf{shall} send a single, versioned prompt template (Appendix B) requesting
+JSON output with fields: \texttt{p\_ai} (float 0--1), \texttt{evidence} (array of $\leq 5$
+short phrases), \texttt{verdict\_label} (one of \emph{HUMAN, LIKELY\_HUMAN, UNCERTAIN,
+LIKELY\_AI, AI}). Free-form prose \textbf{shall not} be expected.
+\end{reqbox}
+
+\begin{reqbox}{FR-203 (P0) --- Response Validation}
+The system \textbf{shall} validate the LLM JSON against a schema (Zod or equivalent). On
+validation failure, the system \textbf{shall} retry once; if the second attempt fails, the
+system \textbf{shall} fall back to Stage~1 and tag the verdict
+\texttt{STAGE2\_PARSE\_FAILURE}.
+\end{reqbox}
+
+\begin{reqbox}{FR-204 (P0) --- Caching}
+The system \textbf{shall} cache LLM results keyed by SHA-256 of the normalised content body.
+TTL: 30~days. Cache hits \textbf{shall} not consume budget.
+\end{reqbox}
+
+\begin{reqbox}{FR-205 (P0) --- PII Redaction}
+The system \textbf{shall} redact all \texttt{u/username} and \texttt{r/subreddit} mentions
+and any URLs from the content before sending it to the LLM. Original content remains in
+Reddit; the LLM receives the redacted form only.
+\end{reqbox}
+
+\begin{reqbox}{FR-206 (P1) --- Cost Logging}
+For every LLM call, the system \textbf{shall} log token counts and the resulting cost in USD
+(via per-model pricing tables). Aggregates \textbf{shall} surface in the dashboard.
+\end{reqbox}
+
+\subsection{Feature 4 --- Mod-Only Badge and Evidence Panel}
+\subsubsection{Description and Priority}
+A small, high-contrast badge added to flagged content visible only to moderators of the
+subreddit. Clicking the badge opens an evidence panel summarising why the item was flagged.
+\textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-301 (P0) --- Mod-Only Visibility}
+The badge \textbf{shall} render only when the viewer is a moderator of the subreddit (via
+\texttt{forUserType: 'moderator'} on the corresponding menu item / Custom Post role check).
+Non-moderator viewers \textbf{shall} see no Lighthouse-rendered UI.
+\end{reqbox}
+
+\begin{reqbox}{FR-302 (P0) --- Badge Appearance}
+The badge \textbf{shall} display: an icon (\(\bullet\)/lighthouse glyph), the verdict label
+(\textsc{Likely AI}, \textsc{Uncertain}, etc.), the percentage $p(\text{AI})$, and the
+calibration version. Color coding: red ($\geq 0.85$), orange ($0.65$--$0.85$), gray
+(uncertain), green ($\leq 0.20$ if shown at all). Default behaviour \textbf{shall} hide the
+badge for green verdicts.
+\end{reqbox}
+
+\begin{reqbox}{FR-303 (P0) --- Evidence Panel}
+On badge click (or via a context menu item), the system \textbf{shall} render a panel
+showing: the verdict, the top contributing features with values, up to 5 evidence phrases
+extracted by Stage~2, the model and prompt versions used, the cost (in cents), and a row of
+moderator action buttons (\textbf{Was this AI?} \textsc{Yes / No / Unsure}; \textbf{Apply
+removal reason}; \textbf{Add mod note}; \textbf{Dismiss}).
+\end{reqbox}
+
+\begin{reqbox}{FR-304 (P0) --- Menu Item Trigger}
+The system \textbf{shall} expose a context menu item ``\textsc{Lighthouse: Inspect}'' on
+every comment and post (mod-only). Activation \textbf{shall} open the evidence panel for
+that item, fetching from cache or scoring on demand if the verdict is missing.
+\end{reqbox}
+
+\begin{reqbox}{FR-305 (P1) --- Mobile Layout}
+The badge and panel \textbf{shall} render correctly on the iOS and Android Reddit apps
+(viewport widths from 320~px upward), with no horizontal overflow.
+\end{reqbox}
+
+\subsection{Feature 5 --- Moderator Feedback Loop}
+\subsubsection{Description and Priority}
+Mods can confirm or reject the verdict; this feedback drives per-subreddit calibration.
+\textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-401 (P0) --- Feedback Capture}
+The Evidence Panel \textbf{shall} provide three feedback buttons: \textsc{Yes (was AI)},
+\textsc{No (human)}, \textsc{Unsure}. On click, the system \textbf{shall} record an entry in
+\texttt{feedback:\{subreddit\}:\{ts\}} with: \texttt{contentId}, \texttt{moderatorId},
+\texttt{verdictLabel}, \texttt{p\_ai}, \texttt{feedback}, \texttt{calibration\_version}.
+\end{reqbox}
+
+\begin{reqbox}{FR-402 (P0) --- Beta-Bernoulli Calibration}
+The system \textbf{shall} maintain per-subreddit Beta posteriors $\text{Beta}(\alpha, \beta)$
+for true-positive rate at 4 decision thresholds (0.5, 0.7, 0.85, 0.95). Each \textsc{Yes}
+increments $\alpha$ for thresholds $\leq p(\text{AI})$; each \textsc{No} increments $\beta$.
+\end{reqbox}
+
+\begin{reqbox}{FR-403 (P1) --- Threshold Auto-Tune}
+A scheduled job \textbf{shall} run nightly to recompute the recommended flag threshold
+$\theta_{\text{flag}}$ as the smallest threshold whose posterior precision (lower 95\% CI)
+$\geq 0.80$. If different from the active threshold, mods \textbf{shall} see a banner on
+next dashboard load with a one-click \textsc{Apply} button. Auto-application is
+\textbf{disabled} by default to preserve mod control.
+\end{reqbox}
+
+\begin{reqbox}{FR-404 (P1) --- Feedback Aggregation View}
+The dashboard \textbf{shall} expose precision, recall (estimated), confusion-matrix counts,
+and trend lines for the last 7 / 30 / 90 days, broken down per moderator (anonymised
+optional).
+\end{reqbox}
+
+\subsection{Feature 6 --- Per-Subreddit Configuration}
+\subsubsection{Description and Priority}
+A standard Devvit Settings page where mods configure thresholds, scope, budget, and the LLM
+key. \textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-501 (P0) --- Settings Schema}
+The system \textbf{shall} expose at minimum the settings listed in Appendix~D. All settings
+\textbf{shall} have inline help text and reasonable defaults that work without configuration
+(beyond the LLM key).
+\end{reqbox}
+
+\begin{reqbox}{FR-502 (P0) --- Secret Storage}
+The LLM API key field \textbf{shall} be declared as \texttt{isSecret: true} so that its
+value is never returned to the client and never visible in logs.
+\end{reqbox}
+
+\begin{reqbox}{FR-503 (P0) --- Validation}
+On save, the system \textbf{shall} validate: numeric ranges, threshold ordering
+($\theta_{\text{lo}} < \theta_{\text{flag}} \leq \theta_{\text{hi}}$), and presence of the
+LLM key when Stage~2 is enabled. Invalid inputs \textbf{shall} produce an inline error
+without saving.
+\end{reqbox}
+
+\begin{reqbox}{FR-504 (P1) --- Connectivity Check}
+A ``Test connection'' button \textbf{shall} send a one-token canary request to the LLM
+provider and display success/failure with latency.
+\end{reqbox}
+
+\subsection{Feature 7 --- Analytics Dashboard (Custom Post)}
+\subsubsection{Description and Priority}
+A pinnable mod-only Custom Post that visualises detection volume, confidence distribution,
+top offenders, and feedback metrics. \textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-601 (P0) --- Pinnable Custom Post}
+The system \textbf{shall} provide a subreddit-level menu item ``Create Lighthouse
+Dashboard'' that submits a single Custom Post; mods can pin/lock as desired.
+\end{reqbox}
+
+\begin{reqbox}{FR-602 (P0) --- Headline Metrics}
+The dashboard \textbf{shall} display: items scored (today / 7d / 30d), flagged count and
+rate, mod-confirmed AI count, current threshold, current calibration version, and remaining
+daily budget.
+\end{reqbox}
+
+\begin{reqbox}{FR-603 (P0) --- Time-Series Chart}
+The dashboard \textbf{shall} render a time-series chart of daily flagged counts for the
+last 30 days (Recharts or Devvit-native primitives).
+\end{reqbox}
+
+\begin{reqbox}{FR-604 (P1) --- Top-Offenders List}
+The dashboard \textbf{shall} list the top 10 users with the most high-confidence
+($p \geq 0.85$) detections in the last 30 days, with action shortcuts (mod-only): View
+Profile, Add Mod Note, Open Mod Toolbox.
+\end{reqbox}
+
+\begin{reqbox}{FR-605 (P1) --- Recent Detections Feed}
+The dashboard \textbf{shall} list the 20 most recent flagged items with permalinks and
+inline ``Yes / No / Unsure'' buttons.
+\end{reqbox}
+
+\begin{reqbox}{FR-606 (P2) --- CSV Export}
+The dashboard \textbf{may} provide a ``Download last 30 days as CSV'' action.
+\end{reqbox}
+
+\subsection{Feature 8 --- Mod Note and Removal-Reason Integration}
+\subsubsection{Description and Priority}
+Audit trail and one-click action shortcuts via Reddit's native systems. \textbf{Priority: P0
+(mod note); P1 (removal reasons).}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-701 (P0) --- Auto Mod Note}
+On a high-confidence verdict ($p \geq 0.95$, configurable), the system \textbf{shall} create
+a Reddit-native mod note on the author of the form: ``Lighthouse: $p(\text{AI})=0.97$ on
+\{contentId\} (cal v\{N\}, model \{M\}).''
+\end{reqbox}
+
+\begin{reqbox}{FR-702 (P1) --- Removal-Reason Templates}
+The system \textbf{shall} install (on first run, with explicit mod consent) a set of
+removal reasons: ``Suspected AI-generated content,'' ``Low-effort content,'' each templated
+with placeholders for evidence phrases.
+\end{reqbox}
+
+\begin{reqbox}{FR-703 (P1) --- One-Click Action Buttons}
+The Evidence Panel \textbf{shall} expose buttons that call Reddit native actions:
+\textsc{Apply Removal Reason}, \textsc{Lock}, \textsc{Distinguish Comment}. Each requires a
+single confirmation modal --- never an unconfirmed action.
+\end{reqbox}
+
+\subsection{Feature 9 --- Onboarding}
+\subsubsection{Description and Priority}
+A one-screen ``first run'' setup that gets a moderator from install to value in under 60
+seconds. \textbf{Priority: P0.}
+
+\subsubsection{Functional Requirements}
+\begin{reqbox}{FR-801 (P0) --- First-Run Modmail}
+On \texttt{AppInstall}, the system \textbf{shall} send a single modmail to the subreddit
+explaining: what Lighthouse does, what data is sent to the LLM, the link to settings, and
+the link to create the dashboard.
+\end{reqbox}
+
+\begin{reqbox}{FR-802 (P0) --- Sample Mode}
+Until an LLM key is configured, the system \textbf{shall} run in ``Sample Mode'': Stage~1
+only, and a banner on the dashboard explaining how to enable Stage~2.
+\end{reqbox}
+
+\begin{reqbox}{FR-803 (P1) --- Walkthrough Tooltips}
+The first time a moderator opens the dashboard, the system \textbf{shall} display a 3-step
+walkthrough (badge $\rightarrow$ feedback $\rightarrow$ calibration). Dismissable.
+\end{reqbox}
+
+% ============================================================
+\section{External Interface Requirements}
+% ============================================================
+
+\subsection{User Interfaces}
+\textbf{IR-U1.} The application \textbf{shall} provide three primary surfaces:
+\begin{enumerate}[leftmargin=2em, itemsep=1pt]
+    \item A small in-stream \textbf{badge} on flagged content (Devvit Web rendering).
+    \item A modal \textbf{Evidence Panel} reachable from the badge or a context menu.
+    \item A pinnable \textbf{Dashboard Custom Post} for the subreddit.
+\end{enumerate}
+\textbf{IR-U2.} All Lighthouse UI \textbf{shall} adhere to Reddit's design tokens (colours,
+typography, spacing scale) where Devvit primitives expose them.\\
+\textbf{IR-U3.} Color contrast \textbf{shall} meet WCAG 2.1 AA on both Reddit light and
+dark themes.
+
+\subsection{Hardware Interfaces}
+None directly; the application runs entirely on Reddit-managed infrastructure and is
+consumed via the user's existing Reddit clients (web / iOS / Android).
+
+\subsection{Software Interfaces}
+\begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{ID} & \textbf{Interface} & \textbf{Description} \\
+    \midrule
+    IR-S1 & Devvit Reddit Client (\texttt{@devvit/reddit}) & Read posts/comments/users; write mod notes; apply removal reasons; send modmail. \\
+    IR-S2 & Devvit Redis (\texttt{@devvit/redis}) & Persistent state, cache, calibration counters, budget counters. \\
+    IR-S3 & Devvit Scheduler (\texttt{@devvit/scheduler}) & Nightly calibration job; daily budget reset; weekly digest modmail. \\
+    IR-S4 & Devvit Settings & LLM key, thresholds, scopes, budget, mod-note toggle. \\
+    IR-S5 & Devvit Triggers & \texttt{PostSubmit}, \texttt{CommentSubmit}, \texttt{AppInstall}, \texttt{AppUpgrade}, \texttt{ModAction} (for Mod-Recovery). \\
+    IR-S6 & LLM Provider HTTPS API & POST JSON; receive JSON; validate against schema. \\
+    \bottomrule
+\end{tabularx}
+
+\subsection{Communications Interfaces}
+\textbf{IR-C1.} All outbound traffic \textbf{shall} be HTTPS to allow-listed domains
+declared in \texttt{devvit.json}: \texttt{api.openai.com}, \texttt{api.anthropic.com},
+\texttt{generativelanguage.googleapis.com}, \texttt{api.groq.com}.\\
+\textbf{IR-C2.} The application \textbf{shall not} open inbound network ports;
+client-server communication is mediated by Devvit's runtime.\\
+\textbf{IR-C3.} Realtime channels (if used in the dashboard for live feed) \textbf{shall}
+be scoped to mod-only via Devvit's authorisation primitives.
+
+% ============================================================
+\section{Non-Functional Requirements}
+% ============================================================
+
+\subsection{Performance}
+\begin{reqbox}{NFR-001 (P0) --- Stage 1 Latency}
+Stage 1 scoring \textbf{shall} complete within 800~ms at the 95th percentile and 1500~ms at
+the 99th percentile, measured end-to-end from trigger receipt to verdict persisted.
+\end{reqbox}
+
+\begin{reqbox}{NFR-002 (P0) --- Stage 2 Latency}
+Stage 1+2 (uncached) scoring \textbf{shall} complete within 5{,}000~ms at the 95th
+percentile.
+\end{reqbox}
+
+\begin{reqbox}{NFR-003 (P0) --- Throughput}
+The system \textbf{shall} sustain 5 items/sec input rate per installation without queue
+backlog growth, sufficient for subs up to 500K WAU.
+\end{reqbox}
+
+\begin{reqbox}{NFR-004 (P1) --- Cache Hit Rate}
+The Stage 2 LLM cache \textbf{shall} achieve $\geq 30\%$ hit rate after 14 days of
+operation on a typical sub (mostly reposts and template content).
+\end{reqbox}
+
+\subsection{Safety}
+\begin{reqbox}{NFR-101 (P0) --- No Auto-Removal}
+The system \textbf{shall not} remove, ban, mute, or report any user or content
+automatically. All actions require explicit moderator confirmation.
+\end{reqbox}
+
+\begin{reqbox}{NFR-102 (P0) --- Graceful Degradation}
+On LLM provider failure (timeout, 5xx, parse error, rate limit), the system \textbf{shall}
+continue Stage~1 processing and mark verdicts \texttt{STAGE2\_DEGRADED}. The dashboard
+\textbf{shall} surface the degradation state.
+\end{reqbox}
+
+\begin{reqbox}{NFR-103 (P0) --- Reversibility}
+Any moderator action triggered through Lighthouse \textbf{shall} be performed via Reddit
+native APIs so that it can be reversed through Reddit's standard tooling (mod log,
+unbanning, restoring removed content).
+\end{reqbox}
+
+\subsection{Security}
+\begin{reqbox}{NFR-201 (P0) --- Secret Handling}
+LLM API keys \textbf{shall} reside only in Devvit secret settings, \textbf{shall not}
+appear in logs, and \textbf{shall not} be transmitted to the client.
+\end{reqbox}
+
+\begin{reqbox}{NFR-202 (P0) --- PII Minimisation}
+Outbound LLM payloads \textbf{shall} be limited to redacted content text plus minimal
+metadata (subreddit name only if required by prompt). Usernames, IDs, and emails
+\textbf{shall not} be sent.
+\end{reqbox}
+
+\begin{reqbox}{NFR-203 (P0) --- Authorisation}
+All mod-only menu items, badges, and Custom-Post actions \textbf{shall} verify moderator
+status server-side before performing or returning sensitive data.
+\end{reqbox}
+
+\begin{reqbox}{NFR-204 (P1) --- Audit Log}
+All write actions (mod-note creation, removal-reason application, settings changes)
+\textbf{shall} be appended to an audit log in Redis, retained for 180~days.
+\end{reqbox}
+
+\subsection{Reliability and Availability}
+\begin{reqbox}{NFR-301 (P0) --- Idempotency}
+All trigger handlers \textbf{shall} be idempotent on \texttt{contentId} so that re-delivery
+does not duplicate verdicts or actions.
+\end{reqbox}
+
+\begin{reqbox}{NFR-302 (P1) --- Recovery from Restart}
+On Devvit cold start, the system \textbf{shall} resume processing from in-flight queue
+state without losing items submitted during the gap.
+\end{reqbox}
+
+\begin{reqbox}{NFR-303 (P1) --- Availability}
+The system \textbf{shall} be available 99\% of the time, modulo the underlying Devvit
+platform.
+\end{reqbox}
+
+\subsection{Usability}
+\begin{reqbox}{NFR-401 (P0) --- Time-to-Value}
+A first-time mod \textbf{shall} achieve their first inspected verdict within 5 minutes of
+installing the app, including reading the modmail and navigating to settings.
+\end{reqbox}
+
+\begin{reqbox}{NFR-402 (P0) --- Mobile Parity}
+All mod-facing UI \textbf{shall} be operable on iOS and Android Reddit apps without
+horizontal scroll.
+\end{reqbox}
+
+\begin{reqbox}{NFR-403 (P1) --- Accessibility}
+The Evidence Panel and Dashboard \textbf{shall} be keyboard-navigable with focus indicators
+and \textbf{shall} include semantic ARIA labels.
+\end{reqbox}
+
+\subsection{Maintainability and Portability}
+\begin{reqbox}{NFR-501 (P0) --- TypeScript Strict}
+The codebase \textbf{shall} compile with \texttt{tsc --strict} and zero \texttt{any} in
+non-test files.
+\end{reqbox}
+
+\begin{reqbox}{NFR-502 (P0) --- Test Coverage (Critical Paths)}
+Stage 1 feature extractors and the Bayesian calibration logic \textbf{shall} have unit-test
+coverage $\geq 85\%$ lines.
+\end{reqbox}
+
+\begin{reqbox}{NFR-503 (P1) --- LLM-Provider Portability}
+Adding a new LLM provider \textbf{shall} require implementing a single
+\texttt{LLMProvider} interface and adding the domain to the allow-list, with no other code
+changes.
+\end{reqbox}
+
+\subsection{Cost}
+\begin{reqbox}{NFR-601 (P0) --- Per-Subreddit Daily Budget}
+Each installation \textbf{shall} respect a moderator-set daily LLM budget (default
+\$1.00). Stage~2 \textbf{shall} be paused when 100\% of the budget is consumed and resume
+on the next UTC day.
+\end{reqbox}
+
+\begin{reqbox}{NFR-602 (P0) --- Default Free-Tier Operation}
+With Stage 2 disabled, the system \textbf{shall} operate at zero marginal cost and remain
+useful (accuracy $\geq 75\%$ at the default threshold per Appendix~A acceptance metric).
+\end{reqbox}
+
+% ============================================================
+\section{Other Requirements}
+% ============================================================
+
+\subsection{Data Model}
+The Redis schema is detailed in Appendix~C. Key principles:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item Hierarchical keys, all under 200 chars and free of whitespace/quotes.
+    \item Per-subreddit namespacing: \texttt{lh:\{subreddit\}:\{collection\}:\{id\}}.
+    \item TTL on verdict and cache keys (90~d / 30~d).
+    \item No use of browser storage on the client.
+\end{itemize}
+
+\subsection{Privacy and Compliance}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{P-1.} A \texttt{PRIVACY.md} \textbf{shall} document exactly what is sent
+          to LLM providers and what is retained in Redis.
+    \item \textbf{P-2.} The \texttt{AppRemove} trigger \textbf{shall} delete all
+          per-subreddit data within 7 days of uninstall.
+    \item \textbf{P-3.} The application \textbf{shall} comply with Reddit's Developer
+          Terms, Devvit Rules, and the User Agreement.
+\end{itemize}
+
+\subsection{Internationalisation}
+v1.0 supports English only. v1.1 \textbf{may} extend Stage~1 features per language and pass
+language hints to the LLM in Stage~2.
+
+\subsection{Hackathon-Specific Requirements}
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{H-1.} A public test subreddit \textbf{shall} be live with the app
+          installed by 25~May 2026.
+    \item \textbf{H-2.} A demo video of $\leq 60$~seconds \textbf{shall} be produced
+          showing: problem (slop in queue) $\rightarrow$ Lighthouse badge $\rightarrow$
+          evidence panel $\rightarrow$ feedback $\rightarrow$ dashboard.
+    \item \textbf{H-3.} The README \textbf{shall} explicitly map each feature to the
+          judging criteria (Community Impact, Polish, Reliable UX, Ecosystem Impact).
+    \item \textbf{H-4.} The submission \textbf{shall} include the developer-feedback
+          survey (Best Feedback prize eligibility).
+\end{itemize}
+
+% ============================================================
+\appendix
+% ============================================================
+
+\section{Heuristic Feature Catalog (Stage 1)}
+\begin{longtable}{p{3.5cm} p{1.5cm} p{8.5cm}}
+    \toprule
+    \textbf{Feature} & \textbf{Weight} & \textbf{Definition} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Feature} & \textbf{Weight} & \textbf{Definition} \\
+    \midrule
+    \endhead
+    Banal phrase density       & 0.20 & Number of dictionary phrases per 100 tokens, normalised. Phrases include ``it's important to note,'' ``in conclusion,'' ``delve into,'' ``a tapestry of,'' ``navigate the complex,'' ``a testament to.'' \\
+    Em-dash density            & 0.10 & Em-dashes per 100 tokens versus subreddit baseline. \\
+    Smart-quote ratio          & 0.05 & Proportion of quotation marks that are typographic (\,``\,'') versus straight (\,"\,). \\
+    Sentence-length variance   & 0.15 & Inverse of variance in sentence token counts (low variance $\rightarrow$ high score). \\
+    Paragraph parallelism      & 0.10 & Detection of $\geq 3$ paragraphs starting with the same syntactic pattern (``First, \ldots Second, \ldots Third, \ldots''). \\
+    Vocabulary banality (TTR)  & 0.10 & TTR over the top-5K English wordlist; AIGC tends to higher TTR within common vocabulary. \\
+    List-formatting ratio      & 0.05 & Bullet/numbered-list density relative to the subreddit's typical post pattern. \\
+    Hedging adverbs            & 0.05 & ``Generally,'' ``typically,'' ``often,'' ``arguably'' density. \\
+    Conclusion marker presence & 0.05 & Final paragraph begins with ``In conclusion,'' ``To summarise,'' ``Ultimately,'' etc. \\
+    Lack of personal markers   & 0.10 & Absence of first-person singular pronouns and contractions in posts of $\geq 200$ tokens. \\
+    Spelling-error rate        & 0.05 & Inverse: very low typo rates in long content increase suspicion. \\
+    \bottomrule
+\end{longtable}
+
+\textbf{Acceptance metric:} Stage 1 alone \textbf{shall} achieve precision $\geq 0.75$ and
+recall $\geq 0.55$ on a curated 200-item benchmark drawn from r/writing, r/AskHistorians,
+and r/changemyview. Stage 1+2 \textbf{shall} achieve precision $\geq 0.85$ and recall
+$\geq 0.70$.
+
+\section{Stage 2 LLM Prompt (v1)}
+\begin{lstlisting}[language=,caption={Stage 2 prompt template (versioned).}]
+SYSTEM:
+You are a forensic linguist evaluating whether a Reddit post or comment was
+written by a Large Language Model. Reply with strict JSON only.
+
+INPUT:
+- subreddit: {subredditName}
+- content_type: post | comment
+- content: <<<{redactedBody}>>>
+
+INSTRUCTIONS:
+1. Consider lexical patterns, structural symmetry, hedging, and absence of
+   idiomatic personal voice.
+2. Output JSON with this exact schema:
+   {
+     "p_ai":  number in [0,1],
+     "verdict_label": "HUMAN" | "LIKELY_HUMAN" | "UNCERTAIN"
+                    | "LIKELY_AI" | "AI",
+     "evidence": [string, string, string]   // up to 5 short phrases
+                                            // verbatim from content
+   }
+3. Do NOT include any text outside the JSON.
+4. If the content is too short or lacks signal, return p_ai=0.5,
+   verdict_label="UNCERTAIN", evidence=[].
+\end{lstlisting}
+
+\section{Redis Data Model}
+
+\begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{Key Pattern} & \textbf{Type} & \textbf{Purpose} \\
+    \midrule
+    \texttt{lh:cfg:\{sub\}}                     & Hash       & Configuration snapshot. \\
+    \texttt{lh:verdict:\{contentId\}}            & String/JSON & Per-content verdict; TTL 90~d. \\
+    \texttt{lh:cache:\{sha256\}}                 & String/JSON & LLM result cache; TTL 30~d. \\
+    \texttt{lh:budget:\{sub\}:\{yyyymmdd\}}      & Counter    & Daily Stage 2 USD spend $\times$10\textsuperscript{6}. \\
+    \texttt{lh:cal:\{sub\}:\{thr\}}              & Hash       & Beta posterior $(\alpha, \beta)$ per threshold. \\
+    \texttt{lh:fb:\{sub\}}                       & Sorted Set & Feedback events (score = ts). \\
+    \texttt{lh:flagged:\{sub\}}                  & Sorted Set & Flagged content IDs (score = $p(\text{AI})$). \\
+    \texttt{lh:offenders:\{sub\}}                & Sorted Set & User $\rightarrow$ flagged-count, last 30~d. \\
+    \texttt{lh:audit:\{sub\}}                    & List       & Audit-log append-only; trim to last 10K. \\
+    \texttt{lh:dashboard\_post:\{sub\}}          & String     & Custom-Post ID of the dashboard. \\
+    \bottomrule
+\end{tabularx}
+
+\section{Settings Schema (Devvit \texttt{addSettings})}
+\begin{tabularx}{\linewidth}{l l l X}
+    \toprule
+    \textbf{Field} & \textbf{Type} & \textbf{Default} & \textbf{Description} \\
+    \midrule
+    \texttt{llmProvider}     & select      & \texttt{gemini\_flash} & gemini\_flash / groq\_llama / openai / anthropic. \\
+    \texttt{llmApiKey}       & secret str. & ---                  & API key for the chosen provider. \\
+    \texttt{enableStage2}    & boolean     & \texttt{false}       & Off until a key is provided. \\
+    \texttt{thresholdLow}    & number      & 0.35                 & Lower bound of gray zone. \\
+    \texttt{thresholdHigh}   & number      & 0.75                 & Upper bound of gray zone. \\
+    \texttt{flagThreshold}   & number      & 0.70                 & Display badge at or above. \\
+    \texttt{autoModNoteAt}   & number      & 0.95                 & Create mod note at or above. \\
+    \texttt{minBodyLength}   & number      & 80                   & Skip items shorter than this. \\
+    \texttt{dailyBudgetUSD}  & number      & 1.00                 & Hard cap on Stage 2 spend per day. \\
+    \texttt{scopePosts}      & boolean     & true                 & Score posts. \\
+    \texttt{scopeComments}   & boolean     & true                 & Score comments. \\
+    \texttt{ignoreModerators}& boolean     & true                 & Skip content authored by mods. \\
+    \texttt{ignoreContributors} & boolean  & false                & Skip approved-submitter content. \\
+    \texttt{calibrationAuto} & boolean     & false                & Apply auto-tuned thresholds without prompt. \\
+    \bottomrule
+\end{tabularx}
+
+\section{Use-Case Catalogue}
+
+\textbf{UC-01: Mod inspects a queue item.}
+Actor: Mod. Trigger: Mod opens a flagged post. Flow: badge visible $\rightarrow$ mod clicks
+$\rightarrow$ Evidence Panel renders $\rightarrow$ mod clicks ``Yes (was AI)'' $\rightarrow$
+feedback persisted, mod note auto-added (if $p \geq 0.95$), removal-reason modal offered.
+
+\textbf{UC-02: Mod tunes sensitivity.}
+Actor: Head Mod. Trigger: Recent precision drop. Flow: opens Settings $\rightarrow$
+adjusts \texttt{flagThreshold} from 0.70 to 0.80 $\rightarrow$ saves $\rightarrow$
+dashboard banner confirms change, calibration version increments.
+
+\textbf{UC-03: Onboarding from cold install.}
+Actor: Mod. Trigger: App installed. Flow: modmail received $\rightarrow$ mod clicks
+``Settings'' $\rightarrow$ pastes Gemini key $\rightarrow$ ``Test connection'' OK $\rightarrow$
+``Create Lighthouse Dashboard'' $\rightarrow$ first verdicts appear within minutes.
+
+\textbf{UC-04: Budget exhausted.}
+Actor: Mod. Trigger: Stage 2 daily spend hits cap. Flow: Stage 2 disabled silently
+$\rightarrow$ verdicts continue (Stage 1 only) tagged accordingly $\rightarrow$ banner on
+dashboard shows ``Budget exhausted; resumes 00:00 UTC'' $\rightarrow$ mod can raise budget.
+
+\textbf{UC-05: LLM outage.}
+Actor: System. Trigger: Provider returns 5xx for 5 consecutive calls. Flow: circuit breaker
+opens for 10 minutes $\rightarrow$ verdicts continue (Stage 1 only) tagged
+\texttt{STAGE2\_DEGRADED} $\rightarrow$ dashboard reflects state $\rightarrow$ breaker
+half-opens; on success resumes.
+
+\textbf{UC-06: Mod challenges a verdict.}
+Actor: Mod. Trigger: False positive on a long-trusted user. Flow: clicks ``No (human)''
+$\rightarrow$ Beta posterior updated $\rightarrow$ over time, threshold recommendation
+shifts upward $\rightarrow$ banner offers \textsc{Apply}.
+
+\textbf{UC-07: Uninstall.}
+Actor: Head Mod. Trigger: Decision to remove. Flow: removes the app $\rightarrow$
+\texttt{AppRemove} fires $\rightarrow$ scheduled job deletes all
+\texttt{lh:*:\{sub\}:*} keys within 7 days.
+
+\section{Risk Register}
+
+\begin{longtable}{p{0.5cm} p{4cm} p{1.5cm} p{1.5cm} p{6.5cm}}
+    \toprule
+    \textbf{\#} & \textbf{Risk} & \textbf{Likeli\-hood} & \textbf{Impact} & \textbf{Mitigation} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{\#} & \textbf{Risk} & \textbf{Likeli\-hood} & \textbf{Impact} & \textbf{Mitigation} \\
+    \midrule
+    \endhead
+    R-1 & False positives erode mod trust & Med & High & No auto-removal; advisory only; mod feedback drives calibration; conservative defaults. \\
+    R-2 & LLM cost runaway on a busy sub & Med & High & Daily budget cap (hard); Stage~1 gating; cache; circuit breaker. \\
+    R-3 & LLM provider outage during demo & Low & High & Multi-provider abstraction; canary check; Sample Mode fallback. \\
+    R-4 & Devvit App Review delays publication past deadline & Med & High & Submit for review by 20~May; keep test sub install ready as fallback. \\
+    R-5 & Privacy / TOS concerns about sending content to LLM & Med & Med & Explicit \texttt{PRIVACY.md}; redaction; opt-in Stage~2; mod-controlled key. \\
+    R-6 & Adversarial users learn the heuristics and game them & Med & Med & Versioned features; Stage~2 LLM is harder to evade; calibration mitigates drift. \\
+    R-7 & Bias against neurodivergent / ESL writers & Med & High & Calibration per sub; explicit caveat in mod docs; emphasise human-in-loop; advisory only. \\
+    R-8 & Solo-developer scope overrun & High & High & Strict P0/P1/P2 prioritisation; freeze scope at day 14; demo-script-driven build. \\
+    R-9 & Devvit platform changes mid-build & Low & Med & Pin Devvit Web version; track r/Devvit announcements daily. \\
+    R-10 & Hackathon judge can't access test sub & Low & High & Public sub; pinned ``Judges start here'' post; submission link verified twice on day 27. \\
+    \bottomrule
+\end{longtable}
+
+\section{Implementation Schedule (27-Day Plan)}
+
+\begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{Day} & \textbf{Date} & \textbf{Milestone} \\
+    \midrule
+    1--2  & May 1--2   & Project scaffold; Devvit Web template; test sub created; Redis schema bootstrapped. \\
+    3--4  & May 3--4   & Triggers wired; Stage 1 feature extractors implemented; verdict persistence. \\
+    5--6  & May 5--6   & Stage 2 provider abstraction (Gemini + Groq); prompt v1; cache; budget guard. \\
+    7     & May 7      & \textbf{Vertical slice demo:} flagged badge appears in test sub. \\
+    8--9  & May 8--9   & Evidence Panel UI; menu items; mod-only auth checks. \\
+    10--11& May 10--11 & Feedback buttons; Beta-Bernoulli calibration; nightly job. \\
+    12--13& May 12--13 & Dashboard Custom Post; charts; top-offenders list. \\
+    14    & May 14     & \textbf{Scope freeze.} Pilot installs on 1--2 friendly subs. \\
+    15--17& May 15--17 & Bug bash; mobile parity; settings polish; Test connection action. \\
+    18--19& May 18--19 & Mod-note + removal-reason integration; audit log. \\
+    20--21& May 20--21 & Stress test on busy sub; circuit breaker; cost tuning. \\
+    22--23& May 22--23 & README + MOD-GUIDE + PRIVACY docs; screenshots. \\
+    24    & May 24     & Submit for App Review (if not already). \\
+    25    & May 25     & Demo video shoot + edit; develop ``Judges start here'' post. \\
+    26    & May 26     & Final dry run with a fresh mod; fix anything they trip over. \\
+    27    & May 27     & Submit before 21:00 EDT; post in r/Devvit; complete feedback survey. \\
+    \bottomrule
+\end{tabularx}
+
+\section{Acceptance Criteria (Submission)}
+The submission \textbf{shall} be considered complete when \emph{all} of the following are
+true:
+\begin{enumerate}[leftmargin=2em, itemsep=1pt]
+    \item All P0 functional and non-functional requirements pass their stated tests.
+    \item The app is installed on a public test subreddit with $\geq 50$ scored items
+          spanning Stage 1 only and Stage 1+2.
+    \item The README, MOD-GUIDE, and PRIVACY documents exist and are linked from the App
+          Directory listing.
+    \item The 60-second demo video is published and embedded in the Devpost submission.
+    \item At least one independent moderator has piloted the app and provided written
+          feedback included in the submission.
+    \item The Devvit feedback survey has been submitted.
+    \item The Devpost submission is complete with all required fields per the hackathon
+          rules.
+\end{enumerate}
+
+\vspace{1.2em}
+\begin{center}
+    \rule{0.3\linewidth}{0.6pt} \\[0.5em]
+    \textit{End of Software Requirements Specification --- Lighthouse v1.0}
+\end{center}
+
+\end{document}
