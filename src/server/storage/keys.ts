@@ -1,0 +1,15 @@
+export const keys = {
+  cfg: (sub: string) => `lh:cfg:${sub}`,
+  verdict: (id: string) => `lh:verdict:${id}`,
+  cache: (sha: string) => `lh:cache:${sha}`,
+  budget: (sub: string, day: string) => `lh:budget:${sub}:${day}`,
+  calibration: (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
+  feedback: (sub: string) => `lh:fb:${sub}`,
+  flagged: (sub: string) => `lh:flagged:${sub}`,
+  offenders: (sub: string) => `lh:offenders:${sub}`,
+  audit: (sub: string) => `lh:audit:${sub}`,
+  dashboardPost: (sub: string) => `lh:dashboard_post:${sub}`,
+  smokePostCount: () => 'lh:smoke:postCount',
+} as const;
+
+export type RedisKeyBuilders = typeof keys;

@@ -1,6 +1,7 @@
 import { redis, settings } from '@devvit/web/server';
+import { keys } from '../storage/keys';
 
-const POST_COUNT_KEY = 'lh:smoke:postCount';
+const POST_COUNT_KEY = keys.smokePostCount();
 const GEMINI_CANARY_MODEL = 'gemini-2.5-flash';
 const GEMINI_CANARY_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CANARY_MODEL}:generateContent`;
 
