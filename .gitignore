@@ -4,10 +4,15 @@ dist/
 .env*
 *.log
 coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # Local Phase 0 helper binaries; regenerate with scripts/install-local-tools.ps1.
 tools/bin/
 tools/*.zip
+tools/gh-extract/
 
 # OS/editor noise.
 .DS_Store

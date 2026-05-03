@@ -1,0 +1,58 @@
+{
+  "private": true,
+  "name": "lighthouse-lh",
+  "version": "0.0.1",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "deploy": "npm run typecheck && npm run lint && npm run test && devvit upload",
+    "dev": "devvit playtest",
+    "launch": "npm run deploy && devvit publish",
+    "lint": "eslint src --ext .ts,.tsx",
+    "login": "devvit login",
+    "format": "prettier --write \"**/*.{css,html,js,json,md,ts,tsx}\"",
+    "format:check": "prettier --check \"**/*.{css,html,js,json,md,ts,tsx}\"",
+    "prettier": "prettier --write \"**/*.{css,html,js,json,md,ts,tsx}\"",
+    "test": "vitest run --config vitest.config.ts --passWithNoTests",
+    "type-check": "tsc --build",
+    "typecheck": "tsc --build"
+  },
+  "engines": {
+    "node": ">=22.2.0"
+  },
+  "dependencies": {
+    "@devvit/start": "0.12.22",
+    "@devvit/web": "0.12.22",
+    "@hono/node-server": "^1.19.9",
+    "clsx": "2.1.1",
+    "devvit": "0.12.22",
+    "hono": "4.12.16",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "tailwind-merge": "3.4.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.2",
+    "@tailwindcss/vite": "4.1.18",
+    "@types/node": "^22.19.7",
+    "@types/react": "19.2.10",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.2",
+    "eslint": "9.39.2",
+    "eslint-plugin-react-hooks": "7.0.1",
+    "eslint-plugin-react-refresh": "0.4.26",
+    "globals": "17.2.0",
+    "prettier": "3.8.1",
+    "prettier-plugin-tailwindcss": "0.7.2",
+    "tailwindcss": "4.1.18",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.54.0",
+    "vitest": "4.0.15",
+    "vite": "7.3.2"
+  },
+  "overrides": {
+    "protobufjs": "7.5.5",
+    "tmp": "0.2.5"
+  }
+}

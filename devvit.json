@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "lighthouse-lh",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Lighthouse: Inspect",
+        "description": "Open Lighthouse's evidence stub for this post.",
+        "location": "post",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/inspect"
+      },
+      {
+        "label": "Lighthouse: Inspect",
+        "description": "Open Lighthouse's evidence stub for this comment.",
+        "location": "comment",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/inspect"
+      },
+      {
+        "label": "Create Lighthouse Dashboard",
+        "description": "Create the moderator dashboard custom post.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/create-dashboard"
+      }
+    ]
+  },
+  "forms": {
+    "exampleForm": "/internal/form/example-submit"
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onAppUpgrade": "/internal/triggers/on-app-upgrade",
+    "onPostSubmit": "/internal/triggers/on-post-submit",
+    "onCommentSubmit": "/internal/triggers/on-comment-submit"
+  },
+  "scheduler": {
+    "tasks": {
+      "nightlyCalibration": "/internal/scheduler/nightly-calibration"
+    }
+  },
+  "settings": {
+    "global": {
+      "testKey": {
+        "type": "string",
+        "label": "Test API Key (Phase 0 only)",
+        "helpText": "Temporary Gemini API key used only for the Phase 0 outbound HTTPS smoke test. Remove before Phase 1.",
+        "placeholder": "Paste Gemini API key",
+        "isSecret": true
+      }
+    }
+  },
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "moderator",
+      "asUser": []
+    },
+    "media": false,
+    "payments": false,
+    "http": {
+      "enable": true,
+      "domains": [
+        "generativelanguage.googleapis.com",
+        "api.groq.com",
+        "api.openai.com",
+        "api.anthropic.com"
+      ]
+    }
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "LighthouseLab"
+  }
+}
