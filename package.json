@@ -22,7 +22,8 @@
     "benchmark:generate-ai": "node scripts/benchmark/generate-ai.mjs",
     "benchmark:select-human": "node scripts/benchmark/select-human.mjs",
     "benchmark:validate": "node scripts/benchmark/validate.mjs",
-    "benchmark:split": "node scripts/benchmark/split.mjs"
+    "benchmark:split": "node scripts/benchmark/split.mjs",
+    "features:report": "tsx scripts/features-individual.ts"
   },
   "engines": {
     "node": ">=22.2.0"
@@ -53,6 +54,7 @@
     "prettier": "3.8.1",
     "prettier-plugin-tailwindcss": "0.7.2",
     "tailwindcss": "4.1.18",
+    "tsx": "^4.21.0",
     "typescript": "5.8.3",
     "typescript-eslint": "8.54.0",
     "vite": "7.3.2",
