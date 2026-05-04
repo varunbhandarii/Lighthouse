@@ -78,6 +78,12 @@ The fetch script targets public posts before November 2022, then pulls comments 
 npm.cmd run benchmark:fetch-human -- --max-posts-per-subreddit 250 --delay-ms 1000 --final
 ```
 
+By default, the fetcher uses subreddit listing pages because Reddit timestamp search is inconsistent for old content. Add `--search` only if you want it to try the timestamp search path after listing pages:
+
+```powershell
+npm.cmd run benchmark:fetch-human -- --listing-pages 20 --search --final
+```
+
 Generate AI examples with Gemini:
 
 ```powershell

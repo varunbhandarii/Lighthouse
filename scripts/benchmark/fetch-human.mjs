@@ -111,7 +111,7 @@ async function createRedditClient() {
   }
 
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-  const tokenResponse = await fetch(`${REDDIT_BASE}/api/v1/access_token`, {
+  const tokenResponse = await fetchWithTimeout(`${REDDIT_BASE}/api/v1/access_token`, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${basic}`,
@@ -139,6 +139,31 @@ async function createRedditClient() {
 
 async function fetchPostsForSubreddit(reddit, subreddit) {
   const posts = [];
+  const seenIds = new Set();
+
+  for (const post of await fetchListingPosts(reddit, subreddit)) {
+    if (posts.length >= options.maxPostsPerSubreddit) {
+      break;
+    }
+
+    addPost(posts, seenIds, post, subreddit);
+  }
+
+  if (options.search && posts.length < options.maxPostsPerSubreddit) {
+    for (const post of await fetchSearchPosts(reddit, subreddit)) {
+      if (posts.length >= options.maxPostsPerSubreddit) {
+        break;
+      }
+
+      addPost(posts, seenIds, post, subreddit);
+    }
+  }
+
+  return posts.slice(0, options.maxPostsPerSubreddit);
+}
+
+async function fetchSearchPosts(reddit, subreddit) {
+  const posts = [];
   const windows = monthWindows(options.startYear, '2022-11-01T00:00:00Z');
 
   for (const window of seededShuffle(windows, 20260504)) {
@@ -157,12 +182,19 @@ async function fetchPostsForSubreddit(reddit, subreddit) {
     url.searchParams.set('limit', '100');
     url.searchParams.set('raw_json', '1');
 
-    const json = await fetchJson(url, reddit.headers);
+    const json = await fetchJson(url, reddit.headers).catch((error) => {
+      console.warn(`  timestamp search failed for r/${subreddit}: ${error.message}`);
+      return undefined;
+    });
+    if (!json) {
+      break;
+    }
+
     const children = json?.data?.children ?? [];
 
     for (const child of children) {
       const post = child?.data;
-      if (isUsablePost(post, subreddit)) {
+      if (isUsableThread(post, subreddit)) {
         posts.push(post);
       }
     }
@@ -171,6 +203,69 @@ async function fetchPostsForSubreddit(reddit, subreddit) {
   }
 
   return posts.slice(0, options.maxPostsPerSubreddit);
+}
+
+async function fetchListingPosts(reddit, subreddit) {
+  const posts = [];
+  const listings = [
+    { name: 'top', params: { t: 'all' } },
+    { name: 'controversial', params: { t: 'all' } },
+  ];
+
+  for (const listing of listings) {
+    let after = undefined;
+
+    for (let page = 0; page < options.listingPages; page += 1) {
+      const url = new URL(
+        `${reddit.baseUrl}/r/${subreddit}/${listing.name}${reddit.baseUrl === REDDIT_BASE ? '.json' : ''}`,
+      );
+      url.searchParams.set('limit', '100');
+      url.searchParams.set('raw_json', '1');
+
+      for (const [key, value] of Object.entries(listing.params)) {
+        url.searchParams.set(key, value);
+      }
+
+      if (after) {
+        url.searchParams.set('after', after);
+      }
+
+      const json = await fetchJson(url, reddit.headers).catch((error) => {
+        console.warn(`  ${listing.name} listing failed for r/${subreddit}: ${error.message}`);
+        return undefined;
+      });
+      if (!json) {
+        break;
+      }
+
+      const children = json?.data?.children ?? [];
+
+      for (const child of children) {
+        const post = child?.data;
+        if (isUsableThread(post, subreddit)) {
+          posts.push(post);
+        }
+      }
+
+      after = json?.data?.after;
+      if (!after) {
+        break;
+      }
+
+      await sleep(options.delayMs);
+    }
+  }
+
+  return posts;
+}
+
+function addPost(posts, seenIds, post, subreddit) {
+  if (!isUsableThread(post, subreddit) || seenIds.has(post.id)) {
+    return;
+  }
+
+  seenIds.add(post.id);
+  posts.push(post);
 }
 
 async function fetchCommentsForPost(reddit, subreddit, postId) {
@@ -187,7 +282,12 @@ async function fetchCommentsForPost(reddit, subreddit, postId) {
 }
 
 async function fetchJson(url, headers) {
-  const response = await fetch(url, { headers });
+  let response;
+  try {
+    response = await fetchWithTimeout(url, { headers });
+  } catch (error) {
+    throw new Error(`${url} failed: ${error.message}`);
+  }
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get('retry-after') ?? '5');
@@ -201,6 +301,24 @@ async function fetchJson(url, headers) {
   }
 
   return response.json();
+}
+
+async function fetchWithTimeout(url, init) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    throw new Error(
+      error.name === 'AbortError' ? `timed out after ${options.timeoutMs}ms` : error.message,
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function monthWindows(startYear, endIso) {
@@ -241,6 +359,14 @@ function flattenComments(children) {
 }
 
 function isUsablePost(post, subreddit) {
+  if (!isUsableThread(post, subreddit)) {
+    return false;
+  }
+
+  return bucketForLength(postText(post).length) !== 'out-of-range';
+}
+
+function isUsableThread(post, subreddit) {
   if (!post || post.subreddit?.toLowerCase() !== subreddit) {
     return false;
   }
@@ -249,12 +375,12 @@ function isUsablePost(post, subreddit) {
     return false;
   }
 
-  const selftext = normalizeText(post.selftext ?? '');
-  if (isRemoved(selftext)) {
+  const text = postText(post);
+  if (isRemoved(text)) {
     return false;
   }
 
-  return bucketForLength(postText(post).length) !== 'out-of-range';
+  return true;
 }
 
 function isUsableComment(comment) {
@@ -316,7 +442,12 @@ function isRemoved(text) {
 }
 
 function collectCandidate(candidates, seenUrls, seenBodies, record) {
-  if (!record || !SUBREDDITS.has(record.subreddit) || record.lengthBucket === 'out-of-range') {
+  if (
+    !record ||
+    !SUBREDDITS.has(record.subreddit) ||
+    record.lengthBucket === 'out-of-range' ||
+    (record.kind === 'post' && !isUsablePostRecord(record))
+  ) {
     return;
   }
 
@@ -328,6 +459,10 @@ function collectCandidate(candidates, seenUrls, seenBodies, record) {
   seenUrls.add(record.sourceUrl);
   seenBodies.add(bodyKey);
   candidates.push(record);
+}
+
+function isUsablePostRecord(record) {
+  return bucketForLength(record.body.length) !== 'out-of-range';
 }
 
 function selectRecords(candidates, count) {
@@ -415,9 +550,12 @@ function parseArgs(args) {
     delayMs: 700,
     final: false,
     help: false,
+    listingPages: 10,
     maxPostsPerSubreddit: 120,
     out: HUMAN_CANDIDATES_PATH,
+    search: false,
     startYear: 2018,
+    timeoutMs: 15000,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -444,6 +582,10 @@ function parseArgs(args) {
         parsed.maxPostsPerSubreddit = Number(value);
         index += 1;
         break;
+      case '--listing-pages':
+        parsed.listingPages = Number(value);
+        index += 1;
+        break;
       case '--no-comments':
         parsed.comments = false;
         break;
@@ -451,8 +593,15 @@ function parseArgs(args) {
         parsed.out = path.resolve(value);
         index += 1;
         break;
+      case '--search':
+        parsed.search = true;
+        break;
       case '--start-year':
         parsed.startYear = Number(value);
+        index += 1;
+        break;
+      case '--timeout-ms':
+        parsed.timeoutMs = Number(value);
         index += 1;
         break;
       default:
@@ -476,5 +625,7 @@ Examples:
   npm.cmd run benchmark:fetch-human
   npm.cmd run benchmark:fetch-human -- --final
   npm.cmd run benchmark:fetch-human -- --max-posts-per-subreddit 250 --delay-ms 1000
+  npm.cmd run benchmark:fetch-human -- --listing-pages 20 --final
+  npm.cmd run benchmark:fetch-human -- --search --final
 `);
 }
