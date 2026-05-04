@@ -11,12 +11,14 @@
     "launch": "npm run deploy && devvit publish",
     "lint": "eslint src --ext .ts,.tsx",
     "login": "devvit login",
-    "format": "prettier --write \"**/*.{css,html,js,json,md,ts,tsx}\"",
-    "format:check": "prettier --check \"**/*.{css,html,js,json,md,ts,tsx}\"",
-    "prettier": "prettier --write \"**/*.{css,html,js,json,md,ts,tsx}\"",
+    "format": "prettier --write \"**/*.{css,html,js,json,md,mjs,ts,tsx}\"",
+    "format:check": "prettier --check \"**/*.{css,html,js,json,md,mjs,ts,tsx}\"",
+    "prettier": "prettier --write \"**/*.{css,html,js,json,md,mjs,ts,tsx}\"",
     "test": "vitest run --config vitest.config.ts --passWithNoTests",
     "type-check": "tsc --build",
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --build",
+    "benchmark:validate": "node scripts/benchmark/validate.mjs",
+    "benchmark:split": "node scripts/benchmark/split.mjs"
   },
   "engines": {
     "node": ">=22.2.0"
