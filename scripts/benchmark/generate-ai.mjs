@@ -112,13 +112,20 @@ async function main() {
 
 async function generateRecord(apiKey, item, idNumber) {
   let lastText = '';
+  let lastReason = '';
 
   for (let attempt = 1; attempt <= options.retries; attempt += 1) {
-    const prompt = buildPrompt(item, lastText, attempt);
+    const prompt = buildPrompt(item, lastText, lastReason, attempt);
     const text = normalizeText(await callGemini(apiKey, prompt, item.lengthBucket));
-    const fitted = fitTextToBucket(text, item.lengthBucket);
+    let fitted = fitTextToBucket(text, item.lengthBucket);
+    let rejection = rejectionReason(fitted, item.lengthBucket);
 
-    if (isAcceptable(fitted, item.lengthBucket)) {
+    if (rejection === 'too-short') {
+      fitted = await expandText(apiKey, item, fitted);
+      rejection = rejectionReason(fitted, item.lengthBucket);
+    }
+
+    if (!rejection) {
       return {
         id: `a_${String(idNumber).padStart(3, '0')}`,
         label: 'ai',
@@ -134,12 +141,42 @@ async function generateRecord(apiKey, item, idNumber) {
       };
     }
 
-    lastText = text;
+    lastText = fitted || text;
+    lastReason = rejection;
+
+    console.warn(
+      `Retrying a_${String(idNumber).padStart(3, '0')}: ${item.lengthBucket} ${item.kind} for r/${item.subreddit} rejected (${rejection}, ${lastText.length} chars).`,
+    );
   }
 
   throw new Error(
     `Could not generate ${item.lengthBucket} ${item.kind} for r/${item.subreddit} after ${options.retries} tries.`,
   );
+}
+
+async function expandText(apiKey, item, text) {
+  if (!text || text.length === 0) {
+    return text;
+  }
+
+  const prompt = `Rewrite this Reddit ${item.kind} so it remains natural but fits the required length.
+
+Subreddit: r/${item.subreddit}
+Topic: ${item.topic}
+Required bucket: ${item.lengthBucket}
+Required character range: ${LENGTH_RANGES[item.lengthBucket].min}-${LENGTH_RANGES[item.lengthBucket].max}
+
+Draft:
+${text}
+
+Rules:
+- Keep the same viewpoint.
+- Add specific detail instead of filler.
+- Output only the rewritten body.
+- Do not mention AI, assistants, bots, language models, ChatGPT, Gemini, or Claude.`;
+
+  const repaired = normalizeText(await callGemini(apiKey, prompt, item.lengthBucket));
+  return fitTextToBucket(repaired, item.lengthBucket);
 }
 
 async function callGemini(apiKey, prompt, lengthBucket) {
@@ -210,7 +247,7 @@ function buildPlan(count) {
   return seededShuffle(plan, 20260505);
 }
 
-function buildPrompt(item, previousText, attempt) {
+function buildPrompt(item, previousText, previousReason, attempt) {
   const range = LENGTH_RANGES[item.lengthBucket];
   const style = item.adversarial
     ? [
@@ -221,7 +258,7 @@ function buildPrompt(item, previousText, attempt) {
     : ['Write naturally and stay specific to the topic.'];
   const retryHint =
     attempt > 1
-      ? `\nThe previous draft did not fit the target length or style. Rewrite it from scratch.\nPrevious draft length: ${previousText.length} characters.\n`
+      ? `\nThe previous draft was rejected because: ${previousReason}.\nRewrite it from scratch.\nPrevious draft length: ${previousText.length} characters.\nPrevious draft:\n${previousText}\n`
       : '';
 
   return `You are writing benchmark text that imitates a normal Reddit ${item.kind} in r/${item.subreddit}.
@@ -264,11 +301,22 @@ function fitTextToBucket(text, bucket) {
 }
 
 function isAcceptable(text, bucket) {
-  if (bucketForLength(text.length) !== bucket) {
-    return false;
+  return rejectionReason(text, bucket) === '';
+}
+
+function rejectionReason(text, bucket) {
+  const actualBucket = bucketForLength(text.length);
+  const range = LENGTH_RANGES[bucket];
+
+  if (actualBucket !== bucket) {
+    return text.length < range.min ? 'too-short' : `wrong-length-bucket:${actualBucket}`;
   }
 
-  return !/\b(as an ai|language model|chatgpt|claude|gemini|bot)\b/i.test(text);
+  if (/\b(as an ai|language model|chatgpt|claude|gemini|bot)\b/i.test(text)) {
+    return 'model-identity-leak';
+  }
+
+  return '';
 }
 
 function itemMaxTokens(bucket) {
