@@ -19,6 +19,7 @@
     "typecheck": "tsc --build",
     "benchmark:fetch-human": "node scripts/benchmark/fetch-human.mjs",
     "benchmark:generate-ai": "node scripts/benchmark/generate-ai.mjs",
+    "benchmark:select-human": "node scripts/benchmark/select-human.mjs",
     "benchmark:validate": "node scripts/benchmark/validate.mjs",
     "benchmark:split": "node scripts/benchmark/split.mjs"
   },

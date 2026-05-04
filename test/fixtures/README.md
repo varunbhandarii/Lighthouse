@@ -69,7 +69,7 @@ npm.cmd run benchmark:fetch-human
 The default output is `human.candidates.jsonl`, which is ignored by Git. Review it before writing the final fixture:
 
 ```powershell
-npm.cmd run benchmark:fetch-human -- --final
+npm.cmd run benchmark:select-human
 ```
 
 The fetch script targets public posts before November 2022, then pulls comments from those posts. Reddit search for old content can be incomplete, so rerun with a larger window if the final script cannot select all 100 examples:

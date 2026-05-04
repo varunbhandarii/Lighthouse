@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { printRecordSummary, selectHumanRecords } from './human-selection.mjs';
 import {
   FIXTURES_DIR,
   HUMAN_CANDIDATES_PATH,
@@ -12,18 +13,6 @@ import {
   seededShuffle,
   writeJsonl,
 } from './shared.mjs';
-
-const LENGTH_TARGETS = {
-  short: 30,
-  medium: 40,
-  long: 30,
-};
-
-const SUBREDDIT_TARGETS = {
-  askhistorians: 34,
-  changemyview: 33,
-  relationship_advice: 33,
-};
 
 const REDDIT_BASE = 'https://www.reddit.com';
 const REDDIT_OAUTH_BASE = 'https://oauth.reddit.com';
@@ -67,11 +56,7 @@ async function main() {
     }
   }
 
-  const selected = selectRecords(candidates, options.count);
-  const records = selected.map((record, index) => ({
-    ...record,
-    id: `h_${String(index + 1).padStart(3, '0')}`,
-  }));
+  const records = selectHumanRecords(candidates, options.count);
 
   if (options.final && records.length !== options.count) {
     throw new Error(
@@ -85,8 +70,8 @@ async function main() {
   console.log(
     `\nWrote ${options.final ? records.length : candidates.length} records to ${outPath}`,
   );
-  printSummary('candidates', candidates);
-  printSummary('selected', records);
+  printRecordSummary('candidates', candidates);
+  printRecordSummary('selected', records);
 
   if (!options.final) {
     console.log(
@@ -463,84 +448,6 @@ function collectCandidate(candidates, seenUrls, seenBodies, record) {
 
 function isUsablePostRecord(record) {
   return bucketForLength(record.body.length) !== 'out-of-range';
-}
-
-function selectRecords(candidates, count) {
-  const selected = [];
-  const used = new Set();
-  const subredditCounts = Object.fromEntries([...SUBREDDITS].map((subreddit) => [subreddit, 0]));
-  let postCount = 0;
-
-  for (const [bucket, target] of Object.entries(LENGTH_TARGETS)) {
-    const bucketCandidates = seededShuffle(
-      candidates.filter((candidate) => candidate.lengthBucket === bucket),
-      20260504 + bucket.length,
-    ).sort((a, b) => qualityScore(b) - qualityScore(a));
-
-    while (selected.filter((record) => record.lengthBucket === bucket).length < target) {
-      const next = pickNext(bucketCandidates, used, subredditCounts, postCount);
-      if (!next) {
-        break;
-      }
-
-      used.add(next.sourceUrl);
-      subredditCounts[next.subreddit] += 1;
-      postCount += next.kind === 'post' ? 1 : 0;
-      selected.push(next);
-    }
-  }
-
-  if (selected.length < count) {
-    const rest = seededShuffle(candidates, 20260504).filter(
-      (candidate) => !used.has(candidate.sourceUrl),
-    );
-    for (const candidate of rest) {
-      if (selected.length >= count) {
-        break;
-      }
-
-      selected.push(candidate);
-      used.add(candidate.sourceUrl);
-    }
-  }
-
-  return selected.slice(0, count);
-}
-
-function pickNext(candidates, used, subredditCounts, postCount) {
-  return (
-    candidates.find(
-      (candidate) =>
-        !used.has(candidate.sourceUrl) &&
-        subredditCounts[candidate.subreddit] < SUBREDDIT_TARGETS[candidate.subreddit] &&
-        (candidate.kind !== 'post' || postCount < 30),
-    ) ?? candidates.find((candidate) => !used.has(candidate.sourceUrl))
-  );
-}
-
-function qualityScore(record) {
-  const length = record.body.length;
-  const commentBonus = record.kind === 'comment' ? 50 : 0;
-  const longEnoughBonus = length > 180 ? 25 : 0;
-  return length + commentBonus + longEnoughBonus;
-}
-
-function printSummary(label, records) {
-  const summary = records.reduce(
-    (counts, record) => {
-      counts.total += 1;
-      counts.buckets[record.lengthBucket] = (counts.buckets[record.lengthBucket] ?? 0) + 1;
-      counts.subreddits[record.subreddit] = (counts.subreddits[record.subreddit] ?? 0) + 1;
-      counts.kinds[record.kind] = (counts.kinds[record.kind] ?? 0) + 1;
-      return counts;
-    },
-    { total: 0, buckets: {}, subreddits: {}, kinds: {} },
-  );
-
-  console.log(`\n${label}: ${summary.total}`);
-  console.log(`  buckets: ${JSON.stringify(summary.buckets)}`);
-  console.log(`  subreddits: ${JSON.stringify(summary.subreddits)}`);
-  console.log(`  kinds: ${JSON.stringify(summary.kinds)}`);
 }
 
 function parseArgs(args) {
