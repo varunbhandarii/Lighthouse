@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import type { OnAppInstallRequest, TriggerResponse } from '@devvit/web/shared';
-import { context } from '@devvit/web/server';
+import { context, redis } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { bootstrapStage1Weights } from '../detection/stage1/weights';
 import { handleAppUpgrade } from '../triggers/appUpgrade';
 import { handleCommentSubmit } from '../triggers/commentSubmit';
 import { handlePostSubmit } from '../triggers/postSubmit';
@@ -12,6 +13,12 @@ triggers.post('/on-app-install', async (c) => {
   try {
     const post = await createPost();
     const input = await c.req.json<OnAppInstallRequest>();
+    const subredditName = context.subredditName;
+
+    if (subredditName) {
+      await bootstrapStage1Weights(redis, subredditName);
+      console.log('[Lighthouse] Stage1 weights bootstrapped', JSON.stringify({ subredditName }));
+    }
 
     return c.json<TriggerResponse>(
       {

@@ -23,7 +23,8 @@
     "benchmark:select-human": "node scripts/benchmark/select-human.mjs",
     "benchmark:validate": "node scripts/benchmark/validate.mjs",
     "benchmark:split": "node scripts/benchmark/split.mjs",
-    "features:report": "tsx scripts/features-individual.ts"
+    "features:report": "tsx scripts/features-individual.ts",
+    "weights:train": "tsx scripts/train-weights.ts"
   },
   "engines": {
     "node": ">=22.2.0"

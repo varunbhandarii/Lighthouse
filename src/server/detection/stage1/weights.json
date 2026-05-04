@@ -1,0 +1,35 @@
+{
+  "version": "w1.0",
+  "trainedAt": "2026-05-04T03:15:27.871Z",
+  "bias": -2.516084,
+  "weights": {
+    "banal_phrase_density": -0.11223,
+    "em_dash_density": 0.655127,
+    "smart_quote_ratio": 0.234586,
+    "list_formatting_ratio": 1.21422,
+    "sentence_length_variance": 0.225215,
+    "paragraph_parallelism": 1.327637,
+    "conclusion_marker_presence": 0,
+    "hedging_adverbs": 1.115023,
+    "vocabulary_banality": 0.169544,
+    "lack_of_personal_markers": 1.419323,
+    "spelling_error_rate": 0.302004
+  },
+  "featureOrder": [
+    "banal_phrase_density",
+    "em_dash_density",
+    "smart_quote_ratio",
+    "list_formatting_ratio",
+    "sentence_length_variance",
+    "paragraph_parallelism",
+    "conclusion_marker_presence",
+    "hedging_adverbs",
+    "vocabulary_banality",
+    "lack_of_personal_markers",
+    "spelling_error_rate"
+  ],
+  "metrics": {
+    "trainAccuracy": 0.857143,
+    "trainLogLoss": 0.466411
+  }
+}

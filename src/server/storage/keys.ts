@@ -1,5 +1,6 @@
 export const keys = {
   cfg: (sub: string) => `lh:cfg:${sub}`,
+  cfgWeights: (sub: string) => `lh:cfg:${sub}:weights`,
   verdict: (id: string) => `lh:verdict:${id}`,
   cache: (sha: string) => `lh:cache:${sha}`,
   budget: (sub: string, day: string) => `lh:budget:${sub}:${day}`,

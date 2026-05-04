@@ -24,6 +24,7 @@ All Lighthouse Redis keys are reserved under the `lh:` prefix.
 | Key pattern                  | Type        | Purpose                                                   |
 | ---------------------------- | ----------- | --------------------------------------------------------- |
 | `lh:cfg:{sub}`               | Hash        | Configuration snapshot.                                   |
+| `lh:cfg:{sub}:weights`       | String/JSON | Active Stage 1 combiner weights for the subreddit.        |
 | `lh:verdict:{contentId}`     | String/JSON | Per-content verdict; TTL 90 days.                         |
 | `lh:cache:{sha256}`          | String/JSON | LLM result cache; TTL 30 days.                            |
 | `lh:budget:{sub}:{yyyymmdd}` | Counter     | Daily Stage 2 USD spend multiplied by 1,000,000.          |
