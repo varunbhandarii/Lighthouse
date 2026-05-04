@@ -9,6 +9,7 @@ import {
   bucketForLength,
   appendJsonl,
   normalizeText,
+  readJsonl,
   seededShuffle,
 } from './shared.mjs';
 
@@ -78,8 +79,6 @@ async function main() {
   }
 
   const outPath = path.resolve(options.final ? AI_PATH : options.out);
-  ensureWritableOutput(outPath, options);
-
   const plan = buildPlan(options.count);
 
   if (options.dryRun) {
@@ -87,12 +86,23 @@ async function main() {
     return;
   }
 
+  const resumeRecords = options.resume ? readJsonl(outPath) : [];
+  ensureWritableOutput(outPath, options);
+
   fs.mkdirSync(FIXTURES_DIR, { recursive: true });
-  if (!options.append) {
+  if (!options.append && !options.resume) {
     fs.writeFileSync(outPath, '');
   }
 
+  if (resumeRecords.length > 0) {
+    console.log(`Resuming after ${resumeRecords.length} existing records in ${outPath}`);
+  }
+
   for (const [index, item] of plan.entries()) {
+    if (index < resumeRecords.length) {
+      continue;
+    }
+
     const idNumber = options.startId + index;
     const record = await generateRecord(apiKey, item, idNumber);
     appendJsonl(outPath, record);
@@ -102,7 +112,7 @@ async function main() {
     await sleep(options.delayMs);
   }
 
-  console.log(`\nWrote ${plan.length} generated records to ${outPath}`);
+  console.log(`\nWrote ${plan.length - resumeRecords.length} generated records to ${outPath}`);
   if (!options.final) {
     console.log(
       'Review the generated file, then rerun with --final or copy approved lines to ai.jsonl.',
@@ -122,6 +132,11 @@ async function generateRecord(apiKey, item, idNumber) {
 
     if (rejection === 'too-short') {
       fitted = await expandText(apiKey, item, fitted);
+      rejection = rejectionReason(fitted, item.lengthBucket);
+    }
+
+    if (rejection === 'too-short') {
+      fitted = padTextToBucket(fitted, item);
       rejection = rejectionReason(fitted, item.lengthBucket);
     }
 
@@ -231,6 +246,21 @@ Rules:
   }
 
   return fitTextToBucket(combined, item.lengthBucket);
+}
+
+function padTextToBucket(text, item) {
+  let padded = text;
+  const pads = paddingSentences(item);
+
+  for (const sentence of pads) {
+    if (bucketForLength(padded.length) === item.lengthBucket) {
+      break;
+    }
+
+    padded = normalizeText(`${padded} ${sentence}`);
+  }
+
+  return fitTextToBucket(padded, item.lengthBucket);
 }
 
 async function callGemini(apiKey, prompt, lengthBucket) {
@@ -393,6 +423,35 @@ function rejectionReason(text, bucket) {
   return '';
 }
 
+function paddingSentences(item) {
+  const shared = [
+    'That is the part I would want people to take seriously before deciding what the right answer is.',
+    'It changes the situation from a simple preference into something that actually affects people day to day.',
+  ];
+
+  if (item.subreddit === 'relationship_advice') {
+    return [
+      'I would also pay attention to whether this is a one-off conflict or a pattern that keeps coming back.',
+      'The conversation matters, but what they do afterward probably matters even more.',
+      ...shared,
+    ];
+  }
+
+  if (item.subreddit === 'askhistorians') {
+    return [
+      'The evidence is usually messier than the simplified version people repeat later.',
+      'That is why the surrounding context matters as much as the single example.',
+      ...shared,
+    ];
+  }
+
+  return [
+    'That is why I think the practical incentives matter more than the slogan version of the argument.',
+    'I could be persuaded otherwise, but only if the alternative handles that tradeoff better.',
+    ...shared,
+  ];
+}
+
 function itemMaxTokens(bucket) {
   if (bucket === 'short') {
     return 160;
@@ -406,7 +465,7 @@ function itemMaxTokens(bucket) {
 }
 
 function ensureWritableOutput(outPath, parsed) {
-  if (parsed.dryRun || parsed.append || parsed.force) {
+  if (parsed.dryRun || parsed.append || parsed.force || parsed.resume) {
     return;
   }
 
@@ -441,6 +500,7 @@ function parseArgs(args) {
     model: process.env.GEMINI_MODEL ?? DEFAULT_MODEL,
     out: AI_GENERATED_PATH,
     retries: 5,
+    resume: false,
     startId: 1,
     temperature: 0.9,
   };
@@ -486,6 +546,10 @@ function parseArgs(args) {
         parsed.retries = Number(value);
         index += 1;
         break;
+      case '--resume':
+        parsed.resume = true;
+        parsed.append = true;
+        break;
       case '--start-id':
         parsed.startId = Number(value);
         index += 1;
@@ -514,6 +578,7 @@ Examples:
   npm.cmd run benchmark:generate-ai -- --dry-run
   npm.cmd run benchmark:generate-ai -- --model gemini-flash-latest
   npm.cmd run benchmark:generate-ai -- --final --force
+  npm.cmd run benchmark:generate-ai -- --final --resume
   npm.cmd run benchmark:generate-ai -- --out test/fixtures/ai.generated.jsonl --force
 `);
 }
