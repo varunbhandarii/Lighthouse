@@ -18,7 +18,7 @@ const CURRENT_YEAR = 2026;
 
 const LENGTH_RANGES = {
   short: { min: 80, max: 200, target: '90-170 characters' },
-  medium: { min: 201, max: 800, target: '320-650 characters' },
+  medium: { min: 201, max: 800, target: '320-650 characters, about 55-110 words' },
   long: { min: 801, max: 3000, target: '1,000-1,600 characters, about 170-260 words' },
 };
 
@@ -159,8 +159,8 @@ async function expandText(apiKey, item, text) {
     return text;
   }
 
-  if (item.lengthBucket === 'long') {
-    return extendLongText(apiKey, item, text);
+  if (item.lengthBucket === 'medium' || item.lengthBucket === 'long') {
+    return extendTextToBucket(apiKey, item, text);
   }
 
   const prompt = `Rewrite this Reddit ${item.kind} so it remains natural but fits the required length.
@@ -180,18 +180,29 @@ Rules:
 - Do not mention AI, assistants, bots, language models, ChatGPT, Gemini, or Claude.`;
 
   const repaired = normalizeText(await callGemini(apiKey, prompt, item.lengthBucket));
-  return fitTextToBucket(repaired, item.lengthBucket);
+  const fitted = fitTextToBucket(repaired, item.lengthBucket);
+
+  if (rejectionReason(fitted, item.lengthBucket) === 'too-short') {
+    return extendTextToBucket(apiKey, item, fitted);
+  }
+
+  return fitted;
 }
 
-async function extendLongText(apiKey, item, text) {
+async function extendTextToBucket(apiKey, item, text) {
   let combined = text;
+  const range = LENGTH_RANGES[item.lengthBucket];
 
   for (let index = 0; index < 4; index += 1) {
-    if (bucketForLength(combined.length) === 'long') {
+    if (bucketForLength(combined.length) === item.lengthBucket) {
       return fitTextToBucket(combined, item.lengthBucket);
     }
 
-    const remaining = Math.max(801 - combined.length, 220);
+    const remaining = Math.max(
+      range.min - combined.length,
+      item.lengthBucket === 'medium' ? 140 : 220,
+    );
+    const unit = item.lengthBucket === 'medium' ? 'sentences' : 'paragraph';
     const prompt = `Continue this Reddit ${item.kind} in r/${item.subreddit}.
 
 Topic: ${item.topic}
@@ -199,13 +210,13 @@ Topic: ${item.topic}
 Existing draft:
 ${combined}
 
-Write one additional natural paragraph of about ${remaining}-${remaining + 220} characters.
+Write ${item.lengthBucket === 'medium' ? 'two or three additional natural sentences' : 'one additional natural paragraph'} of about ${remaining}-${remaining + 220} characters.
 
 Rules:
 - Continue the same viewpoint.
 - Add concrete reasoning or context; do not summarize.
 - Do not repeat the existing wording.
-- Output only the continuation paragraph.
+- Output only the continuation ${unit}.
 - Do not mention AI, assistants, bots, language models, ChatGPT, Gemini, or Claude.`;
 
     const continuation = stripLeadingContinuation(
@@ -354,7 +365,7 @@ function lengthInstruction(bucket) {
   }
 
   if (bucket === 'medium') {
-    return 'For medium items, write one substantial paragraph.';
+    return 'For medium items, write one substantial paragraph with several sentences; do not stop after one quick reply.';
   }
 
   return 'For short items, write one concise paragraph.';
