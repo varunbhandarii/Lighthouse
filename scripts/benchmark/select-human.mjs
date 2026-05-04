@@ -13,7 +13,8 @@ if (options.help) {
 const inputPath = path.resolve(options.in);
 const outputPath = path.resolve(options.out);
 const candidates = readJsonl(inputPath);
-const records = selectHumanRecords(candidates, options.count);
+const matchRecords = options.match ? readJsonl(path.resolve(options.match)) : [];
+const records = selectHumanRecords(candidates, options.count, matchRecords);
 
 if (records.length !== options.count) {
   throw new Error(
@@ -30,6 +31,7 @@ function parseArgs(args) {
     count: 100,
     help: false,
     in: HUMAN_CANDIDATES_PATH,
+    match: '',
     out: HUMAN_PATH,
   };
 
@@ -47,6 +49,10 @@ function parseArgs(args) {
         break;
       case '--in':
         parsed.in = value;
+        index += 1;
+        break;
+      case '--match':
+        parsed.match = value;
         index += 1;
         break;
       case '--out':
@@ -67,6 +73,7 @@ Select the final human benchmark records from fetched candidates.
 
 Examples:
   npm.cmd run benchmark:select-human
+  npm.cmd run benchmark:select-human -- --match test/fixtures/ai.jsonl
   npm.cmd run benchmark:select-human -- --in test/fixtures/human.candidates.jsonl --out test/fixtures/human.jsonl
 `);
 }

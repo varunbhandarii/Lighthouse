@@ -19,11 +19,11 @@ const POST_BUCKET_TARGETS = {
   long: 9,
 };
 
-export function selectHumanRecords(candidates, count = 100) {
+export function selectHumanRecords(candidates, count = 100, matchRecords = []) {
   const usable = seededShuffle(
     candidates.filter((candidate) => isUsableHumanCandidate(candidate)),
     20260504,
-  ).sort((a, b) => qualityScore(b) - qualityScore(a));
+  ).sort((a, b) => qualityScore(b, matchRecords) - qualityScore(a, matchRecords));
 
   const selected = [];
   const used = new Set();
@@ -143,10 +143,22 @@ function uniqueKey(record) {
   return record.sourceUrl || record.body;
 }
 
-function qualityScore(record) {
+function qualityScore(record, matchRecords) {
   const length = record.body.length;
+  const target = targetLength(record, matchRecords);
+  const distancePenalty = Math.abs(length - target) * 20;
   const postBonus = record.kind === 'post' ? 5000 : 0;
   const subredditBonus = record.subreddit === 'askhistorians' ? 700 : 0;
   const longEnoughBonus = length > 180 ? 100 : 0;
-  return postBonus + subredditBonus + length + longEnoughBonus;
+  return postBonus + subredditBonus + longEnoughBonus - distancePenalty;
+}
+
+function targetLength(record, matchRecords) {
+  const matching = matchRecords.filter((match) => match.lengthBucket === record.lengthBucket);
+
+  if (matching.length === 0) {
+    return record.body.length;
+  }
+
+  return matching.reduce((sum, match) => sum + charLength(match), 0) / matching.length;
 }
