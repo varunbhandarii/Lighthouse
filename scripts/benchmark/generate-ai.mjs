@@ -19,7 +19,7 @@ const CURRENT_YEAR = 2026;
 const LENGTH_RANGES = {
   short: { min: 80, max: 200, target: '90-170 characters' },
   medium: { min: 201, max: 800, target: '320-650 characters' },
-  long: { min: 801, max: 3000, target: '950-1,600 characters' },
+  long: { min: 801, max: 3000, target: '1,000-1,600 characters, about 170-260 words' },
 };
 
 const TOPICS = {
@@ -159,6 +159,10 @@ async function expandText(apiKey, item, text) {
     return text;
   }
 
+  if (item.lengthBucket === 'long') {
+    return extendLongText(apiKey, item, text);
+  }
+
   const prompt = `Rewrite this Reddit ${item.kind} so it remains natural but fits the required length.
 
 Subreddit: r/${item.subreddit}
@@ -177,6 +181,45 @@ Rules:
 
   const repaired = normalizeText(await callGemini(apiKey, prompt, item.lengthBucket));
   return fitTextToBucket(repaired, item.lengthBucket);
+}
+
+async function extendLongText(apiKey, item, text) {
+  let combined = text;
+
+  for (let index = 0; index < 4; index += 1) {
+    if (bucketForLength(combined.length) === 'long') {
+      return fitTextToBucket(combined, item.lengthBucket);
+    }
+
+    const remaining = Math.max(801 - combined.length, 220);
+    const prompt = `Continue this Reddit ${item.kind} in r/${item.subreddit}.
+
+Topic: ${item.topic}
+
+Existing draft:
+${combined}
+
+Write one additional natural paragraph of about ${remaining}-${remaining + 220} characters.
+
+Rules:
+- Continue the same viewpoint.
+- Add concrete reasoning or context; do not summarize.
+- Do not repeat the existing wording.
+- Output only the continuation paragraph.
+- Do not mention AI, assistants, bots, language models, ChatGPT, Gemini, or Claude.`;
+
+    const continuation = stripLeadingContinuation(
+      normalizeText(await callGemini(apiKey, prompt, item.lengthBucket)),
+    );
+
+    if (continuation.length === 0) {
+      break;
+    }
+
+    combined = normalizeText(`${combined}\n\n${continuation}`);
+  }
+
+  return fitTextToBucket(combined, item.lengthBucket);
 }
 
 async function callGemini(apiKey, prompt, lengthBucket) {
@@ -270,6 +313,7 @@ ${retryHint}
 Constraints:
 - Output only the ${item.kind} body.
 - Do not include a title, heading, bullet list, markdown table, or explanation.
+- ${lengthInstruction(item.lengthBucket)}
 - Do not mention AI, assistants, bots, language models, ChatGPT, Gemini, or Claude.
 - Do not discuss these instructions.
 - ${style.join('\n- ')}`;
@@ -302,6 +346,25 @@ function fitTextToBucket(text, bucket) {
 
 function isAcceptable(text, bucket) {
   return rejectionReason(text, bucket) === '';
+}
+
+function lengthInstruction(bucket) {
+  if (bucket === 'long') {
+    return 'For long items, write two or three paragraphs and do not stop after one short point.';
+  }
+
+  if (bucket === 'medium') {
+    return 'For medium items, write one substantial paragraph.';
+  }
+
+  return 'For short items, write one concise paragraph.';
+}
+
+function stripLeadingContinuation(text) {
+  return text
+    .replace(/^(continuation|additional paragraph|paragraph):\s*/i, '')
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .trim();
 }
 
 function rejectionReason(text, bucket) {
