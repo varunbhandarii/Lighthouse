@@ -15,6 +15,7 @@
     "format:check": "prettier --check \"**/*.{css,html,js,json,md,mjs,ts,tsx}\"",
     "prettier": "prettier --write \"**/*.{css,html,js,json,md,mjs,ts,tsx}\"",
     "test": "vitest run --config vitest.config.ts --passWithNoTests",
+    "test:coverage": "vitest run --config vitest.config.ts --coverage",
     "type-check": "tsc --build",
     "typecheck": "tsc --build",
     "benchmark:fetch-human": "node scripts/benchmark/fetch-human.mjs",
@@ -44,6 +45,7 @@
     "@types/react": "19.2.10",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "5.1.2",
+    "@vitest/coverage-v8": "^4.0.15",
     "eslint": "9.39.2",
     "eslint-plugin-react-hooks": "7.0.1",
     "eslint-plugin-react-refresh": "0.4.26",
@@ -53,8 +55,8 @@
     "tailwindcss": "4.1.18",
     "typescript": "5.8.3",
     "typescript-eslint": "8.54.0",
-    "vitest": "4.0.15",
-    "vite": "7.3.2"
+    "vite": "7.3.2",
+    "vitest": "4.0.15"
   },
   "overrides": {
     "protobufjs": "7.5.5",
