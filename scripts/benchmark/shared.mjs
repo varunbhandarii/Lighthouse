@@ -5,6 +5,8 @@ export const FIXTURES_DIR = path.join(process.cwd(), 'test', 'fixtures');
 export const HUMAN_PATH = path.join(FIXTURES_DIR, 'human.jsonl');
 export const AI_PATH = path.join(FIXTURES_DIR, 'ai.jsonl');
 export const SPLIT_PATH = path.join(FIXTURES_DIR, 'split.json');
+export const HUMAN_CANDIDATES_PATH = path.join(FIXTURES_DIR, 'human.candidates.jsonl');
+export const AI_GENERATED_PATH = path.join(FIXTURES_DIR, 'ai.generated.jsonl');
 
 export const SUBREDDITS = new Set(['askhistorians', 'changemyview', 'relationship_advice']);
 export const KINDS = new Set(['post', 'comment']);
@@ -32,6 +34,17 @@ export function readJsonl(filePath) {
 
 export function writeJson(filePath, value) {
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+export function writeJsonl(filePath, records) {
+  fs.writeFileSync(
+    filePath,
+    records.length === 0 ? '' : `${records.map((record) => JSON.stringify(record)).join('\n')}\n`,
+  );
+}
+
+export function appendJsonl(filePath, record) {
+  fs.appendFileSync(filePath, `${JSON.stringify(record)}\n`);
 }
 
 export function charLength(record) {
@@ -87,4 +100,13 @@ export function seededShuffle(items, seed = 20260503) {
 
 export function splitKey(record) {
   return `${record.label}:${record.kind}:${record.lengthBucket}`;
+}
+
+export function normalizeText(text) {
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }

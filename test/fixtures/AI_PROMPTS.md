@@ -59,7 +59,16 @@ Constraints:
 
 ## Generator Distribution
 
-Target distribution:
+The automated Gemini script can create a first complete AI set:
+
+```powershell
+$env:GEMINI_API_KEY = "..."
+npm.cmd run benchmark:generate-ai -- --final --force
+```
+
+It defaults to `gemini-flash-latest`; set `GEMINI_MODEL` or pass `--model` to pin a concrete model.
+
+Target distribution for the final curated benchmark:
 
 | Generator                     | Count |
 | ----------------------------- | ----: |

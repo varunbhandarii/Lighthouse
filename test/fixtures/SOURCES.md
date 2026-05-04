@@ -17,6 +17,8 @@ The benchmark uses three text-heavy Reddit communities with different writing re
 - Store only the text needed for benchmark evaluation.
 - Record the original permalink in `sourceUrl` for auditability.
 
+Use `npm.cmd run benchmark:fetch-human` to collect review candidates from the three source subreddits. The script uses Reddit OAuth when `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are set, and falls back to public JSON endpoints otherwise. Set a descriptive `REDDIT_USER_AGENT` before running it.
+
 ## AI Generation Rules
 
 - Mirror the human sample distribution by subreddit, kind, and length bucket.

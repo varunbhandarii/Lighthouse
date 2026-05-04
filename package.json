@@ -17,6 +17,8 @@
     "test": "vitest run --config vitest.config.ts --passWithNoTests",
     "type-check": "tsc --build",
     "typecheck": "tsc --build",
+    "benchmark:fetch-human": "node scripts/benchmark/fetch-human.mjs",
+    "benchmark:generate-ai": "node scripts/benchmark/generate-ai.mjs",
     "benchmark:validate": "node scripts/benchmark/validate.mjs",
     "benchmark:split": "node scripts/benchmark/split.mjs"
   },

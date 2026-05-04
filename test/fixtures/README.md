@@ -54,3 +54,41 @@ Generate or refresh the deterministic split:
 ```powershell
 npm.cmd run benchmark:split
 ```
+
+## Automated Collection
+
+Fetch human candidates from Reddit:
+
+```powershell
+$env:REDDIT_CLIENT_ID = "..."
+$env:REDDIT_CLIENT_SECRET = "..."
+$env:REDDIT_USER_AGENT = "LighthouseBenchmark/0.1 by u/your_username"
+npm.cmd run benchmark:fetch-human
+```
+
+The default output is `human.candidates.jsonl`, which is ignored by Git. Review it before writing the final fixture:
+
+```powershell
+npm.cmd run benchmark:fetch-human -- --final
+```
+
+The fetch script targets public posts before November 2022, then pulls comments from those posts. Reddit search for old content can be incomplete, so rerun with a larger window if the final script cannot select all 100 examples:
+
+```powershell
+npm.cmd run benchmark:fetch-human -- --max-posts-per-subreddit 250 --delay-ms 1000 --final
+```
+
+Generate AI examples with Gemini:
+
+```powershell
+$env:GEMINI_API_KEY = "..."
+npm.cmd run benchmark:generate-ai -- --dry-run
+npm.cmd run benchmark:generate-ai -- --final --force
+```
+
+The generator defaults to `gemini-flash-latest` so it follows Google's current Flash alias. Pin a model when you need reproducible runs:
+
+```powershell
+$env:GEMINI_MODEL = "gemini-2.5-flash"
+npm.cmd run benchmark:generate-ai -- --final --force
+```
