@@ -16,7 +16,10 @@ export async function handlePostSubmit(input: unknown): Promise<void> {
   const authorId = readString(author, 'id') ?? authorName ?? 'unknown';
   const title = readString(post, 'title') ?? '';
   const body = firstString(post, ['selftext', 'body', 'text']) ?? '';
-  const text = [title, body].filter((part) => part.trim().length > 0).join('\n\n');
+  const isLiveTestPost = title.startsWith('[LH:');
+  const text = isLiveTestPost
+    ? body
+    : [title, body].filter((part) => part.trim().length > 0).join('\n\n');
 
   console.log(
     '[Lighthouse] PostSubmit',
@@ -35,7 +38,7 @@ export async function handlePostSubmit(input: unknown): Promise<void> {
     contentId,
     authorId,
     authorName,
-    allowInternalAuthor: title.startsWith('[LH:'),
+    allowInternalAuthor: isLiveTestPost,
     text,
     kind: 'post',
     started,

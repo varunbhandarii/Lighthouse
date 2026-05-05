@@ -102,7 +102,7 @@ function prepareLiveTest(): void {
 function reportLiveTest(): void {
   const logsPath = readArg('--logs') ?? path.join(reportsDir, 'live-test.log');
   const manifest = readLiveManifest();
-  const verdicts = parseLogVerdicts(fs.readFileSync(logsPath, 'utf8'), manifest);
+  const verdicts = parseLogVerdicts(readTextFile(logsPath), manifest);
   const metrics = calculateMetrics(verdicts);
   const missing = manifest.filter(
     (record) => !verdicts.some((verdict) => verdict.recordId === record.id),
@@ -348,8 +348,20 @@ function readLiveManifest(): LiveManifestRecord[] {
 }
 
 function readJsonl<T>(filePath: string): T[] {
-  const raw = fs.readFileSync(filePath, 'utf8').trim();
+  const raw = readTextFile(filePath).trim();
   return raw.length === 0 ? [] : raw.split(/\r?\n/).map((line) => JSON.parse(line) as T);
+}
+
+function readTextFile(filePath: string): string {
+  const bytes = fs.readFileSync(filePath);
+  const firstChunk = bytes.subarray(0, Math.min(bytes.length, 200));
+  const zeroBytes = firstChunk.filter((byte) => byte === 0).length;
+
+  if (bytes[0] === 0xff || bytes[1] === 0xfe || zeroBytes > firstChunk.length / 4) {
+    return bytes.toString('utf16le').replace(/^\uFEFF/, '');
+  }
+
+  return bytes.toString('utf8').replace(/^\uFEFF/, '');
 }
 
 function liveTitle(record: BenchmarkRecord): string {
