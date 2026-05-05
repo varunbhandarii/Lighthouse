@@ -13,12 +13,7 @@ triggers.post('/on-app-install', async (c) => {
   try {
     const post = await createPost();
     const input = await c.req.json<OnAppInstallRequest>();
-    const subredditName = context.subredditName;
-
-    if (subredditName) {
-      await bootstrapStage1Weights(redis, subredditName);
-      console.log('[Lighthouse] Stage1 weights bootstrapped', JSON.stringify({ subredditName }));
-    }
+    await bootstrapWeightsForCurrentSubreddit('install');
 
     return c.json<TriggerResponse>(
       {
@@ -42,6 +37,7 @@ triggers.post('/on-app-install', async (c) => {
 triggers.post('/on-app-upgrade', async (c) => {
   const input = await c.req.json<unknown>();
   handleAppUpgrade(input);
+  await bootstrapWeightsForCurrentSubreddit('upgrade');
 
   return c.json<TriggerResponse>(
     {
@@ -51,6 +47,20 @@ triggers.post('/on-app-upgrade', async (c) => {
     200,
   );
 });
+
+async function bootstrapWeightsForCurrentSubreddit(trigger: 'install' | 'upgrade'): Promise<void> {
+  const subredditName = context.subredditName;
+  if (!subredditName) {
+    console.warn('[Lighthouse] Stage1 weights bootstrap skipped: subreddit missing');
+    return;
+  }
+
+  await bootstrapStage1Weights(redis, subredditName);
+  console.log(
+    '[Lighthouse] Stage1 weights bootstrapped',
+    JSON.stringify({ subredditName, trigger }),
+  );
+}
 
 triggers.post('/on-post-submit', async (c) => {
   const input = await c.req.json<unknown>();
