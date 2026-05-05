@@ -10,6 +10,7 @@ yarn-error.log*
 pnpm-debug.log*
 test/fixtures/*.candidates.jsonl
 test/fixtures/*.generated.jsonl
+test/reports/last-eval.csv
 
 # Local Phase 0 helper binaries; regenerate with scripts/install-local-tools.ps1.
 tools/bin/

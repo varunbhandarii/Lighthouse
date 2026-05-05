@@ -21,6 +21,7 @@ const LEARNING_RATE = 0.1;
 const L2 = 0.01;
 const BATCH_SIZE = 20;
 const SHUFFLE_SEED = 20260504;
+const OPERATING_POINT_BIAS_OFFSET = 0.15;
 
 const fixturesDir = path.join(process.cwd(), 'test', 'fixtures');
 const outPath = path.join(process.cwd(), 'src', 'server', 'detection', 'stage1', 'weights.json');
@@ -32,14 +33,15 @@ const design = records.map((record) =>
 );
 const labels = records.map((record) => (record.label === 'ai' ? 1 : 0));
 const trained = trainLogisticRegression(design, labels);
-const metrics = evaluate(design, labels, trained.weights, trained.bias);
+const calibratedBias = trained.bias + OPERATING_POINT_BIAS_OFFSET;
+const metrics = evaluate(design, labels, trained.weights, calibratedBias);
 const weightMap = Object.fromEntries(
   featureOrder.map((id, index) => [id, round(trained.weights[index] ?? 0)]),
 );
 const artifact = {
   version: 'w1.0',
   trainedAt: new Date().toISOString(),
-  bias: round(trained.bias),
+  bias: round(calibratedBias),
   weights: weightMap,
   featureOrder,
   metrics: {
@@ -52,7 +54,7 @@ fs.writeFileSync(outPath, `${JSON.stringify(artifact, null, 2)}\n`);
 
 console.log(`Trained ${records.length} records with ${featureOrder.length} features.`);
 console.log(
-  `accuracy=${metrics.accuracy.toFixed(3)} logLoss=${metrics.logLoss.toFixed(3)} bias=${trained.bias.toFixed(3)}`,
+  `accuracy=${metrics.accuracy.toFixed(3)} logLoss=${metrics.logLoss.toFixed(3)} bias=${calibratedBias.toFixed(3)}`,
 );
 for (const [id, weight] of Object.entries(weightMap)) {
   console.log(`${id}=${weight.toFixed(6)}`);

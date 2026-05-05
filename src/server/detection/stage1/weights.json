@@ -1,7 +1,7 @@
 {
   "version": "w1.0",
-  "trainedAt": "2026-05-04T03:15:27.871Z",
-  "bias": -2.516084,
+  "trainedAt": "2026-05-05T02:55:24.870Z",
+  "bias": -2.366084,
   "weights": {
     "banal_phrase_density": -0.11223,
     "em_dash_density": 0.655127,
@@ -30,6 +30,6 @@
   ],
   "metrics": {
     "trainAccuracy": 0.857143,
-    "trainLogLoss": 0.466411
+    "trainLogLoss": 0.46882
   }
 }
