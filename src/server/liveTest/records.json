@@ -1,0 +1,222 @@
+[
+  {
+    "id": "a_007",
+    "label": "ai",
+    "subreddit": "relationship_advice",
+    "originalKind": "post",
+    "lengthBucket": "medium",
+    "title": "[LH:a_007:ai] relationship_advice medium",
+    "body": "I’ve been friends with this guy for years, but lately\n\nwhenever we hang out with our larger group, he zeroes in on my biggest insecurities,\n\nLast night he made a point to bring up my recent layoff right after",
+    "expectedPAi": 0.657103,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "a_011",
+    "label": "ai",
+    "subreddit": "changemyview",
+    "originalKind": "post",
+    "lengthBucket": "short",
+    "title": "[LH:a_011:ai] changemyview short",
+    "body": "Public funds belong in libraries,\n\nnot because sports aren't valuable\n\nbut because libraries provide essential,",
+    "expectedPAi": 0.680647,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "a_016",
+    "label": "ai",
+    "subreddit": "askhistorians",
+    "originalKind": "comment",
+    "lengthBucket": "medium",
+    "title": "[LH:a_016:ai] askhistorians medium",
+    "body": "In major trading hubs like the medieval Mediterranean, merchants rarely needed total fluency in every\n\nlanguage they encountered because they relied on Sabir, a simplified Lingua Franca that\n\nblended Romance roots with Arabic and Greek loanwords to facilitate essential negotiations over",
+    "expectedPAi": 0.700083,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "a_017",
+    "label": "ai",
+    "subreddit": "askhistorians",
+    "originalKind": "post",
+    "lengthBucket": "short",
+    "title": "[LH:a_017:ai] askhistorians short",
+    "body": "Guilds provided social safety nets,\n\nBeyond simple fraternal bonding\n\nthey maintained dedicated funds to",
+    "expectedPAi": 0.791903,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "a_018",
+    "label": "ai",
+    "subreddit": "changemyview",
+    "originalKind": "comment",
+    "lengthBucket": "medium",
+    "title": "[LH:a_018:ai] changemyview medium",
+    "body": "Remote work has proven itself over the last few years to be more than just a\n\ntemporary trend; it’s a sustainable model that eliminates the physical and financial drain of\n\n* (Constraint is 140-360). 3",
+    "expectedPAi": 0.640436,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "a_020",
+    "label": "ai",
+    "subreddit": "relationship_advice",
+    "originalKind": "post",
+    "lengthBucket": "long",
+    "title": "[LH:a_020:ai] relationship_advice long",
+    "body": "I’ve been living with my friend “Sarah” for about eight months now and for the most part, we get along really well, but the cleaning\n\nsituation has become a major point of contention that I don’t know how to navigate without ruining our friendship. We initially agreed on a weekly rotation for the kitchen and common areas\n\nHowever, every time it’s her turn to scrub the counters or empty the dishwasher, she suddenly has an \"exhausting\" week at work or a family emergency that keeps\n\nher away from the apartment until Sunday night. When she finally returns, she just piles her greasy takeout containers on top of the already full trash can, claiming she’ll “\n\nget to it tomorrow” before disappearing into her room. The smell has become unbearable because I work from home, and I’m the one who has to stare at her crust",
+    "expectedPAi": 0.767526,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "a_044",
+    "label": "ai",
+    "subreddit": "changemyview",
+    "originalKind": "comment",
+    "lengthBucket": "medium",
+    "title": "[LH:a_044:ai] changemyview medium",
+    "body": "While I understand the desire for data portability, we have to consider the massive\n\ninfrastructure costs and security vulnerabilities that come with building these universal gateways, as creating a\n\nstandardized, automated pipeline for bulk transfers essentially creates a permanent backdoor that malicious actors can",
+    "expectedPAi": 0.783812,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "a_084",
+    "label": "ai",
+    "subreddit": "relationship_advice",
+    "originalKind": "comment",
+    "lengthBucket": "short",
+    "title": "[LH:a_084:ai] relationship_advice short",
+    "body": "Stop answering their calls and stop b\n\neing their personal crisis manager every\n\ntime they create a problem",
+    "expectedPAi": 0.69994,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "a_086",
+    "label": "ai",
+    "subreddit": "askhistorians",
+    "originalKind": "comment",
+    "lengthBucket": "short",
+    "title": "[LH:a_086:ai] askhistorians short",
+    "body": "While myths suggest a constant lack\n\nof bathing,\n\nhistorical evidence points to\n\nthe widespread availability",
+    "expectedPAi": 0.786731,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "a_088",
+    "label": "ai",
+    "subreddit": "relationship_advice",
+    "originalKind": "comment",
+    "lengthBucket": "long",
+    "title": "[LH:a_088:ai] relationship_advice long",
+    "body": "I’ve been in this exact situation before and it’s honestly such a tricky tightrope to walk. On one hand, you don’t want\n\nto lose someone who has seen you through every major life milestone, especially when that history feels like a core part of who you are. It’s hard to just flip a\n\nswitch and treat them like a stranger just because someone new feels threatened by a bond that predates them by a decade. When my current partner first brought up their discomfort,\n\nI realized the insecurity often stemmed from a lack of shared context. I sat my partner down and established firm boundaries, like no more late-night texting or solo dinners at intimate\n\nspots. I also made an effort to introduce them, because once they actually saw our sibling-like dynamic in person, the \"threat\" became a non-issue I would also pay attention to whether this is a one-off conflict or a pattern that keeps coming back.",
+    "expectedPAi": 0.752819,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "h_004",
+    "label": "human",
+    "subreddit": "askhistorians",
+    "originalKind": "post",
+    "lengthBucket": "short",
+    "title": "[LH:h_004:human] askhistorians short",
+    "body": "Jesus was raised Jewish; what was Mohammed raised? How did Islam acquire its traditional respect for 'people of the Book'?",
+    "expectedPAi": 0.314526,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_008",
+    "label": "human",
+    "subreddit": "askhistorians",
+    "originalKind": "post",
+    "lengthBucket": "short",
+    "title": "[LH:h_008:human] askhistorians short",
+    "body": "In a game as ancient as chess, why is the queen the most powerful piece, considering the fact that women were not allowed to fight in any capacity?",
+    "expectedPAi": 0.35473,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_011",
+    "label": "human",
+    "subreddit": "askhistorians",
+    "originalKind": "comment",
+    "lengthBucket": "short",
+    "title": "[LH:h_011:human] askhistorians short",
+    "body": "No. We don't care how many upvotes an answer gets, we care if the answer is up to our standards.",
+    "expectedPAi": 0.314526,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_014",
+    "label": "human",
+    "subreddit": "askhistorians",
+    "originalKind": "comment",
+    "lengthBucket": "short",
+    "title": "[LH:h_014:human] askhistorians short",
+    "body": "As someone of Assyrian and Armenian descent, specifically survivors of the Genocide...thank you.",
+    "expectedPAi": 0.35473,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_032",
+    "label": "human",
+    "subreddit": "askhistorians",
+    "originalKind": "post",
+    "lengthBucket": "medium",
+    "title": "[LH:h_032:human] askhistorians medium",
+    "body": "The Spanish Flu of 1918 didn't have a vaccine and spread throughout the population, and ultimately about 28% of Americans were infected, but epidemiologists say we need about 70% infected for herd immunity. So why did the flu stop spreading?",
+    "expectedPAi": 0.314526,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_049",
+    "label": "human",
+    "subreddit": "relationship_advice",
+    "originalKind": "comment",
+    "lengthBucket": "medium",
+    "title": "[LH:h_049:human] relationship_advice medium",
+    "body": "Not even today. Call them NOW. This is just absurd. This girl needs a very big wake up call. Quite frankly, this was pure evil, in the truest sense of the word.\n\nWhat she did to OP's daughter is a crime, and she needs to be held responsible.",
+    "expectedPAi": 0.369121,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_056",
+    "label": "human",
+    "subreddit": "changemyview",
+    "originalKind": "comment",
+    "lengthBucket": "medium",
+    "title": "[LH:h_056:human] changemyview medium",
+    "body": "But then what you do is rob them of their ability to get their own groceries, go to church, see their friends, or live any sort of independent life. If they have yet to prove themselves a problem, why should they be restricted in such a way?",
+    "expectedPAi": 0.355396,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_058",
+    "label": "human",
+    "subreddit": "changemyview",
+    "originalKind": "comment",
+    "lengthBucket": "medium",
+    "title": "[LH:h_058:human] changemyview medium",
+    "body": "Republican logic\n\n2001: lets start a war over the deaths of 3000 Americans!\n\n2020: Sure, we could have committed to wearing masks and listening to the worlds leading experts in the matter to save 100 thousand American lives, but muh economy!",
+    "expectedPAi": 0.651677,
+    "expectedPrediction": "human"
+  },
+  {
+    "id": "h_072",
+    "label": "human",
+    "subreddit": "changemyview",
+    "originalKind": "post",
+    "lengthBucket": "long",
+    "title": "[LH:h_072:human] changemyview long",
+    "body": "CMV: Anti-vaxxers who have a child die to a preventable disease should be charged for murder/manslaughter at minimum.\n\nAt this point in technology, where almost everything is available for public viewing on the internet, there is no reason for anyone to be an anti-vaxxer. There is literally tens of thousands of legitimate scientifically proven articles on why vaccines are a good thing and less than 100 of the opposing argument in the same category. Therefore, it is due to pure negligence that someone has this viewpoint and should be treated the same or more harshly than someone, for example, who leaves their kids in their car on a hot day. Pure negligence and stupidity. They should receive almost no empathy and should be jailed on the spot.\n\nIt is too ridiculous a point to still be making. If you have a different argument, be my guest.",
+    "expectedPAi": 0.743897,
+    "expectedPrediction": "ai"
+  },
+  {
+    "id": "h_074",
+    "label": "human",
+    "subreddit": "relationship_advice",
+    "originalKind": "post",
+    "lengthBucket": "long",
+    "title": "[LH:h_074:human] relationship_advice long",
+    "body": "My little sister just told me that our parents said that they regret having her\n\nI(20m) have a younger sister(6f) and she always hangs out with me whenever I’m home.\n\nYesterday I was playing video games and she walks into my room crying. I ask her what’s wrong and she said that our parents just told her that they regret having her. I confront my parents about it and they said that they find her extremely annoying and that if they knew that she would be like this they have aborted her.\n\nThe part that pisses me off the most is that the reason they think she is annoying is that she is mentally slow and often doesn’t understand certain things. We got into an argument and afterwards my sister wouldn’t leave my side. They want me moved out within 2 months but I don’t know how my sister will handle not having me around to comfort her.\n\nI’ve been extremely worried about leaving her due to the way she gets treated, what should I do",
+    "expectedPAi": 0.685274,
+    "expectedPrediction": "human"
+  }
+]

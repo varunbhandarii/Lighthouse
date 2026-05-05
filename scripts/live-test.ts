@@ -49,6 +49,7 @@ const rootDir = process.cwd();
 const reportsDir = path.join(rootDir, 'test', 'reports');
 const manifestPath = path.join(rootDir, 'test', 'fixtures', 'live-test-manifest.json');
 const guidePath = path.join(rootDir, 'docs', 'phase1-live-test.md');
+const serverRecordsPath = path.join(rootDir, 'src', 'server', 'liveTest', 'records.json');
 const weights = weightsJson as Stage1Weights;
 const command = process.argv[2] ?? 'prepare';
 
@@ -83,14 +84,17 @@ function prepareLiveTest(): void {
 
   fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
   fs.mkdirSync(path.dirname(guidePath), { recursive: true });
+  fs.mkdirSync(path.dirname(serverRecordsPath), { recursive: true });
   fs.writeFileSync(
     manifestPath,
     `${JSON.stringify({ threshold: THRESHOLD, records: manifest }, null, 2)}\n`,
   );
+  fs.writeFileSync(serverRecordsPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(guidePath, renderGuide(manifest));
 
   console.log(`Prepared ${manifest.length} live-test posts.`);
   console.log(`Wrote ${manifestPath}`);
+  console.log(`Wrote ${serverRecordsPath}`);
   console.log(`Wrote ${guidePath}`);
   printMetrics('Expected local subset', metricsFromManifest(manifest));
 }

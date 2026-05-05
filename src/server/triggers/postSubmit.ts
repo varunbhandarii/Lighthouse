@@ -35,6 +35,7 @@ export async function handlePostSubmit(input: unknown): Promise<void> {
     contentId,
     authorId,
     authorName,
+    allowInternalAuthor: title.startsWith('[LH:'),
     text,
     kind: 'post',
     started,
@@ -45,6 +46,7 @@ async function scoreAndPersist(input: {
   contentId: string;
   authorId: string;
   authorName?: string;
+  allowInternalAuthor?: boolean;
   text: string;
   kind: 'post';
   started: number;
@@ -58,7 +60,11 @@ async function scoreAndPersist(input: {
     return;
   }
 
-  if (input.authorName && INTERNAL_AUTHORS.has(input.authorName.toLowerCase())) {
+  if (
+    !input.allowInternalAuthor &&
+    input.authorName &&
+    INTERNAL_AUTHORS.has(input.authorName.toLowerCase())
+  ) {
     await persistSkipped(input, 'SKIPPED_MOD_AUTHOR');
     return;
   }
