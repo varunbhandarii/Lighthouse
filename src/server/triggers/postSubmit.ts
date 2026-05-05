@@ -1,83 +1,146 @@
-import { redis, settings } from '@devvit/web/server';
-import { keys } from '../storage/keys';
+import { context, redis } from '@devvit/web/server';
+import { extractEvidence, score } from '../detection/stage1/pipeline';
+import { DEFAULT_STAGE1_WEIGHTS } from '../detection/stage1/weights';
+import { getVerdict, putVerdict } from '../storage/verdicts';
+import type { VerdictRecord, VerdictStage } from '../storage/verdicts';
 
-const POST_COUNT_KEY = keys.smokePostCount();
-const GEMINI_CANARY_MODEL = 'gemini-2.5-flash';
-const GEMINI_CANARY_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CANARY_MODEL}:generateContent`;
+const MIN_LENGTH = 80;
+const INTERNAL_AUTHORS = new Set(['lighthouse-lh']);
 
 export async function handlePostSubmit(input: unknown): Promise<void> {
+  const started = now();
   const post = readRecord(input, 'post');
   const author = readRecord(input, 'author');
+  const contentId = readString(post, 'id');
+  const authorName = readString(author, 'name');
+  const authorId = readString(author, 'id') ?? authorName ?? 'unknown';
+  const title = readString(post, 'title') ?? '';
+  const body = firstString(post, ['selftext', 'body', 'text']) ?? '';
+  const text = [title, body].filter((part) => part.trim().length > 0).join('\n\n');
 
   console.log(
     '[Lighthouse] PostSubmit',
     JSON.stringify({
-      id: readString(post, 'id'),
-      author: readString(author, 'name'),
-      title: readString(post, 'title')?.slice(0, 40),
+      id: contentId,
+      author: authorName,
+      title: title.slice(0, 40),
     }),
   );
 
-  await runPhase0PostSubmitSmoke();
-}
-
-async function runPhase0PostSubmitSmoke(): Promise<void> {
-  try {
-    const count = await redis.incrBy(POST_COUNT_KEY, 1);
-    console.log('[Lighthouse] post count =', count);
-  } catch (error) {
-    console.error('[Lighthouse] Redis smoke failed:', formatError(error));
-  }
-
-  const testKey = await readTestKey();
-  console.log('[Lighthouse] testKey present:', Boolean(testKey));
-
-  if (!testKey) {
-    console.log('[Lighthouse] gemini canary skipped: testKey missing');
+  if (!contentId) {
     return;
   }
 
-  await runGeminiCanary(testKey);
+  await scoreAndPersist({
+    contentId,
+    authorId,
+    authorName,
+    text,
+    kind: 'post',
+    started,
+  });
 }
 
-async function readTestKey(): Promise<string | undefined> {
-  try {
-    const value = await settings.get<string>('testKey');
-    return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
-  } catch (error) {
-    console.error('[Lighthouse] Settings smoke failed:', formatError(error));
-    return undefined;
+async function scoreAndPersist(input: {
+  contentId: string;
+  authorId: string;
+  authorName?: string;
+  text: string;
+  kind: 'post';
+  started: number;
+}): Promise<void> {
+  const existing = await getVerdict(redis, input.contentId);
+  if (existing) {
+    console.log(
+      '[Lighthouse] verdict skipped',
+      JSON.stringify({ id: input.contentId, reason: 'duplicate' }),
+    );
+    return;
   }
-}
 
-async function runGeminiCanary(apiKey: string): Promise<void> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4_500);
-
-  try {
-    const response = await fetch(GEMINI_CANARY_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'Reply with "ok".' }] }],
-        generationConfig: { maxOutputTokens: 5 },
-      }),
-      signal: controller.signal,
-    });
-
-    console.log('[Lighthouse] gemini canary status =', response.status);
-  } catch (error) {
-    console.error('[Lighthouse] Gemini canary failed:', formatError(error));
-  } finally {
-    clearTimeout(timeout);
+  if (input.authorName && INTERNAL_AUTHORS.has(input.authorName.toLowerCase())) {
+    await persistSkipped(input, 'SKIPPED_MOD_AUTHOR');
+    return;
   }
+
+  if (input.text.trim().length < MIN_LENGTH) {
+    await persistSkipped(input, 'SKIPPED_TOO_SHORT');
+    return;
+  }
+
+  const verdict = await score(input.text, {
+    redis,
+    subredditName: context.subredditName,
+    kind: input.kind,
+  });
+  await putVerdict(redis, {
+    contentId: input.contentId,
+    authorId: input.authorId,
+    pAi: verdict.pAi,
+    stage: 'STAGE_1',
+    scoreStage1: verdict.pAi,
+    evidence: extractEvidence(verdict),
+    weightsVersion: verdict.weightsVersion,
+    ts: Date.now(),
+  });
+
+  logPersisted(input.contentId, 'STAGE_1', verdict.pAi, verdict.weightsVersion, input.started);
 }
 
-function formatError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+async function persistSkipped(
+  input: {
+    contentId: string;
+    authorId: string;
+    started: number;
+  },
+  stage: Extract<VerdictStage, 'SKIPPED_TOO_SHORT' | 'SKIPPED_MOD_AUTHOR'>,
+): Promise<void> {
+  const verdict: VerdictRecord = {
+    contentId: input.contentId,
+    authorId: input.authorId,
+    pAi: 0,
+    stage,
+    scoreStage1: 0,
+    evidence: [],
+    weightsVersion: DEFAULT_STAGE1_WEIGHTS.version,
+    ts: Date.now(),
+  };
+
+  await putVerdict(redis, verdict);
+  logPersisted(input.contentId, stage, 0, verdict.weightsVersion, input.started);
+}
+
+function logPersisted(
+  contentId: string,
+  stage: VerdictStage,
+  pAi: number,
+  weightsVersion: string,
+  started: number,
+): void {
+  console.log(
+    '[Lighthouse] verdict persisted',
+    JSON.stringify({
+      id: contentId,
+      stage,
+      pAi: Number(pAi.toFixed(3)),
+      weightsVersion,
+      latencyMs: Number((now() - started).toFixed(3)),
+    }),
+  );
+}
+
+function firstString(
+  input: Record<string, unknown> | undefined,
+  keys: string[],
+): string | undefined {
+  for (const key of keys) {
+    const value = readString(input, key);
+    if (value !== undefined) {
+      return value;
+    }
+  }
+
+  return undefined;
 }
 
 function readRecord(input: unknown, key: string): Record<string, unknown> | undefined {
@@ -100,4 +163,8 @@ function readString(input: unknown, key: string): string | undefined {
 
 function isRecord(input: unknown): input is Record<string, unknown> {
   return typeof input === 'object' && input !== null;
+}
+
+function now(): number {
+  return performance.now();
 }

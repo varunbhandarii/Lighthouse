@@ -77,7 +77,7 @@ triggers.post('/on-post-submit', async (c) => {
 
 triggers.post('/on-comment-submit', async (c) => {
   const input = await c.req.json<unknown>();
-  handleCommentSubmit(input);
+  await handleCommentSubmit(input);
 
   return c.json<TriggerResponse>(
     {

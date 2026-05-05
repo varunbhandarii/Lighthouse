@@ -1,15 +1,144 @@
-export function handleCommentSubmit(input: unknown): void {
+import { context, redis } from '@devvit/web/server';
+import { extractEvidence, score } from '../detection/stage1/pipeline';
+import { DEFAULT_STAGE1_WEIGHTS } from '../detection/stage1/weights';
+import { getVerdict, putVerdict } from '../storage/verdicts';
+import type { VerdictRecord, VerdictStage } from '../storage/verdicts';
+
+const MIN_LENGTH = 80;
+const INTERNAL_AUTHORS = new Set(['lighthouse-lh']);
+
+export async function handleCommentSubmit(input: unknown): Promise<void> {
+  const started = now();
   const comment = readRecord(input, 'comment');
   const author = readRecord(input, 'author');
+  const contentId = readString(comment, 'id');
+  const authorName = readString(author, 'name');
+  const authorId = readString(author, 'id') ?? authorName ?? 'unknown';
+  const text = firstString(comment, ['body', 'text']) ?? '';
 
   console.log(
     '[Lighthouse] CommentSubmit',
     JSON.stringify({
-      id: readString(comment, 'id'),
-      author: readString(author, 'name'),
-      bodyPreview: readString(comment, 'body')?.slice(0, 40),
+      id: contentId,
+      author: authorName,
+      bodyPreview: text.slice(0, 40),
     }),
   );
+
+  if (!contentId) {
+    return;
+  }
+
+  await scoreAndPersist({
+    contentId,
+    authorId,
+    authorName,
+    text,
+    kind: 'comment',
+    started,
+  });
+}
+
+async function scoreAndPersist(input: {
+  contentId: string;
+  authorId: string;
+  authorName?: string;
+  text: string;
+  kind: 'comment';
+  started: number;
+}): Promise<void> {
+  const existing = await getVerdict(redis, input.contentId);
+  if (existing) {
+    console.log(
+      '[Lighthouse] verdict skipped',
+      JSON.stringify({ id: input.contentId, reason: 'duplicate' }),
+    );
+    return;
+  }
+
+  if (input.authorName && INTERNAL_AUTHORS.has(input.authorName.toLowerCase())) {
+    await persistSkipped(input, 'SKIPPED_MOD_AUTHOR');
+    return;
+  }
+
+  if (input.text.trim().length < MIN_LENGTH) {
+    await persistSkipped(input, 'SKIPPED_TOO_SHORT');
+    return;
+  }
+
+  const verdict = await score(input.text, {
+    redis,
+    subredditName: context.subredditName,
+    kind: input.kind,
+  });
+  await putVerdict(redis, {
+    contentId: input.contentId,
+    authorId: input.authorId,
+    pAi: verdict.pAi,
+    stage: 'STAGE_1',
+    scoreStage1: verdict.pAi,
+    evidence: extractEvidence(verdict),
+    weightsVersion: verdict.weightsVersion,
+    ts: Date.now(),
+  });
+
+  logPersisted(input.contentId, 'STAGE_1', verdict.pAi, verdict.weightsVersion, input.started);
+}
+
+async function persistSkipped(
+  input: {
+    contentId: string;
+    authorId: string;
+    started: number;
+  },
+  stage: Extract<VerdictStage, 'SKIPPED_TOO_SHORT' | 'SKIPPED_MOD_AUTHOR'>,
+): Promise<void> {
+  const verdict: VerdictRecord = {
+    contentId: input.contentId,
+    authorId: input.authorId,
+    pAi: 0,
+    stage,
+    scoreStage1: 0,
+    evidence: [],
+    weightsVersion: DEFAULT_STAGE1_WEIGHTS.version,
+    ts: Date.now(),
+  };
+
+  await putVerdict(redis, verdict);
+  logPersisted(input.contentId, stage, 0, verdict.weightsVersion, input.started);
+}
+
+function logPersisted(
+  contentId: string,
+  stage: VerdictStage,
+  pAi: number,
+  weightsVersion: string,
+  started: number,
+): void {
+  console.log(
+    '[Lighthouse] verdict persisted',
+    JSON.stringify({
+      id: contentId,
+      stage,
+      pAi: Number(pAi.toFixed(3)),
+      weightsVersion,
+      latencyMs: Number((now() - started).toFixed(3)),
+    }),
+  );
+}
+
+function firstString(
+  input: Record<string, unknown> | undefined,
+  keys: string[],
+): string | undefined {
+  for (const key of keys) {
+    const value = readString(input, key);
+    if (value !== undefined) {
+      return value;
+    }
+  }
+
+  return undefined;
 }
 
 function readRecord(input: unknown, key: string): Record<string, unknown> | undefined {
@@ -32,4 +161,8 @@ function readString(input: unknown, key: string): string | undefined {
 
 function isRecord(input: unknown): input is Record<string, unknown> {
   return typeof input === 'object' && input !== null;
+}
+
+function now(): number {
+  return performance.now();
 }
