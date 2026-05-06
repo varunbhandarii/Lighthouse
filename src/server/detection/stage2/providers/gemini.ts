@@ -26,6 +26,10 @@ export function createGeminiProvider(fetchImpl?: FetchLike): LLMProvider {
               maxOutputTokens: req.maxTokens,
               temperature: req.temperature,
               responseMimeType: 'application/json',
+              ...(req.responseSchema ? { responseSchema: req.responseSchema } : {}),
+              thinkingConfig: {
+                thinkingBudget: req.thinkingBudget ?? 0,
+              },
             },
           },
         },

@@ -52,6 +52,34 @@ describe('stage2 provider interface', () => {
 });
 
 describe('gemini provider', () => {
+  it('passes an optional response schema to native JSON mode', async () => {
+    let requestBody: unknown;
+    const responseSchema = {
+      type: 'OBJECT',
+      properties: { p_ai: { type: 'NUMBER' } },
+      required: ['p_ai'],
+    };
+    const provider = createGeminiProvider(async (_url, init) => {
+      requestBody = JSON.parse(String(init?.body));
+      return jsonResponse({
+        candidates: [{ content: { parts: [{ text: '{"p_ai":0.8}' }] } }],
+        usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 200 },
+      });
+    });
+
+    await provider.call({ ...REQUEST, responseSchema }, 'gemini-key');
+
+    expect(requestBody).toMatchObject({
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema,
+        thinkingConfig: {
+          thinkingBudget: 0,
+        },
+      },
+    });
+  });
+
   it('parses generateContent responses and computes cost', async () => {
     const provider = createGeminiProvider(async () =>
       jsonResponse({

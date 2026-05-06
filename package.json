@@ -27,6 +27,7 @@
     "weights:train": "tsx scripts/train-weights.ts",
     "eval": "tsx scripts/eval.ts",
     "providers:smoke": "tsx scripts/provider-smoke.ts",
+    "stage2:smoke": "tsx scripts/stage2-smoke.ts",
     "live:prepare": "tsx scripts/live-test.ts prepare",
     "live:report": "tsx scripts/live-test.ts report"
   },
@@ -42,7 +43,8 @@
     "hono": "4.12.16",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "tailwind-merge": "3.4.0"
+    "tailwind-merge": "3.4.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",

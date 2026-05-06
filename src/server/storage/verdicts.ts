@@ -11,6 +11,7 @@ export interface VerdictRecord {
   scoreStage2?: number;
   evidence: string[];
   weightsVersion: string;
+  promptVersion?: string;
   ts: number;
 }
 

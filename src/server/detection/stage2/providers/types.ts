@@ -3,6 +3,8 @@ export interface LLMRequest {
   maxTokens: number;
   temperature: number;
   timeoutMs: number;
+  responseSchema?: unknown;
+  thinkingBudget?: number;
 }
 
 export interface LLMResponse {
