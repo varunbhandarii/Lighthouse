@@ -3,10 +3,10 @@ import type { MenuItemRequest } from '@devvit/web/shared';
 import type { UiResponse } from '@devvit/web/shared';
 import { context, redis, reddit, settings as devvitSettings } from '@devvit/web/server';
 import { createDashboardPost, createPanelPost } from '../core/post';
+import { openDashboardFromMenu, openInspectionFromMenu } from '../menu/actions';
 import { apiKeyForSettings, providerForSetting } from '../settings';
 import { keys } from '../storage/keys';
 import liveTestRecords from '../liveTest/records.json';
-import { targetKindFromId } from '../ui/customPost';
 import type { LighthouseSettingsValues } from '../settings';
 
 export const menu = new Hono();
@@ -14,27 +14,27 @@ export const menu = new Hono();
 menu.post('/create-dashboard', async (c) => {
   try {
     const subredditName = context.subredditName;
-    if (!subredditName) {
-      return c.json<UiResponse>({ showToast: 'Could not find subreddit context.' }, 400);
-    }
+    const dashboardKey = subredditName ? keys.dashboardPost(subredditName) : undefined;
+    const existingPostId = dashboardKey ? await redis.get(dashboardKey) : undefined;
+    const result = await openDashboardFromMenu({
+      subredditName,
+      existingPostId: existingPostId ?? undefined,
+      postExists: postExists,
+      createDashboardPost,
+      saveDashboardPostId: async (postId) => {
+        if (dashboardKey) {
+          await redis.set(dashboardKey, postId);
+        }
+      },
+    });
 
-    const dashboardKey = keys.dashboardPost(subredditName);
-    const existingPostId = await redis.get(dashboardKey);
-    if (existingPostId) {
-      return c.json<UiResponse>(
-        {
-          navigateTo: redditPostUrl(subredditName, existingPostId),
-        },
-        200,
-      );
+    if (!result.ok) {
+      return c.json<UiResponse>({ showToast: result.toast }, 400);
     }
-
-    const post = await createDashboardPost();
-    await redis.set(dashboardKey, post.id);
 
     return c.json<UiResponse>(
       {
-        navigateTo: redditPostUrl(subredditName, post.id),
+        navigateTo: result.navigateTo,
       },
       200,
     );
@@ -47,18 +47,19 @@ menu.post('/create-dashboard', async (c) => {
 menu.post('/inspect', async (c) => {
   const subredditName = context.subredditName;
   const body = (await c.req.json().catch(() => null)) as Partial<MenuItemRequest> | null;
-  const targetId = typeof body?.targetId === 'string' ? body.targetId : undefined;
-
-  if (!subredditName || !targetId) {
-    return c.json<UiResponse>({ showToast: 'Could not find the selected item.' }, 400);
-  }
 
   try {
-    const post = await createPanelPost(targetId, targetKindFromId(targetId));
+    const result = await openInspectionFromMenu(subredditName, body, (target) =>
+      createPanelPost(target.targetId, target.targetKind),
+    );
+
+    if (!result.ok) {
+      return c.json<UiResponse>({ showToast: result.toast }, 400);
+    }
 
     return c.json<UiResponse>(
       {
-        navigateTo: redditPostUrl(subredditName, post.id),
+        navigateTo: result.navigateTo,
       },
       200,
     );
@@ -167,6 +168,11 @@ function safeErrorMessage(error: unknown): string {
   return message.replace(/AIza[0-9A-Za-z_-]+/g, '[redacted]').slice(0, 160);
 }
 
-function redditPostUrl(subredditName: string, postId: string): string {
-  return `https://reddit.com/r/${subredditName}/comments/${postId.replace(/^t3_/, '')}`;
+async function postExists(postId: string): Promise<boolean> {
+  try {
+    await reddit.getPostById(postId as `t3_${string}`);
+    return true;
+  } catch {
+    return false;
+  }
 }

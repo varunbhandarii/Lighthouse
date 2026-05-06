@@ -18,3 +18,16 @@ invisible to the community and visible to moderators when they ask for it.
 Verdict data is gated server-side. Client UI never decides whether a user is allowed to
 see a score; `/api/lighthouse/verdict/:contentId` returns `null` for non-moderators before
 reading Redis or scoring on demand.
+
+## Menu Routing
+
+Moderator navigation is handled by three Devvit menu items:
+
+- `Lighthouse: Inspect` on posts
+- `Lighthouse: Inspect` on comments
+- `Create Lighthouse Dashboard` on the subreddit
+
+Inspect actions create a Lighthouse custom post for the selected `t3_` post or `t1_`
+comment and pass the target ID through custom post metadata. The dashboard action is
+idempotent per subreddit via `lh:dashboard_post:{sub}`; if the stored post still exists,
+the menu navigates back to it, otherwise it creates and stores a replacement.

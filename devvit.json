@@ -26,14 +26,14 @@
     "items": [
       {
         "label": "Lighthouse: Inspect",
-        "description": "Open Lighthouse's evidence stub for this post.",
+        "description": "Open Lighthouse's evidence panel for this post.",
         "location": "post",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/inspect"
       },
       {
         "label": "Lighthouse: Inspect",
-        "description": "Open Lighthouse's evidence stub for this comment.",
+        "description": "Open Lighthouse's evidence panel for this comment.",
         "location": "comment",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/inspect"
