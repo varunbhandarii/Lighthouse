@@ -50,16 +50,23 @@ function EvidencePanelBody({
   const originalUrl = verdict.permalink ? `https://www.reddit.com${verdict.permalink}` : undefined;
 
   return (
-    <div className="flex flex-col" style={{ gap: spacing.lg, paddingBottom: 72 }}>
+    <div
+      className="mx-auto flex w-full max-w-5xl flex-col overflow-hidden"
+      style={{
+        gap: spacing.lg,
+        minWidth: 0,
+        padding: `clamp(${spacing.lg}px, 3vw, ${spacing.xl * 2}px)`,
+        paddingBottom: 88,
+      }}
+    >
       <section
-        className="flex flex-wrap items-start justify-between"
+        className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]"
         style={{
           borderBottom: `1px solid ${colors.line}`,
-          gap: spacing.md,
           paddingBottom: spacing.lg,
         }}
       >
-        <div className="flex flex-col" style={{ gap: spacing.xs }}>
+        <div className="flex min-w-0 flex-col" style={{ gap: spacing.xs }}>
           <Badge
             pAi={verdict.pAi}
             stage={verdict.stage}
@@ -67,12 +74,15 @@ function EvidencePanelBody({
             forceVisible
           />
           <h2 style={{ ...typography.heading, color: colors.ink }}>{badgeLabel(verdict.pAi)}</h2>
-          <p style={{ ...typography.standard, color: colors.muted }}>
+          <p style={{ ...typography.standard, color: colors.muted, overflowWrap: 'anywhere' }}>
             {verdict.authorName ? `u/${verdict.authorName}` : verdict.authorId}
             {verdict.createdAt ? ` | submitted ${relativeTime(verdict.createdAt)}` : ''}
           </p>
         </div>
-        <div className="flex flex-wrap justify-end" style={{ gap: spacing.sm }}>
+        <div
+          className="flex min-w-0 flex-wrap items-start justify-start sm:justify-end"
+          style={{ gap: spacing.sm }}
+        >
           {originalUrl ? (
             <button
               type="button"
@@ -82,7 +92,16 @@ function EvidencePanelBody({
               Open original
             </button>
           ) : null}
-          <span style={{ ...typography.compact, color: colors.muted }}>
+          <span
+            style={{
+              ...typography.compact,
+              color: colors.muted,
+              maxWidth: 220,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
             {route.targetKind === 'comment' ? 'Comment' : 'Post'} {route.targetId}
           </span>
         </div>
@@ -90,17 +109,17 @@ function EvidencePanelBody({
 
       <section>
         <p style={{ ...typography.compact, color: colors.muted }}>p(AI)</p>
-        <div className="flex flex-wrap items-end justify-between" style={{ gap: spacing.md }}>
+        <div className="grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:items-end">
           <p style={{ color: colors.ink, fontSize: 44, fontWeight: 800, lineHeight: '48px' }}>
             {Math.round(verdict.pAi * 100)}%
           </p>
-          <p style={{ ...typography.standard, color: colors.muted, maxWidth: 520 }}>
+          <p style={{ ...typography.standard, color: colors.muted, maxWidth: 620 }}>
             {summaryForVerdict(verdict)}
           </p>
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
+      <section className="grid min-w-0 gap-6">
         <div className="flex flex-col" style={{ gap: spacing.md }}>
           <SectionTitle title="Stage 1 features" />
           <FeatureBars features={verdict.features} color={accent} />
@@ -333,6 +352,7 @@ const secondaryButtonStyle = {
   color: colors.ink,
   minHeight: 36,
   padding: `${spacing.sm}px ${spacing.lg}px`,
+  whiteSpace: 'nowrap',
 };
 
 const primaryButtonStyle = {

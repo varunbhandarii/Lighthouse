@@ -21,7 +21,7 @@ export function FeatureBars({ features, color }: FeatureBarsProps) {
   const visible = expanded ? features : features.slice(0, 3);
 
   return (
-    <div className="flex flex-col" style={{ gap: spacing.sm }}>
+    <div className="flex min-w-0 flex-col" style={{ gap: spacing.sm }}>
       {visible.map((feature) => (
         <FeatureBar key={feature.id} feature={feature} color={color} />
       ))}
@@ -48,9 +48,11 @@ function FeatureBar({ feature, color }: { feature: FeatureScoreView; color: stri
   const width = `${Math.max(2, Math.min(100, feature.score * 100))}%`;
 
   return (
-    <div>
-      <div className="flex items-baseline justify-between" style={{ gap: spacing.md }}>
-        <span style={{ ...typography.standard, color: colors.ink }}>{feature.label}</span>
+    <div className="min-w-0">
+      <div className="flex min-w-0 items-baseline justify-between" style={{ gap: spacing.md }}>
+        <span style={{ ...typography.standard, color: colors.ink, minWidth: 0 }}>
+          {feature.label}
+        </span>
         <span style={{ ...typography.compact, color: colors.muted }}>
           {feature.score.toFixed(2)}
         </span>
