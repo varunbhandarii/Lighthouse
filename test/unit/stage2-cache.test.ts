@@ -28,6 +28,7 @@ describe('stage2 cache normalization', () => {
       '**Hello** __world__!',
       'Hello world! https://example.com',
       'Hello world! u/example r/example',
+      'Hello world! contact@example.com',
     ];
     const hashes = new Set(variants.map(contentHash));
 
@@ -49,6 +50,12 @@ describe('stage2 cache normalization', () => {
 
   it('normalizes markdown, mentions, urls, whitespace, and casing', () => {
     expect(normalize(BODY)).toBe('hello world! visit and ask in .');
+  });
+
+  it('hashes the redacted body so PII changes do not create new cache keys', () => {
+    expect(contentHash('Ask u/FirstUser at first@example.com')).toBe(
+      contentHash('Ask u/SecondUser at second@example.com'),
+    );
   });
 
   it('hashes only the first 8KB of content', () => {

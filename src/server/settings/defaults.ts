@@ -6,6 +6,7 @@ export const DEFAULT_DETECTION_SETTINGS = {
   stage2ThresholdHigh: 0.7,
   minBodyLength: 80,
   dailyBudgetUsd: 1.0,
+  shareSubredditWithLlm: true,
   fusionWeightLlm: 0.7,
   fusionMode: 'logit' satisfies FusionMode,
 } as const;

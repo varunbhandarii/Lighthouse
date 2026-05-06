@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { keys } from '../../../storage/keys';
 import { Stage2Response } from '../schemas/stage2';
+import { redact } from '../redact';
 import { normalize } from './normalize';
 import type { Stage2ResponseValue } from '../schemas/stage2';
 
@@ -45,7 +46,9 @@ export interface CacheMetricsSnapshot {
 }
 
 export function contentHash(body: string): string {
-  return createHash('sha256').update(normalize(body)).digest('hex');
+  return createHash('sha256')
+    .update(normalize(redact(body)))
+    .digest('hex');
 }
 
 export async function getCached(

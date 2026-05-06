@@ -1,3 +1,6 @@
+import { DEFAULT_DETECTION_SETTINGS } from '../../../settings/defaults';
+import { assertNoOutboundPii, redact } from '../redact';
+
 export const PROMPT_VERSION = 'stage2_v1';
 
 const SCHEMA = `{
@@ -71,13 +74,16 @@ export interface BuildStage2PromptOptions {
 }
 
 export function buildPrompt(
-  redactedBody: string,
+  body: string,
   kind: 'post' | 'comment',
   sub: string,
   options: BuildStage2PromptOptions = {},
 ): string {
-  const subreddit =
-    options.shareSubredditWithLlm === false ? '[REDACTED]' : normalizeSubreddit(sub);
+  const shareSubreddit =
+    options.shareSubredditWithLlm ?? DEFAULT_DETECTION_SETTINGS.shareSubredditWithLlm;
+  const subreddit = shareSubreddit ? normalizeSubreddit(sub) : '[REDACTED]';
+  const redactedBody = redact(body);
+  assertNoOutboundPii(redactedBody);
 
   return `${SYSTEM_PROMPT}
 

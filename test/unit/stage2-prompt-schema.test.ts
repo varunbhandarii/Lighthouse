@@ -22,14 +22,18 @@ describe('stage2 prompt v1', () => {
 
   it('builds a JSON-only classification prompt', () => {
     const prompt = buildPrompt(
-      'This sounds unusually polished and generic.',
+      'This sounds unusually polished and generic from u/Example at https://example.com.',
       'comment',
       'changemyview',
     );
 
     expect(prompt).toContain('subreddit: r/changemyview');
     expect(prompt).toContain('kind: comment');
-    expect(prompt).toContain('content: <<<This sounds unusually polished and generic.>>>');
+    expect(prompt).toContain(
+      'content: <<<This sounds unusually polished and generic from [USER] at [URL]>>>',
+    );
+    expect(prompt).not.toContain('u/Example');
+    expect(prompt).not.toContain('https://example.com');
     expect(prompt).toContain('Reply with JSON only.');
   });
 
