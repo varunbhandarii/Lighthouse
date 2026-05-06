@@ -10,6 +10,11 @@
       },
       "game": {
         "entry": "game.html"
+      },
+      "lighthouse": {
+        "inline": true,
+        "entry": "lighthouse.html",
+        "height": "tall"
       }
     }
   },

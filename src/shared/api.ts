@@ -16,3 +16,51 @@ export type DecrementResponse = {
   postId: string;
   count: number;
 };
+
+export type LighthouseRoute =
+  | {
+      kind: 'panel';
+      targetId: string;
+      targetKind: 'post' | 'comment';
+    }
+  | {
+      kind: 'dashboard';
+    };
+
+export type LighthouseInitResponse =
+  | {
+      status: 'ok';
+      route: LighthouseRoute;
+      postId: string;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
+export type VerdictView = {
+  contentId: string;
+  authorId: string;
+  pAi: number;
+  stage: string;
+  scoreStage1: number;
+  scoreStage2?: number;
+  routingReason?: string;
+  evidence: string[];
+  weightsVersion: string;
+  promptVersion?: string;
+  model?: string;
+  costUsd?: number;
+  ts: number;
+  source: 'cached' | 'scored';
+};
+
+export type VerdictResponse =
+  | {
+      status: 'ok';
+      verdict: VerdictView;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };

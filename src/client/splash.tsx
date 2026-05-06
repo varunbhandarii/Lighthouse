@@ -4,6 +4,7 @@ import { navigateTo } from '@devvit/web/client';
 import { context, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { colors, radii } from './theme';
 
 export const Splash = () => {
   return (
@@ -15,7 +16,10 @@ export const Splash = () => {
         </h1>
         <p className="text-base text-center text-gray-600 dark:text-gray-300">
           Edit{' '}
-          <span className="bg-[#e5ebee] dark:bg-gray-700 px-1 py-0.5 rounded">
+          <span
+            className="px-1 py-0.5 dark:bg-gray-700"
+            style={{ backgroundColor: colors.redditShell, borderRadius: radii.sm }}
+          >
             src/client/splash.tsx
           </span>{' '}
           to get started.
@@ -23,8 +27,9 @@ export const Splash = () => {
       </div>
       <div className="flex items-center justify-center mt-5">
         <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-auto h-10 rounded-full cursor-pointer transition-colors px-4 hover:bg-[#c23300] dark:hover:bg-orange-700"
+          className="flex items-center justify-center dark:bg-orange-600 text-white w-auto h-10 rounded-full cursor-pointer transition-colors px-4 dark:hover:bg-orange-700"
           onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
+          style={{ backgroundColor: colors.redditOrange }}
         >
           Tap to Start
         </button>

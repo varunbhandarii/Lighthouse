@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigateTo } from '@devvit/web/client';
 import { useCounter } from './hooks/useCounter';
+import { colors, radii } from './theme';
 
 export const App = () => {
   const { count, username, loading, increment, decrement } = useCounter();
@@ -16,7 +17,10 @@ export const App = () => {
         </h1>
         <p className="text-base text-center text-gray-600 dark:text-gray-300">
           Edit{' '}
-          <span className="bg-[#e5ebee] dark:bg-gray-700 px-1 py-0.5 rounded">
+          <span
+            className="px-1 py-0.5 dark:bg-gray-700"
+            style={{ backgroundColor: colors.redditShell, borderRadius: radii.sm }}
+          >
             src/client/game.tsx
           </span>{' '}
           to get started.
@@ -24,9 +28,10 @@ export const App = () => {
       </div>
       <div className="flex items-center justify-center mt-5">
         <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-14 h-14 text-[2.5em] rounded-full cursor-pointer font-mono leading-none transition-colors hover:bg-[#c23300] dark:hover:bg-orange-700"
+          className="flex items-center justify-center dark:bg-orange-600 text-white w-14 h-14 text-[2.5em] rounded-full cursor-pointer font-mono leading-none transition-colors dark:hover:bg-orange-700"
           onClick={decrement}
           disabled={loading}
+          style={{ backgroundColor: colors.redditOrange }}
         >
           -
         </button>
@@ -34,9 +39,10 @@ export const App = () => {
           {loading ? '...' : count}
         </span>
         <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-14 h-14 text-[2.5em] rounded-full cursor-pointer font-mono leading-none transition-colors hover:bg-[#c23300] dark:hover:bg-orange-700"
+          className="flex items-center justify-center dark:bg-orange-600 text-white w-14 h-14 text-[2.5em] rounded-full cursor-pointer font-mono leading-none transition-colors dark:hover:bg-orange-700"
           onClick={increment}
           disabled={loading}
+          style={{ backgroundColor: colors.redditOrange }}
         >
           +
         </button>
