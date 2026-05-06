@@ -6,6 +6,7 @@ export const keys = {
   cacheMetric: (sub: string, day: string, metric: 'cache_hit' | 'cache_miss') =>
     `lh:metrics:${sub}:${day}:${metric}`,
   budget: (sub: string, day: string) => `lh:budget:${sub}:${day}`,
+  breaker: (providerId: string) => `lh:breaker:${providerId}`,
   calibration: (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
   feedback: (sub: string) => `lh:fb:${sub}`,
   flagged: (sub: string) => `lh:flagged:${sub}`,
