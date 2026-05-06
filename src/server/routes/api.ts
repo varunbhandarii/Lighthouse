@@ -3,6 +3,7 @@ import { context, redis, reddit, settings } from '@devvit/web/server';
 import { score } from '../detection/stage1/pipeline';
 import { deriveRouteFromPostData, targetKindFromId } from '../ui/customPost';
 import { getVerdict, putVerdict } from '../storage/verdicts';
+import { isCurrentUserModerator } from '../auth/moderator';
 import type {
   DecrementResponse,
   IncrementResponse,
@@ -126,6 +127,14 @@ api.get('/lighthouse/verdict/:contentId', async (c) => {
   const contentId = c.req.param('contentId');
 
   try {
+    const isMod = await isCurrentUserModerator();
+    if (!isMod) {
+      return c.json<VerdictResponse>({
+        status: 'ok',
+        verdict: null,
+      });
+    }
+
     const existing = await getVerdict(redis, contentId);
     if (existing) {
       return c.json<VerdictResponse>({

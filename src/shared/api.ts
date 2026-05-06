@@ -58,7 +58,7 @@ export type VerdictView = {
 export type VerdictResponse =
   | {
       status: 'ok';
-      verdict: VerdictView;
+      verdict: VerdictView | null;
     }
   | {
       status: 'error';

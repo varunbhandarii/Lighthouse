@@ -6,7 +6,8 @@ import { StrictMode, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { LighthouseInitResponse, LighthouseRoute, VerdictView } from '../shared/api';
-import { colors, confidenceColor, radii, spacing, typography } from './theme';
+import { colors, radii, spacing, typography } from './theme';
+import { Badge, BadgeReferenceStrip } from './components/Badge';
 import { useVerdict } from './hooks/useVerdict';
 
 type InitState =
@@ -80,11 +81,19 @@ function EvidencePanel({ route }: { route: Extract<LighthouseRoute, { kind: 'pan
               {route.targetId}
             </p>
           </div>
-          {verdict ? <ConfidencePill verdict={verdict} /> : null}
+          {verdict ? (
+            <Badge pAi={verdict.pAi} stage={verdict.stage} version={verdict.weightsVersion} />
+          ) : null}
         </div>
 
         {loading ? <LoadingVerdict /> : null}
         {error ? <EmptyState title="Verdict unavailable" body={error} /> : null}
+        {!loading && !error && !verdict ? (
+          <EmptyState
+            title="No moderator verdict visible"
+            body="Lighthouse verdict data is only returned to moderators."
+          />
+        ) : null}
         {verdict ? <VerdictDetails verdict={verdict} /> : null}
       </section>
     </Shell>
@@ -113,6 +122,20 @@ function DashboardPlaceholder() {
             <p style={{ ...typography.heading, color: colors.ink }}>{value}</p>
           </div>
         ))}
+      </div>
+      <div
+        style={{
+          border: `1px solid ${colors.line}`,
+          borderRadius: radii.md,
+          padding: spacing.lg,
+          marginTop: spacing.lg,
+          background: colors.surface,
+        }}
+      >
+        <p style={{ ...typography.compact, color: colors.muted, marginBottom: spacing.sm }}>
+          Recent detections
+        </p>
+        <BadgeReferenceStrip />
       </div>
       <div
         style={{
@@ -178,23 +201,6 @@ function VerdictDetails({ verdict }: { verdict: VerdictView }) {
         {typeof verdict.costUsd === 'number' ? ` | $${verdict.costUsd.toFixed(6)}` : ''}
       </div>
     </>
-  );
-}
-
-function ConfidencePill({ verdict }: { verdict: VerdictView }) {
-  const color = confidenceColor(verdict.pAi);
-  return (
-    <div
-      style={{
-        ...typography.compact,
-        background: color,
-        borderRadius: radii.pill,
-        color: colors.surface,
-        padding: `${spacing.xs}px ${spacing.md}px`,
-      }}
-    >
-      {labelForScore(verdict.pAi)} - {Math.round(verdict.pAi * 100)}%
-    </div>
   );
 }
 
@@ -291,20 +297,6 @@ function Shell({
       </div>
     </main>
   );
-}
-
-function labelForScore(pAi: number): string {
-  if (pAi >= 0.85) {
-    return 'AI';
-  }
-  if (pAi >= 0.65) {
-    return 'Likely AI';
-  }
-  if (pAi < 0.2) {
-    return 'Low';
-  }
-
-  return 'Uncertain';
 }
 
 createRoot(document.getElementById('root')!).render(

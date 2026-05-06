@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { VerdictResponse, VerdictView } from '../../shared/api';
 
-const verdictCache = new Map<string, VerdictView>();
+const verdictCache = new Map<string, VerdictView | null>();
 
 export interface UseVerdictState {
   loading: boolean;
@@ -17,7 +17,6 @@ interface InternalVerdictState {
 
 export function useVerdict(contentId: string | undefined): UseVerdictState {
   const [state, setState] = useState<InternalVerdictState | null>(null);
-  const cached = contentId ? verdictCache.get(contentId) : undefined;
 
   useEffect(() => {
     if (!contentId) {
@@ -58,8 +57,8 @@ export function useVerdict(contentId: string | undefined): UseVerdictState {
     return { loading: false, verdict: null, error: 'No content ID was provided.' };
   }
 
-  if (cached) {
-    return { loading: false, verdict: cached, error: null };
+  if (verdictCache.has(contentId)) {
+    return { loading: false, verdict: verdictCache.get(contentId) ?? null, error: null };
   }
 
   if (state?.contentId === contentId) {
