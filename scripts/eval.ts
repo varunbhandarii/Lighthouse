@@ -79,8 +79,6 @@ const runStage2 = process.argv.includes('--stage2');
 const freshCache = process.argv.includes('--fresh-cache');
 const weights = weightsJson as Stage1Weights;
 
-await main();
-
 async function main(): Promise<void> {
   fs.mkdirSync(reportsDir, { recursive: true });
 
@@ -726,3 +724,5 @@ class FileRedis {
     return value === undefined ? undefined : String(value);
   }
 }
+
+await main();
