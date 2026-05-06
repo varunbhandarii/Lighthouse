@@ -3,6 +3,8 @@ export const keys = {
   cfgWeights: (sub: string) => `lh:cfg:${sub}:weights`,
   verdict: (id: string) => `lh:verdict:${id}`,
   cache: (sha: string) => `lh:cache:${sha}`,
+  cacheMetric: (sub: string, day: string, metric: 'cache_hit' | 'cache_miss') =>
+    `lh:metrics:${sub}:${day}:${metric}`,
   budget: (sub: string, day: string) => `lh:budget:${sub}:${day}`,
   calibration: (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
   feedback: (sub: string) => `lh:fb:${sub}`,

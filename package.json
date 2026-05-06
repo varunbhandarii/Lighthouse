@@ -29,6 +29,7 @@
     "providers:smoke": "tsx scripts/provider-smoke.ts",
     "stage2:smoke": "tsx scripts/stage2-smoke.ts",
     "fusion:choice": "tsx scripts/fusion-choice.ts",
+    "cache:metrics": "tsx scripts/cache-metrics.ts",
     "live:prepare": "tsx scripts/live-test.ts prepare",
     "live:report": "tsx scripts/live-test.ts report"
   },
