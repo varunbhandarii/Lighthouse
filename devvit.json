@@ -41,6 +41,13 @@
         "endpoint": "/internal/menu/create-dashboard"
       },
       {
+        "label": "Lighthouse: Test connection",
+        "description": "Check the configured LLM key and provider.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/test-connection"
+      },
+      {
         "label": "Seed Lighthouse Live Test",
         "description": "Submit the curated Phase 1 live-test packet.",
         "location": "subreddit",
@@ -65,44 +72,118 @@
   },
   "settings": {
     "global": {
-      "testKey": {
+      "llmApiKey": {
         "type": "string",
-        "label": "Test API Key (Phase 0 only)",
-        "helpText": "Temporary Gemini API key used only for the Phase 0 outbound HTTPS smoke test. Remove before Phase 1.",
-        "placeholder": "Paste Gemini API key",
+        "label": "LLM Provider - API key",
+        "helpText": "Encrypted app secret used for Stage 2 LLM calls. Devvit Web exposes secrets as global settings, so set this with the CLI after install.",
+        "placeholder": "Set with devvit settings set llmApiKey",
         "isSecret": true
+      }
+    },
+    "subreddit": {
+      "llmProvider": {
+        "type": "select",
+        "label": "LLM Provider - Provider",
+        "helpText": "Primary provider for gray-zone content. Gemini Flash is the default low-cost option.",
+        "options": [
+          {
+            "label": "Gemini Flash",
+            "value": "gemini_flash"
+          },
+          {
+            "label": "Groq Llama",
+            "value": "groq_llama"
+          },
+          {
+            "label": "OpenAI",
+            "value": "openai"
+          },
+          {
+            "label": "Anthropic",
+            "value": "anthropic"
+          }
+        ],
+        "defaultValue": "gemini_flash",
+        "validationEndpoint": "/internal/settings/validate"
       },
       "enableStage2": {
         "type": "boolean",
-        "label": "Enable LLM classification",
-        "helpText": "Routes gray-zone content through the LLM-backed classifier.",
+        "label": "LLM Provider - Enable Stage 2",
+        "helpText": "Routes borderline content through the LLM classifier. Leave off for Sample Mode; Stage 1 still scores content at no LLM cost.",
+        "defaultValue": false,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "thresholdLow": {
+        "type": "number",
+        "label": "Detection thresholds - Gray-zone low",
+        "helpText": "Stage 1 scores below this value stay Stage 1 only.",
+        "defaultValue": 0.35,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "thresholdHigh": {
+        "type": "number",
+        "label": "Detection thresholds - Gray-zone high",
+        "helpText": "Stage 1 scores above this value skip Stage 2 and use the deterministic verdict.",
+        "defaultValue": 0.75,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "flagThreshold": {
+        "type": "number",
+        "label": "Detection thresholds - Flag threshold",
+        "helpText": "Display moderator-facing Lighthouse UI when the final score is at or above this value.",
+        "defaultValue": 0.7,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "autoModNoteAt": {
+        "type": "number",
+        "label": "Detection thresholds - Mod-note threshold",
+        "helpText": "Create a native Reddit mod note at or above this score when that action is enabled.",
+        "defaultValue": 0.95,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "minBodyLength": {
+        "type": "number",
+        "label": "Detection thresholds - Minimum body length",
+        "helpText": "Skip posts or comments shorter than this many characters.",
+        "defaultValue": 80,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "dailyBudgetUSD": {
+        "type": "number",
+        "label": "Cost - Daily LLM budget",
+        "helpText": "Maximum Stage 2 spend in USD per subreddit per UTC day.",
+        "defaultValue": 1,
+        "validationEndpoint": "/internal/settings/validate"
+      },
+      "scopePosts": {
+        "type": "boolean",
+        "label": "Scope - Score posts",
+        "helpText": "Run Lighthouse on submitted posts.",
+        "defaultValue": true
+      },
+      "scopeComments": {
+        "type": "boolean",
+        "label": "Scope - Score comments",
+        "helpText": "Run Lighthouse on submitted comments.",
+        "defaultValue": true
+      },
+      "ignoreModerators": {
+        "type": "boolean",
+        "label": "Scope - Ignore moderators",
+        "helpText": "Skip content authored by moderators. App-authored live-test posts still run when explicitly seeded.",
+        "defaultValue": true
+      },
+      "ignoreContributors": {
+        "type": "boolean",
+        "label": "Scope - Ignore approved contributors",
+        "helpText": "Skip approved-submitter content once contributor lookup is wired into the moderation pass.",
         "defaultValue": false
       },
-      "geminiApiKey": {
-        "type": "string",
-        "label": "Gemini API key",
-        "helpText": "Primary provider key for gray-zone classification.",
-        "placeholder": "Paste Gemini API key",
-        "isSecret": true
-      },
-      "groqApiKey": {
-        "type": "string",
-        "label": "Groq API key",
-        "helpText": "Fallback provider key used if the primary provider fails.",
-        "placeholder": "Paste Groq API key",
-        "isSecret": true
-      },
-      "dailyBudgetUsd": {
-        "type": "number",
-        "label": "Daily LLM budget",
-        "helpText": "Maximum Stage 2 spend in USD per subreddit per UTC day.",
-        "defaultValue": 1
-      },
-      "shareSubredditWithLlm": {
+      "calibrationAuto": {
         "type": "boolean",
-        "label": "Share subreddit context with LLM",
-        "helpText": "Includes the subreddit name in Stage 2 prompts for better context.",
-        "defaultValue": true
+        "label": "Calibration - Apply recommendations automatically",
+        "helpText": "When later calibration jobs recommend threshold changes, apply them without prompting.",
+        "defaultValue": false
       }
     }
   },

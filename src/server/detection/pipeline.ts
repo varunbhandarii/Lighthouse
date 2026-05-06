@@ -12,6 +12,7 @@ import { decide } from './stage2/router';
 import { STAGE2_RESPONSE_JSON_SCHEMA, parseStage2ResponseText } from './stage2/schemas';
 import { settleBudget, todayUtc, tryReserveBudget } from './stage2/budget';
 import { DEFAULT_DETECTION_SETTINGS } from '../settings/defaults';
+import { providerForSetting } from '../settings';
 import { keys } from '../storage/keys';
 import type { BreakerOptions } from './stage2/breaker';
 import type { FusionMode } from '../settings/defaults';
@@ -83,8 +84,11 @@ interface PipelineSettings {
   fusionWeightLlm: number;
   fusionMode: FusionMode;
   shareSubredditWithLlm: boolean;
+  llmProvider: string;
+  llmApiKey?: string;
   geminiApiKey?: string;
   groqApiKey?: string;
+  testKey?: string;
 }
 
 interface Stage2Success {
@@ -365,14 +369,20 @@ function resolveProviders(
   ctx: DetectionPipelineContext,
   settings: PipelineSettings,
 ): ResolvedProviders {
-  const primaryProvider = ctx.primaryProvider ?? gemini;
   const fallbackProvider = ctx.fallbackProvider ?? groq;
-  const primaryKey = settings.geminiApiKey;
-  const fallbackKey = settings.groqApiKey;
+  const selectedPrimary = ctx.primaryProvider ?? providerForSetting(settings.llmProvider);
+  const selectedFallback =
+    ctx.fallbackProvider ?? (selectedPrimary.id === 'groq' ? gemini : fallbackProvider);
+  const legacyPrimaryKey = settings.geminiApiKey ?? settings.testKey ?? settings.groqApiKey;
+  const primaryKey =
+    settings.llmApiKey ??
+    providerKey(selectedPrimary.id, settings) ??
+    (ctx.primaryProvider ? legacyPrimaryKey : undefined);
+  const fallbackKey = providerKey(selectedFallback.id, settings);
 
   return {
-    primary: primaryKey ? { provider: primaryProvider, apiKey: primaryKey } : undefined,
-    fallback: fallbackKey ? { provider: fallbackProvider, apiKey: fallbackKey } : undefined,
+    primary: primaryKey ? { provider: selectedPrimary, apiKey: primaryKey } : undefined,
+    fallback: fallbackKey ? { provider: selectedFallback, apiKey: fallbackKey } : undefined,
   };
 }
 
@@ -385,13 +395,15 @@ async function resolvePipelineSettings(source?: PipelineSettingsSource): Promise
     ),
     stage2ThresholdLow: await getNumberSetting(
       source,
-      'stage2ThresholdLow',
+      'thresholdLow',
       DEFAULT_DETECTION_SETTINGS.stage2ThresholdLow,
+      'stage2ThresholdLow',
     ),
     stage2ThresholdHigh: await getNumberSetting(
       source,
-      'stage2ThresholdHigh',
+      'thresholdHigh',
       DEFAULT_DETECTION_SETTINGS.stage2ThresholdHigh,
+      'stage2ThresholdHigh',
     ),
     minBodyLength: await getNumberSetting(
       source,
@@ -400,8 +412,9 @@ async function resolvePipelineSettings(source?: PipelineSettingsSource): Promise
     ),
     dailyBudgetUsd: await getNumberSetting(
       source,
-      'dailyBudgetUsd',
+      'dailyBudgetUSD',
       DEFAULT_DETECTION_SETTINGS.dailyBudgetUsd,
+      'dailyBudgetUsd',
     ),
     fusionWeightLlm: await getNumberSetting(
       source,
@@ -414,12 +427,15 @@ async function resolvePipelineSettings(source?: PipelineSettingsSource): Promise
       'shareSubredditWithLlm',
       DEFAULT_DETECTION_SETTINGS.shareSubredditWithLlm,
     ),
-    geminiApiKey: await getStringSetting(
+    llmProvider: await getStringSetting(
       source,
-      'geminiApiKey',
-      await getStringSetting(source, 'testKey'),
-    ),
+      'llmProvider',
+      DEFAULT_DETECTION_SETTINGS.llmProvider,
+    ).then((value) => value ?? DEFAULT_DETECTION_SETTINGS.llmProvider),
+    llmApiKey: await getStringSetting(source, 'llmApiKey'),
+    geminiApiKey: await getStringSetting(source, 'geminiApiKey'),
     groqApiKey: await getStringSetting(source, 'groqApiKey'),
+    testKey: await getStringSetting(source, 'testKey'),
   };
 }
 
@@ -436,6 +452,7 @@ async function getNumberSetting(
   source: PipelineSettingsSource | undefined,
   name: string,
   fallback: number,
+  legacyName?: string,
 ): Promise<number> {
   const value = await source?.get<unknown>(name);
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -444,6 +461,10 @@ async function getNumberSetting(
   if (typeof value === 'string') {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  if (legacyName) {
+    return getNumberSetting(source, legacyName, fallback);
   }
 
   return fallback;
@@ -496,6 +517,17 @@ async function incrementProviderFailures(
 
 function providerModel(provider: LLMProvider): string {
   return provider.model ?? provider.id;
+}
+
+function providerKey(providerId: string, settings: PipelineSettings): string | undefined {
+  if (providerId === 'gemini') {
+    return settings.geminiApiKey ?? settings.testKey;
+  }
+  if (providerId === 'groq') {
+    return settings.groqApiKey;
+  }
+
+  return undefined;
 }
 
 function hasStage2Redis(redis: PipelineRedis): redis is Stage2Redis {

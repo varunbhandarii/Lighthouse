@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import type { OnAppInstallRequest, TriggerResponse } from '@devvit/web/shared';
 import { context, redis } from '@devvit/web/server';
+import { reddit } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { welcomeModmailBody } from '../copy/welcome';
 import { bootstrapStage1Weights } from '../detection/stage1/weights';
 import { handleAppUpgrade } from '../triggers/appUpgrade';
 import { handleCommentSubmit } from '../triggers/commentSubmit';
@@ -14,6 +16,7 @@ triggers.post('/on-app-install', async (c) => {
     const post = await createPost();
     const input = await c.req.json<OnAppInstallRequest>();
     await bootstrapWeightsForCurrentSubreddit('install');
+    await sendWelcomeModmail();
 
     return c.json<TriggerResponse>(
       {
@@ -60,6 +63,30 @@ async function bootstrapWeightsForCurrentSubreddit(trigger: 'install' | 'upgrade
     '[Lighthouse] Stage1 weights bootstrapped',
     JSON.stringify({ subredditName, trigger }),
   );
+}
+
+async function sendWelcomeModmail(): Promise<void> {
+  const subredditName = context.subredditName;
+  const subredditId = context.subredditId;
+  if (!subredditName || !subredditId) {
+    console.warn('[Lighthouse] Welcome modmail skipped: subreddit context missing');
+    return;
+  }
+
+  try {
+    await reddit.modMail.createModInboxConversation({
+      subredditId,
+      subject: 'Welcome to Lighthouse',
+      bodyMarkdown: welcomeModmailBody(subredditName),
+    });
+    console.log('[Lighthouse] Welcome modmail sent', JSON.stringify({ subredditName }));
+  } catch (error) {
+    console.warn('[Lighthouse] Welcome modmail failed', safeErrorMessage(error));
+  }
+}
+
+function safeErrorMessage(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 200);
 }
 
 triggers.post('/on-post-submit', async (c) => {

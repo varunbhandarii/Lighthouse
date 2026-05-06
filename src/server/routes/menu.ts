@@ -1,8 +1,10 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
-import { context, reddit } from '@devvit/web/server';
+import { context, reddit, settings as devvitSettings } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { apiKeyForSettings, providerForSetting } from '../settings';
 import liveTestRecords from '../liveTest/records.json';
+import type { LighthouseSettingsValues } from '../settings';
 
 export const menu = new Hono();
 
@@ -36,6 +38,59 @@ menu.post('/inspect', (c) => {
     },
     200,
   );
+});
+
+menu.post('/test-connection', async (c) => {
+  const allSettings = await devvitSettings.getAll<LighthouseSettingsValues>();
+  const apiKey = apiKeyForSettings(allSettings);
+  const provider = providerForSetting(allSettings.llmProvider);
+
+  if (!apiKey) {
+    return c.json<UiResponse>(
+      {
+        showToast: {
+          text: 'Add the LLM API key before testing the connection.',
+          appearance: 'neutral',
+        },
+      },
+      400,
+    );
+  }
+
+  const started = performance.now();
+  try {
+    await provider.call(
+      {
+        prompt: 'Return {"ok":true}.',
+        maxTokens: 8,
+        temperature: 0,
+        timeoutMs: 5_000,
+        thinkingBudget: 0,
+      },
+      apiKey,
+    );
+    const latencyMs = Math.round(performance.now() - started);
+
+    return c.json<UiResponse>(
+      {
+        showToast: {
+          text: `Connected to ${provider.model ?? provider.id}. Latency: ${latencyMs} ms.`,
+          appearance: 'success',
+        },
+      },
+      200,
+    );
+  } catch (error) {
+    return c.json<UiResponse>(
+      {
+        showToast: {
+          text: `Connection failed: ${safeErrorMessage(error)}`,
+          appearance: 'neutral',
+        },
+      },
+      400,
+    );
+  }
 });
 
 menu.post('/seed-live-test', async (c) => {
@@ -78,3 +133,8 @@ menu.post('/seed-live-test', async (c) => {
     );
   }
 });
+
+function safeErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/AIza[0-9A-Za-z_-]+/g, '[redacted]').slice(0, 160);
+}

@@ -1,0 +1,95 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import {
+  LIGHTHOUSE_SETTING_GROUPS,
+  LIGHTHOUSE_SETTING_NAMES,
+  apiKeyForSettings,
+  isStage2Active,
+  normalizeLighthouseSettings,
+  providerIdForSetting,
+  validateAllSettings,
+  validateSettingValue,
+} from '../../src/server/settings';
+
+describe('settings schema', () => {
+  it('declares the 14 Lighthouse settings in devvit.json', () => {
+    const devvit = JSON.parse(fs.readFileSync(path.resolve('devvit.json'), 'utf8')) as {
+      settings: {
+        global: Record<string, unknown>;
+        subreddit: Record<string, unknown>;
+      };
+    };
+    const configuredNames = [
+      ...Object.keys(devvit.settings.global),
+      ...Object.keys(devvit.settings.subreddit),
+    ];
+
+    expect(configuredNames).toHaveLength(14);
+    expect(new Set(configuredNames)).toEqual(new Set(LIGHTHOUSE_SETTING_NAMES));
+    expect(devvit.settings.global.llmApiKey).toMatchObject({
+      type: 'string',
+      isSecret: true,
+    });
+    expect(devvit.settings.global.llmApiKey).not.toHaveProperty('defaultValue');
+  });
+
+  it('keeps all setting groups represented', () => {
+    const groupedNames = LIGHTHOUSE_SETTING_GROUPS.flatMap((group) => group.names);
+
+    expect(new Set(groupedNames)).toEqual(new Set(LIGHTHOUSE_SETTING_NAMES));
+  });
+});
+
+describe('settings validation', () => {
+  it('rejects inverted thresholds', () => {
+    expect(
+      validateSettingValue('thresholdHigh', 0.5, {
+        thresholdLow: 0.9,
+        flagThreshold: 0.7,
+        autoModNoteAt: 0.95,
+      }),
+    ).toMatch('Lower gray-zone threshold');
+  });
+
+  it('bounds numeric controls', () => {
+    expect(validateSettingValue('thresholdLow', -0.1)).toMatch('Thresholds');
+    expect(validateSettingValue('minBodyLength', 10)).toMatch('20-1000');
+    expect(validateSettingValue('dailyBudgetUSD', 51)).toMatch('$0 to $50');
+  });
+
+  it('requires an API key when Stage 2 is enabled', () => {
+    expect(validateSettingValue('enableStage2', true)).toMatch('LLM API key');
+    expect(
+      validateSettingValue('enableStage2', true, {
+        llmApiKey: 'secret',
+      }),
+    ).toBeUndefined();
+  });
+
+  it('normalizes legacy settings and provider ids', () => {
+    const normalized = normalizeLighthouseSettings({
+      stage2ThresholdLow: 0.2,
+      stage2ThresholdHigh: 0.8,
+      dailyBudgetUsd: 2,
+      llmProvider: 'groq_llama',
+      llmApiKey: 'primary',
+      enableStage2: true,
+    });
+
+    expect(normalized).toMatchObject({
+      thresholdLow: 0.2,
+      thresholdHigh: 0.8,
+      dailyBudgetUSD: 2,
+      enableStage2: true,
+    });
+    expect(providerIdForSetting(normalized.llmProvider)).toBe('groq');
+    expect(apiKeyForSettings(normalized)).toBe('primary');
+    expect(isStage2Active(normalized)).toBe(true);
+  });
+
+  it('validates the default settings as a complete set', () => {
+    expect(validateAllSettings({})).toEqual([]);
+  });
+});
