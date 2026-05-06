@@ -79,7 +79,7 @@ describe('stage2 fusion', () => {
 
   it('defaults to the configured logit mode', () => {
     expect(DEFAULT_FUSION_MODE).toBe('logit');
-    expect(fuseProbabilities(0.2, 0.8)).toBeCloseTo(logitAverage(0.2, 0.8, 0.7));
+    expect(fuseProbabilities(0.2, 0.8)).toBeCloseTo(logitAverage(0.2, 0.8, 0.8));
   });
 
   it('rejects invalid probabilities', () => {

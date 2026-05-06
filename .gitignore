@@ -11,6 +11,8 @@ pnpm-debug.log*
 test/fixtures/*.candidates.jsonl
 test/fixtures/*.generated.jsonl
 test/reports/last-eval.csv
+test/reports/phase2-eval-cache.json
+test/reports/phase2-eval.csv
 test/reports/live-test*.log
 test/reports/live-test-report.json
 

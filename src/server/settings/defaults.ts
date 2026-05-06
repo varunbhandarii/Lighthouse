@@ -7,6 +7,6 @@ export const DEFAULT_DETECTION_SETTINGS = {
   minBodyLength: 80,
   dailyBudgetUsd: 1.0,
   shareSubredditWithLlm: true,
-  fusionWeightLlm: 0.7,
+  fusionWeightLlm: 0.8,
   fusionMode: 'logit' satisfies FusionMode,
 } as const;

@@ -123,6 +123,7 @@ async function runStage2Eval(): Promise<void> {
   }
 
   const redis = new FileRedis(stage2CachePath);
+  const counterBaseline = evalCounterSnapshot(redis);
   const settings = settingsSource({
     enableStage2: true,
     geminiApiKey,
@@ -180,7 +181,7 @@ async function runStage2Eval(): Promise<void> {
   const targetMetrics = mustFindTargetMetrics(metrics);
   const sweepRows = sweepFusionWeights(predictions);
   const bestFusion = chooseBestFusionWeight(sweepRows);
-  const summary = await stage2Summary(redis, predictions);
+  const summary = await stage2Summary(redis, predictions, counterBaseline);
   const report = renderStage2Report(
     predictions,
     metrics,
@@ -316,6 +317,7 @@ function renderStage2Report(
 async function stage2Summary(
   redis: FileRedis,
   predictions: Prediction[],
+  baseline: EvalCounterSnapshot,
 ): Promise<{
   stage2HitCount: number;
   grayZoneRate: number;
@@ -328,16 +330,12 @@ async function stage2Summary(
   geminiBreaker: string;
   groqBreaker: string;
 }> {
-  const day = todayUtc(new Date());
-  const cacheHits = redis.numberValue(keys.cacheMetric(SUBREDDIT_NAME, day, 'cache_hit'));
-  const cacheMisses = redis.numberValue(keys.cacheMetric(SUBREDDIT_NAME, day, 'cache_miss'));
+  const current = evalCounterSnapshot(redis);
+  const cacheHits = current.cacheHits - baseline.cacheHits;
+  const cacheMisses = current.cacheMisses - baseline.cacheMisses;
   const cacheReads = cacheHits + cacheMisses;
-  const parseFailureCount = redis.numberValue(
-    keys.stage2Metric(SUBREDDIT_NAME, day, 'parse_failure'),
-  );
-  const providerFailureCount = redis.numberValue(
-    keys.stage2Metric(SUBREDDIT_NAME, day, 'provider_failure'),
-  );
+  const parseFailureCount = current.parseFailures - baseline.parseFailures;
+  const providerFailureCount = current.providerFailures - baseline.providerFailures;
   const geminiBreaker = await getBreakerState(redis, 'gemini');
   const groqBreaker = await getBreakerState(redis, 'groq');
 
@@ -357,6 +355,23 @@ async function stage2Summary(
     parseFailureCount,
     geminiBreaker: `${geminiBreaker.state}/${geminiBreaker.failures}`,
     groqBreaker: `${groqBreaker.state}/${groqBreaker.failures}`,
+  };
+}
+
+interface EvalCounterSnapshot {
+  cacheHits: number;
+  cacheMisses: number;
+  parseFailures: number;
+  providerFailures: number;
+}
+
+function evalCounterSnapshot(redis: FileRedis, date = new Date()): EvalCounterSnapshot {
+  const day = todayUtc(date);
+  return {
+    cacheHits: redis.numberValue(keys.cacheMetric(SUBREDDIT_NAME, day, 'cache_hit')),
+    cacheMisses: redis.numberValue(keys.cacheMetric(SUBREDDIT_NAME, day, 'cache_miss')),
+    parseFailures: redis.numberValue(keys.stage2Metric(SUBREDDIT_NAME, day, 'parse_failure')),
+    providerFailures: redis.numberValue(keys.stage2Metric(SUBREDDIT_NAME, day, 'provider_failure')),
   };
 }
 
