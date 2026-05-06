@@ -18,6 +18,7 @@ export interface LLMResponse {
 
 export interface LLMProvider {
   id: string;
+  model?: string;
   call(req: LLMRequest, apiKey: string): Promise<LLMResponse>;
   estimateCostUsd(promptTokens: number, completionTokens: number): number;
 }

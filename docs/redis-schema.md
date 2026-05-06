@@ -21,23 +21,24 @@ All Lighthouse Redis keys are reserved under the `lh:` prefix.
 
 ## Reserved Key Patterns
 
-| Key pattern                              | Type        | Purpose                                                   |
-| ---------------------------------------- | ----------- | --------------------------------------------------------- |
-| `lh:cfg:{sub}`                           | Hash        | Configuration snapshot.                                   |
-| `lh:cfg:{sub}:weights`                   | String/JSON | Active Stage 1 combiner weights for the subreddit.        |
-| `lh:verdict:{contentId}`                 | String/JSON | Per-content verdict; TTL 90 days.                         |
-| `lh:cache:{sha256}`                      | String/JSON | LLM result cache; TTL 30 days.                            |
-| `lh:metrics:{sub}:{yyyymmdd}:cache_hit`  | Counter     | Daily Stage 2 cache hit count; TTL 36 hours.              |
-| `lh:metrics:{sub}:{yyyymmdd}:cache_miss` | Counter     | Daily Stage 2 cache miss count; TTL 36 hours.             |
-| `lh:budget:{sub}:{yyyymmdd}`             | Counter     | Daily Stage 2 USD spend multiplied by 1,000,000.          |
-| `lh:breaker:{providerId}`                | String/JSON | Stage 2 provider circuit-breaker state; TTL cooldown.     |
-| `lh:cal:{sub}:{thr}`                     | Hash        | Beta posterior `(alpha, beta)` per threshold.             |
-| `lh:fb:{sub}`                            | Sorted Set  | Feedback events, with timestamp as score.                 |
-| `lh:flagged:{sub}`                       | Sorted Set  | Flagged content IDs, with `p(AI)` as score.               |
-| `lh:offenders:{sub}`                     | Sorted Set  | User to flagged-count aggregation for the last 30 days.   |
-| `lh:audit:{sub}`                         | List        | Append-only audit log, trimmed to the last 10,000 events. |
-| `lh:dashboard_post:{sub}`                | String      | Custom Post ID of the dashboard.                          |
-| `lh:smoke:postCount`                     | Counter     | Temporary post-submit smoke counter.                      |
+| Key pattern                                        | Type        | Purpose                                                     |
+| -------------------------------------------------- | ----------- | ----------------------------------------------------------- |
+| `lh:cfg:{sub}`                                     | Hash        | Configuration snapshot.                                     |
+| `lh:cfg:{sub}:weights`                             | String/JSON | Active Stage 1 combiner weights for the subreddit.          |
+| `lh:verdict:{contentId}`                           | String/JSON | Per-content verdict; TTL 90 days.                           |
+| `lh:cache:{sha256}`                                | String/JSON | LLM result cache; TTL 30 days.                              |
+| `lh:metrics:{sub}:{yyyymmdd}:cache_hit`            | Counter     | Daily Stage 2 cache hit count; TTL 36 hours.                |
+| `lh:metrics:{sub}:{yyyymmdd}:cache_miss`           | Counter     | Daily Stage 2 cache miss count; TTL 36 hours.               |
+| `lh:metrics:{sub}:{yyyymmdd}:stage2_parse_failure` | Counter     | Daily Stage 2 JSON parse/validation failures; TTL 36 hours. |
+| `lh:budget:{sub}:{yyyymmdd}`                       | Counter     | Daily Stage 2 USD spend multiplied by 1,000,000.            |
+| `lh:breaker:{providerId}`                          | String/JSON | Stage 2 provider circuit-breaker state; TTL cooldown.       |
+| `lh:cal:{sub}:{thr}`                               | Hash        | Beta posterior `(alpha, beta)` per threshold.               |
+| `lh:fb:{sub}`                                      | Sorted Set  | Feedback events, with timestamp as score.                   |
+| `lh:flagged:{sub}`                                 | Sorted Set  | Flagged content IDs, with `p(AI)` as score.                 |
+| `lh:offenders:{sub}`                               | Sorted Set  | User to flagged-count aggregation for the last 30 days.     |
+| `lh:audit:{sub}`                                   | List        | Append-only audit log, trimmed to the last 10,000 events.   |
+| `lh:dashboard_post:{sub}`                          | String      | Custom Post ID of the dashboard.                            |
+| `lh:smoke:postCount`                               | Counter     | Temporary post-submit smoke counter.                        |
 
 ## Implementation Rule
 

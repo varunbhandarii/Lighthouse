@@ -11,6 +11,7 @@ const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 export function createOpenAiProvider(fetchImpl?: FetchLike): LLMProvider {
   return {
     id: PROVIDER_ID,
+    model: OPENAI_MODEL,
     async call(req: LLMRequest, apiKey: string): Promise<LLMResponse> {
       const started = performance.now();
       const data = await postJson(

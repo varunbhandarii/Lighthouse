@@ -71,6 +71,38 @@
         "helpText": "Temporary Gemini API key used only for the Phase 0 outbound HTTPS smoke test. Remove before Phase 1.",
         "placeholder": "Paste Gemini API key",
         "isSecret": true
+      },
+      "enableStage2": {
+        "type": "boolean",
+        "label": "Enable LLM classification",
+        "helpText": "Routes gray-zone content through the LLM-backed classifier.",
+        "defaultValue": false
+      },
+      "geminiApiKey": {
+        "type": "string",
+        "label": "Gemini API key",
+        "helpText": "Primary provider key for gray-zone classification.",
+        "placeholder": "Paste Gemini API key",
+        "isSecret": true
+      },
+      "groqApiKey": {
+        "type": "string",
+        "label": "Groq API key",
+        "helpText": "Fallback provider key used if the primary provider fails.",
+        "placeholder": "Paste Groq API key",
+        "isSecret": true
+      },
+      "dailyBudgetUsd": {
+        "type": "number",
+        "label": "Daily LLM budget",
+        "helpText": "Maximum Stage 2 spend in USD per subreddit per UTC day.",
+        "defaultValue": 1
+      },
+      "shareSubredditWithLlm": {
+        "type": "boolean",
+        "label": "Share subreddit context with LLM",
+        "helpText": "Includes the subreddit name in Stage 2 prompts for better context.",
+        "defaultValue": true
       }
     }
   },

@@ -11,6 +11,7 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export function createAnthropicProvider(fetchImpl?: FetchLike): LLMProvider {
   return {
     id: PROVIDER_ID,
+    model: ANTHROPIC_MODEL,
     async call(req: LLMRequest, apiKey: string): Promise<LLMResponse> {
       const started = performance.now();
       const data = await postJson(

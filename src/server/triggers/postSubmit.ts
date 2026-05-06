@@ -1,5 +1,5 @@
-import { context, redis } from '@devvit/web/server';
-import { extractEvidence, score } from '../detection/stage1/pipeline';
+import { context, redis, settings } from '@devvit/web/server';
+import { score } from '../detection/stage1/pipeline';
 import { DEFAULT_STAGE1_WEIGHTS } from '../detection/stage1/weights';
 import { getVerdict, putVerdict } from '../storage/verdicts';
 import type { VerdictRecord, VerdictStage } from '../storage/verdicts';
@@ -79,6 +79,7 @@ async function scoreAndPersist(input: {
 
   const verdict = await score(input.text, {
     redis,
+    settings,
     subredditName: context.subredditName,
     kind: input.kind,
   });
@@ -86,14 +87,19 @@ async function scoreAndPersist(input: {
     contentId: input.contentId,
     authorId: input.authorId,
     pAi: verdict.pAi,
-    stage: 'STAGE_1',
-    scoreStage1: verdict.pAi,
-    evidence: extractEvidence(verdict),
+    stage: verdict.stage,
+    scoreStage1: verdict.pStage1,
+    scoreStage2: verdict.pStage2,
+    routingReason: verdict.routingReason,
+    evidence: verdict.evidence,
     weightsVersion: verdict.weightsVersion,
+    promptVersion: verdict.promptVersion,
+    model: verdict.model,
+    costUsd: verdict.costUsd,
     ts: Date.now(),
   });
 
-  logPersisted(input.contentId, 'STAGE_1', verdict.pAi, verdict.weightsVersion, input.started);
+  logPersisted(input.contentId, verdict.stage, verdict.pAi, verdict.weightsVersion, input.started);
 }
 
 async function persistSkipped(

@@ -11,6 +11,7 @@ const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GE
 export function createGeminiProvider(fetchImpl?: FetchLike): LLMProvider {
   return {
     id: PROVIDER_ID,
+    model: GEMINI_MODEL,
     async call(req: LLMRequest, apiKey: string): Promise<LLMResponse> {
       const started = performance.now();
       const data = await postJson(

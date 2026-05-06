@@ -11,6 +11,7 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 export function createGroqProvider(fetchImpl?: FetchLike): LLMProvider {
   return {
     id: PROVIDER_ID,
+    model: GROQ_MODEL,
     async call(req: LLMRequest, apiKey: string): Promise<LLMResponse> {
       const started = performance.now();
       const data = await postJson(

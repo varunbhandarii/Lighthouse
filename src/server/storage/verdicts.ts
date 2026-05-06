@@ -1,6 +1,15 @@
 import { keys } from './keys';
 
-export type VerdictStage = 'STAGE_1' | 'STAGE_1_2' | 'SKIPPED_TOO_SHORT' | 'SKIPPED_MOD_AUTHOR';
+import type { RoutingReason } from '../detection/stage2/router';
+
+export type VerdictStage =
+  | 'STAGE_1'
+  | 'STAGE_1_2'
+  | 'STAGE_1_2_CACHED'
+  | 'STAGE_2_DEGRADED'
+  | 'SKIPPED_TOO_SHORT'
+  | 'SKIPPED_MOD_AUTHOR'
+  | 'BUDGET_EXHAUSTED';
 
 export interface VerdictRecord {
   contentId: string;
@@ -9,9 +18,12 @@ export interface VerdictRecord {
   stage: VerdictStage;
   scoreStage1: number;
   scoreStage2?: number;
+  routingReason?: RoutingReason;
   evidence: string[];
   weightsVersion: string;
   promptVersion?: string;
+  model?: string;
+  costUsd?: number;
   ts: number;
 }
 
