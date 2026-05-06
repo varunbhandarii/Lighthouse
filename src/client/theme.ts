@@ -34,17 +34,17 @@ export const radii = {
 export const typography = {
   compact: {
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: '16px',
     fontWeight: 500,
   },
   standard: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: '20px',
     fontWeight: 400,
   },
   heading: {
     fontSize: 18,
-    lineHeight: 24,
+    lineHeight: '24px',
     fontWeight: 700,
   },
 } as const;
