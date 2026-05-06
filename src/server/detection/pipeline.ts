@@ -308,6 +308,9 @@ async function runStage2(
       request,
       options.breakerOptions,
     );
+    if (result.errors.length > 0) {
+      await incrementProviderFailures(redis, subredditName, result.errors.length, options.now);
+    }
 
     if (!result.response || result.degraded) {
       await settleBudget(redis, subredditName, reservation.reservedUsd, 0, options.now);
@@ -477,6 +480,17 @@ async function incrementParseFailure(
 ): Promise<void> {
   const key = keys.stage2Metric(subredditName, todayUtc(now), 'parse_failure');
   await redis.incrBy(key, 1);
+  await redis.expire(key, METRIC_TTL_SECONDS);
+}
+
+async function incrementProviderFailures(
+  redis: Stage2Redis,
+  subredditName: string,
+  count: number,
+  now = new Date(),
+): Promise<void> {
+  const key = keys.stage2Metric(subredditName, todayUtc(now), 'provider_failure');
+  await redis.incrBy(key, count);
   await redis.expire(key, METRIC_TTL_SECONDS);
 }
 

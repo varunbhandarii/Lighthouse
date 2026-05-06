@@ -2,11 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
+import { score as scorePipeline } from '../src/server/detection/pipeline';
 import { scoreText } from '../src/server/detection/stage1/combiner';
 import { STAGE1_FEATURES } from '../src/server/detection/stage1/features';
 import type { FeatureOutput } from '../src/server/detection/stage1/features';
+import { fuseProbabilities } from '../src/server/detection/stage2/fusion';
+import { getBreakerState } from '../src/server/detection/stage2/breaker';
 import weightsJson from '../src/server/detection/stage1/weights.json';
+import { DEFAULT_DETECTION_SETTINGS } from '../src/server/settings/defaults';
+import { keys } from '../src/server/storage/keys';
+import type { FusionMode } from '../src/server/settings/defaults';
 import type { Stage1Weights } from '../src/server/detection/stage1/combiner';
+import type { DetectionStage } from '../src/server/detection/pipeline';
+import type { RoutingReason } from '../src/server/detection/stage2/router';
 
 interface BenchmarkRecord {
   id: string;
@@ -28,6 +36,12 @@ interface Prediction {
   kind: 'post' | 'comment';
   lengthBucket: string;
   pAi: number;
+  pStage1: number;
+  pStage2?: number;
+  stage?: DetectionStage;
+  routingReason?: RoutingReason;
+  model?: string;
+  costUsd?: number;
   latencyMs: number;
   text: string;
   features: Record<string, FeatureOutput>;
@@ -46,32 +60,150 @@ interface Metrics {
   falseNegativeRate: number;
 }
 
+interface FusionSweepRow {
+  weight: number;
+  metrics: Metrics;
+}
+
 const THRESHOLDS = [0.5, 0.7, 0.85] as const;
+const FUSION_WEIGHTS = [0.5, 0.6, 0.7, 0.8] as const;
 const TARGET_THRESHOLD = 0.7;
+const SUBREDDIT_NAME = 'benchmark';
 const reportsDir = path.join(process.cwd(), 'test', 'reports');
-const csvPath = path.join(reportsDir, 'last-eval.csv');
+const stage1CsvPath = path.join(reportsDir, 'last-eval.csv');
+const stage2CsvPath = path.join(reportsDir, 'phase2-eval.csv');
+const stage2ReportPath = path.join(reportsDir, 'phase2-eval.md');
+const stage2CachePath = argValue('--cache-file') ?? path.join(reportsDir, 'phase2-eval-cache.json');
 const runAblation = process.argv.includes('--ablate');
+const runStage2 = process.argv.includes('--stage2');
+const freshCache = process.argv.includes('--fresh-cache');
 const weights = weightsJson as Stage1Weights;
-const predictions = evaluateRecords(loadTestRecords(), weights);
-const metrics = THRESHOLDS.map((threshold) => calculateMetrics(predictions, threshold));
-const targetMetrics = metrics.find((row) => row.threshold === TARGET_THRESHOLD);
 
-if (!targetMetrics) {
-  throw new Error(`Missing metrics for threshold ${TARGET_THRESHOLD}`);
+await main();
+
+async function main(): Promise<void> {
+  fs.mkdirSync(reportsDir, { recursive: true });
+
+  if (runStage2) {
+    await runStage2Eval();
+    return;
+  }
+
+  runStage1Eval();
 }
 
-fs.mkdirSync(reportsDir, { recursive: true });
-fs.writeFileSync(csvPath, toCsv(predictions));
+function runStage1Eval(): void {
+  const predictions = evaluateRecords(loadTestRecords(), weights);
+  const metrics = THRESHOLDS.map((threshold) => calculateMetrics(predictions, threshold));
+  const targetMetrics = mustFindTargetMetrics(metrics);
 
-printReport(predictions, metrics, targetMetrics);
-printErrors(predictions, TARGET_THRESHOLD);
+  fs.writeFileSync(stage1CsvPath, toCsv(predictions));
 
-if (runAblation) {
-  printAblation(predictions, weights, TARGET_THRESHOLD);
+  printReport(predictions, metrics, targetMetrics);
+  printErrors(predictions, TARGET_THRESHOLD);
+
+  if (runAblation) {
+    printAblation(predictions, weights, TARGET_THRESHOLD);
+  }
+
+  if (targetMetrics.precision < 0.75 || targetMetrics.recall < 0.55) {
+    process.exitCode = 1;
+  }
 }
 
-if (targetMetrics.precision < 0.75 || targetMetrics.recall < 0.55) {
-  process.exitCode = 1;
+async function runStage2Eval(): Promise<void> {
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (!geminiApiKey) {
+    console.error('Missing GEMINI_API_KEY.');
+    console.error('Example: $env:GEMINI_API_KEY = "..." ; npm.cmd run eval -- --stage2');
+    process.exitCode = 1;
+    return;
+  }
+
+  if (freshCache && fs.existsSync(stage2CachePath)) {
+    fs.unlinkSync(stage2CachePath);
+  }
+
+  const redis = new FileRedis(stage2CachePath);
+  const settings = settingsSource({
+    enableStage2: true,
+    geminiApiKey,
+    groqApiKey: process.env.GROQ_API_KEY,
+    minBodyLength: Number(process.env.LIGHTHOUSE_EVAL_MIN_BODY_LENGTH ?? 0),
+    dailyBudgetUsd: Number(process.env.LIGHTHOUSE_EVAL_DAILY_BUDGET_USD ?? 5),
+    stage2ThresholdLow: Number(
+      process.env.LIGHTHOUSE_EVAL_STAGE2_LO ?? DEFAULT_DETECTION_SETTINGS.stage2ThresholdLow,
+    ),
+    stage2ThresholdHigh: Number(
+      process.env.LIGHTHOUSE_EVAL_STAGE2_HI ?? DEFAULT_DETECTION_SETTINGS.stage2ThresholdHigh,
+    ),
+    fusionWeightLlm: DEFAULT_DETECTION_SETTINGS.fusionWeightLlm,
+    fusionMode: DEFAULT_DETECTION_SETTINGS.fusionMode,
+    shareSubredditWithLlm: true,
+  });
+  const predictions: Prediction[] = [];
+
+  for (const record of loadTestRecords()) {
+    const started = performance.now();
+    const verdict = await scorePipeline(record.body, {
+      redis,
+      settings,
+      subredditName: SUBREDDIT_NAME,
+      kind: record.kind,
+    });
+    const latencyMs = performance.now() - started;
+
+    predictions.push({
+      id: record.id,
+      label: record.label,
+      subreddit: record.subreddit,
+      kind: record.kind,
+      lengthBucket: record.lengthBucket,
+      pAi: verdict.pAi,
+      pStage1: verdict.pStage1,
+      pStage2: verdict.pStage2,
+      stage: verdict.stage,
+      routingReason: verdict.routingReason,
+      model: verdict.model,
+      costUsd: verdict.costUsd,
+      latencyMs,
+      text: record.body,
+      features: verdict.features,
+    });
+
+    console.log(
+      `${record.id} ${record.label} ${verdict.stage} p=${verdict.pAi.toFixed(3)} s1=${verdict.pStage1.toFixed(3)} s2=${verdict.pStage2?.toFixed(3) ?? 'n/a'} ${latencyMs.toFixed(0)}ms`,
+    );
+  }
+
+  redis.save();
+
+  const metrics = THRESHOLDS.map((threshold) => calculateMetrics(predictions, threshold));
+  const targetMetrics = mustFindTargetMetrics(metrics);
+  const sweepRows = sweepFusionWeights(predictions);
+  const bestFusion = chooseBestFusionWeight(sweepRows);
+  const summary = await stage2Summary(redis, predictions);
+  const report = renderStage2Report(
+    predictions,
+    metrics,
+    targetMetrics,
+    sweepRows,
+    bestFusion,
+    summary,
+  );
+
+  fs.writeFileSync(stage2CsvPath, toCsv(predictions));
+  fs.writeFileSync(stage2ReportPath, report);
+
+  console.log('');
+  console.log(report);
+  console.log(`Wrote ${stage2ReportPath}`);
+  console.log(`Wrote ${stage2CsvPath}`);
+  console.log(`Cache file ${stage2CachePath}`);
+
+  if (targetMetrics.precision < 0.85 || targetMetrics.recall < 0.7) {
+    process.exitCode = 1;
+  }
 }
 
 function evaluateRecords(records: BenchmarkRecord[], weights: Stage1Weights): Prediction[] {
@@ -90,6 +222,7 @@ function evaluateRecords(records: BenchmarkRecord[], weights: Stage1Weights): Pr
       kind: record.kind,
       lengthBucket: record.lengthBucket,
       pAi: verdict.pAi,
+      pStage1: verdict.pAi,
       latencyMs,
       text: record.body,
       features: verdict.features,
@@ -101,15 +234,9 @@ function printReport(predictions: Prediction[], rows: Metrics[], target: Metrics
   console.log('# Stage 1 Evaluation');
   console.log('');
   console.log(`weights=${weights.version} trainedAt=${weights.trainedAt}`);
-  console.log(`records=${predictions.length} report=${csvPath}`);
+  console.log(`records=${predictions.length} report=${stage1CsvPath}`);
   console.log('');
-  console.log('| Threshold | Precision | Recall | F1 | FPR | FNR | TP | FP | TN | FN |');
-  console.log('| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
-  for (const row of rows) {
-    console.log(
-      `| ${row.threshold.toFixed(2)} | ${formatMetric(row.precision)} | ${formatMetric(row.recall)} | ${formatMetric(row.f1)} | ${formatMetric(row.falsePositiveRate)} | ${formatMetric(row.falseNegativeRate)} | ${row.tp} | ${row.fp} | ${row.tn} | ${row.fn} |`,
-    );
-  }
+  printMetricTable(rows);
 
   console.log('');
   console.log(`Confusion matrix at theta=${TARGET_THRESHOLD.toFixed(2)}`);
@@ -122,6 +249,132 @@ function printReport(predictions: Prediction[], rows: Metrics[], target: Metrics
     `Latency: P50=${percentile(latencies, 50).toFixed(3)}ms P95=${percentile(latencies, 95).toFixed(3)}ms P99=${percentile(latencies, 99).toFixed(3)}ms`,
   );
   console.log('');
+}
+
+function renderStage2Report(
+  predictions: Prediction[],
+  rows: Metrics[],
+  target: Metrics,
+  sweepRows: FusionSweepRow[],
+  bestFusion: FusionSweepRow,
+  summary: Awaited<ReturnType<typeof stage2Summary>>,
+): string {
+  const latencies = predictions.map((prediction) => prediction.latencyMs).sort((a, b) => a - b);
+  const lines = [
+    '# Combined Detection Evaluation',
+    '',
+    `weights=${weights.version}`,
+    `records=${predictions.length}`,
+    `threshold=${TARGET_THRESHOLD.toFixed(2)}`,
+    `cacheFile=${stage2CachePath}`,
+    '',
+    '## Metrics',
+    '',
+    metricTable(rows),
+    '',
+    `Confusion matrix at theta=${TARGET_THRESHOLD.toFixed(2)}: TP=${target.tp} FP=${target.fp} FN=${target.fn} TN=${target.tn}`,
+    `Latency: P50=${percentile(latencies, 50).toFixed(1)}ms P95=${percentile(latencies, 95).toFixed(1)}ms P99=${percentile(latencies, 99).toFixed(1)}ms`,
+    '',
+    '## Stage 2',
+    '',
+    `stage2HitCount=${summary.stage2HitCount}`,
+    `grayZoneRate=${formatMetric(summary.grayZoneRate)}`,
+    `cacheHits=${summary.cacheHits}`,
+    `cacheMisses=${summary.cacheMisses}`,
+    `cacheHitRate=${formatMetric(summary.cacheHitRate)}`,
+    `totalCostUsd=${summary.totalCostUsd.toFixed(6)}`,
+    `providerFailureCount=${summary.providerFailureCount}`,
+    `parseFailureCount=${summary.parseFailureCount}`,
+    `geminiBreaker=${summary.geminiBreaker}`,
+    `groqBreaker=${summary.groqBreaker}`,
+    '',
+    '## Fusion Sweep',
+    '',
+    '| w_llm | Precision | Recall | F1 | TP | FP | TN | FN |',
+    '| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...sweepRows.map(
+      (row) =>
+        `| ${row.weight.toFixed(1)} | ${formatMetric(row.metrics.precision)} | ${formatMetric(row.metrics.recall)} | ${formatMetric(row.metrics.f1)} | ${row.metrics.tp} | ${row.metrics.fp} | ${row.metrics.tn} | ${row.metrics.fn} |`,
+    ),
+    '',
+    `Selected fusionWeightLlm=${bestFusion.weight.toFixed(1)} (current default=${DEFAULT_DETECTION_SETTINGS.fusionWeightLlm.toFixed(1)})`,
+    '',
+    '## Sample Rows',
+    '',
+    '| ID | Label | Stage | p_ai | p_stage1 | p_stage2 | Model | Cost |',
+    '| --- | --- | --- | ---: | ---: | ---: | --- | ---: |',
+    ...predictions
+      .slice(0, 30)
+      .map(
+        (prediction) =>
+          `| ${prediction.id} | ${prediction.label} | ${prediction.stage ?? 'STAGE_1'} | ${prediction.pAi.toFixed(3)} | ${prediction.pStage1.toFixed(3)} | ${prediction.pStage2?.toFixed(3) ?? ''} | ${prediction.model ?? ''} | ${(prediction.costUsd ?? 0).toFixed(6)} |`,
+      ),
+    '',
+  ];
+
+  return `${lines.join('\n')}\n`;
+}
+
+async function stage2Summary(
+  redis: FileRedis,
+  predictions: Prediction[],
+): Promise<{
+  stage2HitCount: number;
+  grayZoneRate: number;
+  cacheHits: number;
+  cacheMisses: number;
+  cacheHitRate: number;
+  totalCostUsd: number;
+  providerFailureCount: number;
+  parseFailureCount: number;
+  geminiBreaker: string;
+  groqBreaker: string;
+}> {
+  const day = todayUtc(new Date());
+  const cacheHits = redis.numberValue(keys.cacheMetric(SUBREDDIT_NAME, day, 'cache_hit'));
+  const cacheMisses = redis.numberValue(keys.cacheMetric(SUBREDDIT_NAME, day, 'cache_miss'));
+  const cacheReads = cacheHits + cacheMisses;
+  const parseFailureCount = redis.numberValue(
+    keys.stage2Metric(SUBREDDIT_NAME, day, 'parse_failure'),
+  );
+  const providerFailureCount = redis.numberValue(
+    keys.stage2Metric(SUBREDDIT_NAME, day, 'provider_failure'),
+  );
+  const geminiBreaker = await getBreakerState(redis, 'gemini');
+  const groqBreaker = await getBreakerState(redis, 'groq');
+
+  return {
+    stage2HitCount: predictions.filter(
+      (prediction) => prediction.stage === 'STAGE_1_2' || prediction.stage === 'STAGE_1_2_CACHED',
+    ).length,
+    grayZoneRate: divide(
+      predictions.filter((prediction) => prediction.routingReason === 'GRAY_ZONE').length,
+      predictions.length,
+    ),
+    cacheHits,
+    cacheMisses,
+    cacheHitRate: cacheReads === 0 ? 0 : cacheHits / cacheReads,
+    totalCostUsd: predictions.reduce((sum, prediction) => sum + (prediction.costUsd ?? 0), 0),
+    providerFailureCount,
+    parseFailureCount,
+    geminiBreaker: `${geminiBreaker.state}/${geminiBreaker.failures}`,
+    groqBreaker: `${groqBreaker.state}/${groqBreaker.failures}`,
+  };
+}
+
+function printMetricTable(rows: Metrics[]): void {
+  console.log(metricTable(rows));
+}
+
+function metricTable(rows: Metrics[]): string {
+  return [
+    '| Threshold | Precision | Recall | F1 | FPR | FNR | TP | FP | TN | FN |',
+    '| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...rows.map(
+      (row) =>
+        `| ${row.threshold.toFixed(2)} | ${formatMetric(row.precision)} | ${formatMetric(row.recall)} | ${formatMetric(row.f1)} | ${formatMetric(row.falsePositiveRate)} | ${formatMetric(row.falseNegativeRate)} | ${row.tp} | ${row.fp} | ${row.tn} | ${row.fn} |`,
+    ),
+  ].join('\n');
 }
 
 function printErrors(predictions: Prediction[], threshold: number): void {
@@ -222,6 +475,34 @@ function calculateMetrics(predictions: Prediction[], threshold: number): Metrics
   };
 }
 
+function sweepFusionWeights(predictions: Prediction[]): FusionSweepRow[] {
+  return FUSION_WEIGHTS.map((weight) => ({
+    weight,
+    metrics: calculateMetrics(
+      predictions.map((prediction) => ({
+        ...prediction,
+        pAi: fuseProbabilities(prediction.pStage1, prediction.pStage2, {
+          weightLlm: weight,
+          mode: DEFAULT_DETECTION_SETTINGS.fusionMode,
+        }),
+      })),
+      TARGET_THRESHOLD,
+    ),
+  }));
+}
+
+function chooseBestFusionWeight(rows: FusionSweepRow[]): FusionSweepRow {
+  return [...rows].sort((left, right) => {
+    if (right.metrics.f1 !== left.metrics.f1) {
+      return right.metrics.f1 - left.metrics.f1;
+    }
+    if (right.metrics.precision !== left.metrics.precision) {
+      return right.metrics.precision - left.metrics.precision;
+    }
+    return left.weight - right.weight;
+  })[0]!;
+}
+
 function rescoreWithoutFeature(
   prediction: Prediction,
   weights: Stage1Weights,
@@ -264,6 +545,12 @@ function toCsv(predictions: Prediction[]): string {
     'kind',
     'lengthBucket',
     'pAi',
+    'pStage1',
+    'pStage2',
+    'stage',
+    'routingReason',
+    'model',
+    'costUsd',
     'latencyMs',
     ...featureIds.map((id) => `${id}_score`),
     ...featureIds.map((id) => `${id}_raw`),
@@ -276,6 +563,12 @@ function toCsv(predictions: Prediction[]): string {
     prediction.kind,
     prediction.lengthBucket,
     prediction.pAi.toFixed(6),
+    prediction.pStage1.toFixed(6),
+    prediction.pStage2?.toFixed(6) ?? '',
+    prediction.stage ?? '',
+    prediction.routingReason ?? '',
+    prediction.model ?? '',
+    (prediction.costUsd ?? 0).toFixed(6),
     prediction.latencyMs.toFixed(3),
     ...featureIds.map((id) => (prediction.features[id]?.score ?? 0).toFixed(6)),
     ...featureIds.map((id) => (prediction.features[id]?.raw ?? 0).toFixed(6)),
@@ -340,4 +633,96 @@ function formatMetric(value: number): string {
 
 function signedMetric(value: number): string {
   return `${value >= 0 ? '+' : ''}${value.toFixed(3)}`;
+}
+
+function mustFindTargetMetrics(rows: Metrics[]): Metrics {
+  const targetMetrics = rows.find((row) => row.threshold === TARGET_THRESHOLD);
+  if (!targetMetrics) {
+    throw new Error(`Missing metrics for threshold ${TARGET_THRESHOLD}`);
+  }
+
+  return targetMetrics;
+}
+
+function argValue(name: string): string | undefined {
+  const index = process.argv.indexOf(name);
+  return index === -1 ? undefined : process.argv[index + 1];
+}
+
+function todayUtc(date: Date): string {
+  return date.toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function settingsSource(values: Record<string, unknown>): {
+  get<T = string | number | boolean | string[] | undefined>(name: string): Promise<T | undefined>;
+} {
+  return {
+    async get<T = string | number | boolean | string[] | undefined>(name: string) {
+      return values[name] as T | undefined;
+    },
+  };
+}
+
+class FileRedis {
+  private values = new Map<string, string>();
+  private counters = new Map<string, number>();
+  private expires = new Map<string, number>();
+
+  constructor(private readonly filePath: string) {
+    if (!fs.existsSync(filePath)) {
+      return;
+    }
+
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+      values?: Record<string, string>;
+      counters?: Record<string, number>;
+      expires?: Record<string, number>;
+    };
+    this.values = new Map(Object.entries(raw.values ?? {}));
+    this.counters = new Map(Object.entries(raw.counters ?? {}));
+    this.expires = new Map(Object.entries(raw.expires ?? {}));
+  }
+
+  async get(key: string): Promise<string | undefined> {
+    return this.values.get(key) ?? this.counterString(key);
+  }
+
+  async set(key: string, value: string): Promise<void> {
+    this.values.set(key, value);
+  }
+
+  async expire(key: string, seconds: number): Promise<void> {
+    this.expires.set(key, seconds);
+  }
+
+  async incrBy(key: string, increment: number): Promise<number> {
+    const next = (this.counters.get(key) ?? 0) + increment;
+    this.counters.set(key, next);
+    return next;
+  }
+
+  numberValue(key: string): number {
+    return this.counters.get(key) ?? Number(this.values.get(key) ?? 0);
+  }
+
+  save(): void {
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    fs.writeFileSync(
+      this.filePath,
+      JSON.stringify(
+        {
+          values: Object.fromEntries(this.values),
+          counters: Object.fromEntries(this.counters),
+          expires: Object.fromEntries(this.expires),
+        },
+        null,
+        2,
+      ),
+    );
+  }
+
+  private counterString(key: string): string | undefined {
+    const value = this.counters.get(key);
+    return value === undefined ? undefined : String(value);
+  }
 }

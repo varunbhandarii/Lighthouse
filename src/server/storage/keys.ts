@@ -5,7 +5,7 @@ export const keys = {
   cache: (sha: string) => `lh:cache:${sha}`,
   cacheMetric: (sub: string, day: string, metric: 'cache_hit' | 'cache_miss') =>
     `lh:metrics:${sub}:${day}:${metric}`,
-  stage2Metric: (sub: string, day: string, metric: 'parse_failure') =>
+  stage2Metric: (sub: string, day: string, metric: 'parse_failure' | 'provider_failure') =>
     `lh:metrics:${sub}:${day}:stage2_${metric}`,
   budget: (sub: string, day: string) => `lh:budget:${sub}:${day}`,
   breaker: (providerId: string) => `lh:breaker:${providerId}`,
