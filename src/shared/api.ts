@@ -41,6 +41,7 @@ export type LighthouseInitResponse =
 export type VerdictView = {
   contentId: string;
   authorId: string;
+  authorName?: string;
   pAi: number;
   stage: string;
   scoreStage1: number;
@@ -53,6 +54,18 @@ export type VerdictView = {
   costUsd?: number;
   ts: number;
   source: 'cached' | 'scored';
+  permalink?: string;
+  createdAt?: number;
+  features?: FeatureScoreView[];
+};
+
+export type FeatureScoreView = {
+  id: string;
+  label: string;
+  score: number;
+  raw: number;
+  weight: number;
+  contribution: number;
 };
 
 export type VerdictResponse =

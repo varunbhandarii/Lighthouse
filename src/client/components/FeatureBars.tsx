@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import type { FeatureScoreView } from '../../shared/api';
+import { colors, radii, spacing, typography } from '../theme';
+
+export interface FeatureBarsProps {
+  features: FeatureScoreView[] | undefined;
+  color: string;
+}
+
+export function FeatureBars({ features, color }: FeatureBarsProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!features || features.length === 0) {
+    return (
+      <p style={{ ...typography.standard, color: colors.muted }}>
+        Feature details are unavailable for this older cached verdict.
+      </p>
+    );
+  }
+
+  const visible = expanded ? features : features.slice(0, 3);
+
+  return (
+    <div className="flex flex-col" style={{ gap: spacing.sm }}>
+      {visible.map((feature) => (
+        <FeatureBar key={feature.id} feature={feature} color={color} />
+      ))}
+      {features.length > 3 ? (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          style={{
+            ...typography.compact,
+            alignSelf: 'flex-start',
+            color: colors.muted,
+            minHeight: 32,
+            textDecoration: 'underline',
+          }}
+        >
+          {expanded ? 'Show top 3' : `Show all ${features.length}`}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function FeatureBar({ feature, color }: { feature: FeatureScoreView; color: string }) {
+  const width = `${Math.max(2, Math.min(100, feature.score * 100))}%`;
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between" style={{ gap: spacing.md }}>
+        <span style={{ ...typography.standard, color: colors.ink }}>{feature.label}</span>
+        <span style={{ ...typography.compact, color: colors.muted }}>
+          {feature.score.toFixed(2)}
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        style={{
+          background: colors.surfaceSubtle,
+          borderRadius: radii.pill,
+          height: 8,
+          marginTop: spacing.xs,
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            background: color,
+            borderRadius: radii.pill,
+            height: '100%',
+            width,
+          }}
+        />
+      </div>
+      <p style={{ ...typography.compact, color: colors.muted, marginTop: spacing.xs }}>
+        weight {feature.weight.toFixed(2)} | contribution {feature.contribution.toFixed(3)}
+      </p>
+    </div>
+  );
+}

@@ -137,9 +137,10 @@ api.get('/lighthouse/verdict/:contentId', async (c) => {
 
     const existing = await getVerdict(redis, contentId);
     if (existing) {
+      const metadata = await loadContentMetadata(contentId).catch(() => undefined);
       return c.json<VerdictResponse>({
         status: 'ok',
-        verdict: toVerdictView(existing, 'cached'),
+        verdict: toVerdictView(existing, 'cached', metadata),
       });
     }
 
@@ -170,6 +171,7 @@ async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
   const record: VerdictRecord = {
     contentId,
     authorId: content.authorId,
+    authorName: content.authorName,
     pAi: verdict.pAi,
     stage: verdict.stage,
     scoreStage1: verdict.pStage1,
@@ -181,6 +183,9 @@ async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
     model: verdict.model,
     costUsd: verdict.costUsd,
     ts: Date.now(),
+    permalink: content.permalink,
+    createdAt: content.createdAt,
+    features: verdict.featureScores,
   };
 
   await putVerdict(redis, record);
@@ -190,7 +195,10 @@ async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
 async function loadContentForScoring(contentId: string): Promise<{
   text: string;
   authorId: string;
+  authorName: string;
   kind: 'post' | 'comment';
+  permalink: string;
+  createdAt: number;
 }> {
   const kind = targetKindFromId(contentId);
   if (kind === 'comment') {
@@ -198,7 +206,10 @@ async function loadContentForScoring(contentId: string): Promise<{
     return {
       text: comment.body,
       authorId: comment.authorId ?? comment.authorName ?? 'unknown',
+      authorName: comment.authorName,
       kind,
+      permalink: comment.permalink,
+      createdAt: comment.createdAt.getTime(),
     };
   }
 
@@ -210,14 +221,39 @@ async function loadContentForScoring(contentId: string): Promise<{
   return {
     text: [post.title, post.body ?? ''].filter((part) => part.trim().length > 0).join('\n\n'),
     authorId: post.authorId ?? post.authorName ?? 'unknown',
+    authorName: post.authorName,
     kind,
+    permalink: post.permalink,
+    createdAt: post.createdAt.getTime(),
   };
 }
 
-function toVerdictView(record: VerdictRecord, source: VerdictView['source']): VerdictView {
+async function loadContentMetadata(contentId: string): Promise<{
+  authorName: string;
+  permalink: string;
+  createdAt: number;
+}> {
+  const content = await loadContentForScoring(contentId);
+  return {
+    authorName: content.authorName,
+    permalink: content.permalink,
+    createdAt: content.createdAt,
+  };
+}
+
+function toVerdictView(
+  record: VerdictRecord,
+  source: VerdictView['source'],
+  metadata?: {
+    authorName: string;
+    permalink: string;
+    createdAt: number;
+  },
+): VerdictView {
   return {
     contentId: record.contentId,
     authorId: record.authorId,
+    authorName: record.authorName ?? metadata?.authorName,
     pAi: record.pAi,
     stage: record.stage,
     scoreStage1: record.scoreStage1,
@@ -230,6 +266,9 @@ function toVerdictView(record: VerdictRecord, source: VerdictView['source']): Ve
     costUsd: record.costUsd,
     ts: record.ts,
     source,
+    permalink: record.permalink ?? metadata?.permalink,
+    createdAt: record.createdAt ?? metadata?.createdAt,
+    features: record.features,
   };
 }
 

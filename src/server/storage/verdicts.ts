@@ -14,6 +14,7 @@ export type VerdictStage =
 export interface VerdictRecord {
   contentId: string;
   authorId: string;
+  authorName?: string;
   pAi: number;
   stage: VerdictStage;
   scoreStage1: number;
@@ -25,6 +26,18 @@ export interface VerdictRecord {
   model?: string;
   costUsd?: number;
   ts: number;
+  permalink?: string;
+  createdAt?: number;
+  features?: FeatureScoreRecord[];
+}
+
+export interface FeatureScoreRecord {
+  id: string;
+  label: string;
+  score: number;
+  raw: number;
+  weight: number;
+  contribution: number;
 }
 
 interface RedisVerdictStore {

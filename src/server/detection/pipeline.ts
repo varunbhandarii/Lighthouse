@@ -1,6 +1,7 @@
 import { scoreText } from './stage1/combiner';
 import type { Stage1Verdict } from './stage1/combiner';
 import type { FeatureContext } from './stage1/features';
+import type { FeatureOutput } from './stage1/features';
 import { loadStage1Weights } from './stage1/weights';
 import { buildCacheEntry, getCached, setCached } from './stage2/cache';
 import { estimateStage2CostUsd } from './stage2/cost/estimate';
@@ -18,6 +19,7 @@ import type { BreakerOptions } from './stage2/breaker';
 import type { FusionMode } from '../settings/defaults';
 import type { LLMProvider, LLMRequest, LLMResponse } from './stage2/providers';
 import type { RoutingReason } from './stage2/router';
+import type { FeatureScoreRecord } from '../storage/verdicts';
 
 const MAX_SCORE_CHARS = 8_000;
 const STAGE2_MAX_TOKENS = 512;
@@ -73,6 +75,7 @@ export interface DetectionVerdict {
   costUsd?: number;
   ts: number;
   features: Stage1Verdict['features'];
+  featureScores: FeatureScoreRecord[];
 }
 
 interface PipelineSettings {
@@ -131,6 +134,7 @@ export async function score(
     routingReason: routing.reason,
     weightsVersion: stage1.weightsVersion,
     features: stage1.features,
+    featureScores: summarizeFeatureScores(stage1.features, weights.weights),
     ts: Date.now(),
   };
 
@@ -536,4 +540,30 @@ function hasStage2Redis(redis: PipelineRedis): redis is Stage2Redis {
     typeof redis.expire === 'function' &&
     typeof redis.incrBy === 'function'
   );
+}
+
+function summarizeFeatureScores(
+  features: Record<string, FeatureOutput>,
+  weights: Record<string, number>,
+): FeatureScoreRecord[] {
+  return Object.entries(features)
+    .map(([id, output]) => {
+      const weight = weights[id] ?? 0;
+      return {
+        id,
+        label: humanFeatureName(id),
+        score: output.score,
+        raw: output.raw,
+        weight,
+        contribution: output.score * weight,
+      };
+    })
+    .sort((left, right) => Math.abs(right.contribution) - Math.abs(left.contribution));
+}
+
+function humanFeatureName(id: string): string {
+  return id
+    .split('_')
+    .map((word) => (word.length === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
 }

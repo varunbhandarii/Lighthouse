@@ -22,12 +22,23 @@ describe('verdict storage', () => {
     const verdict: VerdictRecord = {
       contentId: 't3_example',
       authorId: 't2_author',
+      authorName: 'test_author',
       pAi: 0.72,
       stage: 'STAGE_1',
       scoreStage1: 0.72,
       evidence: ['hedging_adverbs: generally'],
       weightsVersion: 'w1.0',
       ts: 1_767_000_000_000,
+      features: [
+        {
+          id: 'hedging_adverbs',
+          label: 'Hedging Adverbs',
+          score: 0.72,
+          raw: 0.12,
+          weight: 1.1,
+          contribution: 0.792,
+        },
+      ],
     };
 
     await putVerdict(redis, verdict);

@@ -86,6 +86,7 @@ async function scoreAndPersist(input: {
   await putVerdict(redis, {
     contentId: input.contentId,
     authorId: input.authorId,
+    authorName: input.authorName,
     pAi: verdict.pAi,
     stage: verdict.stage,
     scoreStage1: verdict.pStage1,
@@ -97,6 +98,7 @@ async function scoreAndPersist(input: {
     model: verdict.model,
     costUsd: verdict.costUsd,
     ts: Date.now(),
+    features: verdict.featureScores,
   });
 
   logPersisted(input.contentId, verdict.stage, verdict.pAi, verdict.weightsVersion, input.started);
@@ -106,6 +108,7 @@ async function persistSkipped(
   input: {
     contentId: string;
     authorId: string;
+    authorName?: string;
     started: number;
   },
   stage: Extract<VerdictStage, 'SKIPPED_TOO_SHORT' | 'SKIPPED_MOD_AUTHOR'>,
@@ -113,6 +116,7 @@ async function persistSkipped(
   const verdict: VerdictRecord = {
     contentId: input.contentId,
     authorId: input.authorId,
+    authorName: input.authorName,
     pAi: 0,
     stage,
     scoreStage1: 0,
