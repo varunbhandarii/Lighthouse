@@ -118,10 +118,10 @@ function EvidencePanelBody({
         </div>
       </section>
 
-      <section>
+      <section className="lh-score-section">
         <p style={{ ...typography.compact, color: colors.muted }}>p(AI)</p>
         <div className="lh-score-grid grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:items-end">
-          <p style={{ color: colors.ink, fontSize: 44, fontWeight: 800, lineHeight: '48px' }}>
+          <p className="lh-score-value" style={{ color: colors.ink }}>
             {Math.round(verdict.pAi * 100)}%
           </p>
           <p style={{ ...typography.standard, color: colors.muted, maxWidth: 620 }}>
@@ -130,7 +130,16 @@ function EvidencePanelBody({
         </div>
       </section>
 
-      <section className="grid min-w-0 gap-6">
+      <ActionRow verdict={verdict} originalUrl={originalUrl} targetKind={route.targetKind} />
+
+      <section className="lh-mobile-summary" style={{ borderTop: `1px solid ${colors.line}` }}>
+        <p style={{ ...typography.compact, color: colors.muted }}>Evidence summary</p>
+        <p style={{ ...typography.standard, color: colors.ink }}>
+          {mobileEvidenceSummary(verdict)}
+        </p>
+      </section>
+
+      <section className="lh-detail-sections grid min-w-0 gap-6">
         <div className="flex flex-col" style={{ gap: spacing.md }}>
           <SectionTitle title="Stage 1 features" />
           <FeatureBars features={verdict.features} color={accent} />
@@ -148,8 +157,6 @@ function EvidencePanelBody({
           </span>
         ))}
       </footer>
-
-      <ActionRow verdict={verdict} originalUrl={originalUrl} targetKind={route.targetKind} />
     </div>
   );
 }
@@ -608,6 +615,19 @@ function summaryForVerdict(verdict: VerdictView): string {
   }
 
   return 'Stage 1 scored this item without an LLM call.';
+}
+
+function mobileEvidenceSummary(verdict: VerdictView): string {
+  if (verdict.stage.includes('STAGE_1_2') && verdict.evidence.length > 0) {
+    return `Stage 2 evidence: ${verdict.evidence.slice(0, 2).join(' | ')}`;
+  }
+
+  const topFeature = verdict.features?.[0];
+  if (topFeature) {
+    return `Top Stage 1 signal: ${topFeature.label} (${topFeature.score.toFixed(2)}).`;
+  }
+
+  return 'Detailed feature values are not available for this cached verdict.';
 }
 
 function stageReason(stage: string): string {

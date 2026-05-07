@@ -39,14 +39,9 @@ textarea {
 
 .lh-panel {
   gap: 16px;
-  max-height: 100dvh;
   min-width: 0;
   overflow-x: hidden;
-  overflow-y: auto;
   padding: clamp(16px, 3vw, 48px);
-  padding-bottom: 88px;
-  touch-action: pan-y;
-  -webkit-overflow-scrolling: touch;
 }
 
 .lh-panel-header {
@@ -82,14 +77,24 @@ textarea {
   display: none;
 }
 
+.lh-mobile-summary {
+  display: none;
+}
+
+.lh-score-value {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 48px;
+}
+
 @media (max-width: 480px) {
   .lh-shell {
     padding: 16px 12px 24px;
   }
 
   .lh-panel {
-    gap: 14px;
-    padding: 16px 12px 132px;
+    gap: 12px;
+    padding: 14px 12px;
   }
 
   .lh-panel-header {
@@ -104,12 +109,18 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .lh-score-value {
+    font-size: 40px;
+    line-height: 42px;
+  }
+
   .lh-action-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-left: -12px;
     margin-right: -12px;
     padding: 12px;
+    position: static;
   }
 
   .lh-action-group {
@@ -142,6 +153,16 @@ textarea {
 
   .lh-feature-label-short {
     display: inline;
+  }
+
+  .lh-detail-sections {
+    display: none;
+  }
+
+  .lh-mobile-summary {
+    display: grid;
+    gap: 4px;
+    padding-top: 12px;
   }
 }
 

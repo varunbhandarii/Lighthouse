@@ -29,5 +29,6 @@ This pass covers the moderator journey from settings through inspect, evidence r
 - The orange confidence band uses the darker token so white badge text clears the contrast target.
 - The custom post owns its vertical scroll container for native Reddit mobile, where the parent post can clip embedded content.
 - Text and surface colors use adaptive system colors so Reddit dark mode does not render dark text on dark chrome.
+- Native Android can clip custom posts without allowing embedded scrolling, so mobile now puts the score, actions, and compact evidence summary above the detailed evidence area.
 
 Real iOS and Android app checks still require your phone login because this workspace cannot open the native Reddit apps.
