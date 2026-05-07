@@ -143,11 +143,10 @@ function Shell({
 }) {
   return (
     <main
-      className="min-h-screen"
+      className="lh-shell min-h-screen"
       style={{
         background: colors.surface,
         color: colors.ink,
-        padding: spacing.xl,
       }}
     >
       <div className="mx-auto w-full max-w-4xl">

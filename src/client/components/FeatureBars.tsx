@@ -51,7 +51,8 @@ function FeatureBar({ feature, color }: { feature: FeatureScoreView; color: stri
     <div className="min-w-0">
       <div className="flex min-w-0 items-baseline justify-between" style={{ gap: spacing.md }}>
         <span style={{ ...typography.standard, color: colors.ink, minWidth: 0 }}>
-          {feature.label}
+          <span className="lh-feature-label-full">{feature.label}</span>
+          <span className="lh-feature-label-short">{shortFeatureLabel(feature.id)}</span>
         </span>
         <span style={{ ...typography.compact, color: colors.muted }}>
           {feature.score.toFixed(2)}
@@ -81,4 +82,22 @@ function FeatureBar({ feature, color }: { feature: FeatureScoreView; color: stri
       </p>
     </div>
   );
+}
+
+function shortFeatureLabel(id: string): string {
+  const labels: Record<string, string> = {
+    banal_phrase_density: 'Banal phrases',
+    conclusion_marker_presence: 'Conclusion cues',
+    em_dash_density: 'Em dashes',
+    hedging_adverbs: 'Hedging',
+    lack_of_personal_markers: 'Personal markers',
+    list_formatting_ratio: 'List ratio',
+    paragraph_parallelism: 'Parallelism',
+    sentence_length_variance: 'Sentence variance',
+    smart_quote_ratio: 'Smart quotes',
+    spelling_error_rate: 'Spelling rate',
+    vocabulary_banality: 'Plain vocab',
+  };
+
+  return labels[id] ?? id.replaceAll('_', ' ');
 }

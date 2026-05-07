@@ -59,16 +59,13 @@ function EvidencePanelBody({
 
   return (
     <div
-      className="mx-auto flex w-full max-w-5xl flex-col overflow-hidden"
+      className="lh-panel mx-auto flex w-full max-w-5xl flex-col overflow-hidden"
       style={{
-        gap: spacing.lg,
         minWidth: 0,
-        padding: `clamp(${spacing.lg}px, 3vw, ${spacing.xl * 2}px)`,
-        paddingBottom: 88,
       }}
     >
       <section
-        className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+        className="lh-panel-header grid gap-4"
         style={{
           borderBottom: `1px solid ${colors.line}`,
           paddingBottom: spacing.lg,
@@ -101,10 +98,10 @@ function EvidencePanelBody({
             </button>
           ) : null}
           <span
+            className="lh-target-chip"
             style={{
               ...typography.compact,
               color: colors.muted,
-              maxWidth: 220,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -117,7 +114,7 @@ function EvidencePanelBody({
 
       <section>
         <p style={{ ...typography.compact, color: colors.muted }}>p(AI)</p>
-        <div className="grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:items-end">
+        <div className="lh-score-grid grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:items-end">
           <p style={{ color: colors.ink, fontSize: 44, fontWeight: 800, lineHeight: '48px' }}>
             {Math.round(verdict.pAi * 100)}%
           </p>
@@ -138,8 +135,12 @@ function EvidencePanelBody({
         </div>
       </section>
 
-      <footer style={{ ...typography.compact, color: colors.muted }}>
-        {provenanceText(verdict)}
+      <footer className="lh-provenance" style={{ ...typography.compact, color: colors.muted }}>
+        {provenanceParts(verdict).map((part) => (
+          <span key={part.label}>
+            {part.label}: {part.value}
+          </span>
+        ))}
       </footer>
 
       <ActionRow verdict={verdict} originalUrl={originalUrl} targetKind={route.targetKind} />
@@ -319,51 +320,63 @@ function ActionRow({
       ) : null}
 
       <div
-        className="sticky bottom-0 flex flex-wrap items-center"
+        className="lh-action-row"
         style={{
           background: colors.surface,
           borderTop: `1px solid ${colors.line}`,
           gap: spacing.sm,
           marginTop: spacing.sm,
-          padding: `${spacing.md}px 0`,
         }}
       >
-        {(['YES', 'NO', 'UNSURE'] as const).map((feedback) => (
+        <div className="lh-action-group" aria-label="Verdict feedback">
+          {(['YES', 'NO', 'UNSURE'] as const).map((feedback) => (
+            <button
+              key={feedback}
+              type="button"
+              aria-pressed={feedbackRecorded[feedback] === true}
+              disabled={pendingAction !== null || feedbackRecorded[feedback] === true}
+              onClick={() => void recordFeedback(feedback)}
+              style={feedbackRecorded[feedback] ? selectedButtonStyle : secondaryButtonStyle}
+            >
+              {feedbackRecorded[feedback] ? 'Thanks' : feedbackLabel(feedback)}
+            </button>
+          ))}
+        </div>
+        <div className="lh-action-group" aria-label="Moderator actions">
           <button
-            key={feedback}
+            className="lh-action-secondary"
             type="button"
-            disabled={pendingAction !== null || feedbackRecorded[feedback] === true}
-            onClick={() => void recordFeedback(feedback)}
-            style={feedbackRecorded[feedback] ? selectedButtonStyle : secondaryButtonStyle}
+            disabled={pendingAction !== null}
+            onClick={() => void openRemovalDialog()}
+            style={primaryButtonStyle}
           >
-            {feedbackRecorded[feedback] ? 'Thanks' : feedbackLabel(feedback)}
+            {pendingAction === 'remove' ? 'Loading reasons...' : 'Apply removal reason'}
           </button>
-        ))}
-        <button
-          type="button"
-          disabled={pendingAction !== null}
-          onClick={() => void openRemovalDialog()}
-          style={primaryButtonStyle}
-        >
-          {pendingAction === 'remove' ? 'Loading reasons...' : 'Apply removal reason'}
-        </button>
-        <button
-          type="button"
-          disabled={pendingAction !== null}
-          onClick={() => void addModNote()}
-          style={secondaryButtonStyle}
-        >
-          {pendingAction === 'mod-note' ? 'Adding note...' : 'Add mod note'}
-        </button>
-        <button
-          type="button"
-          onClick={() => (originalUrl ? navigateTo(originalUrl) : history.back())}
-          style={linkButtonStyle}
-        >
-          Dismiss
-        </button>
+          <button
+            className="lh-action-secondary"
+            type="button"
+            disabled={pendingAction !== null}
+            onClick={() => void addModNote()}
+            style={secondaryButtonStyle}
+          >
+            {pendingAction === 'mod-note' ? 'Adding note...' : 'Add mod note'}
+          </button>
+          <button
+            className="lh-action-dismiss"
+            type="button"
+            onClick={() => (originalUrl ? navigateTo(originalUrl) : history.back())}
+            style={linkButtonStyle}
+          >
+            Dismiss
+          </button>
+        </div>
         {status ? (
-          <div className="basis-full" style={{ ...typography.compact, color: statusColor(status) }}>
+          <div
+            aria-live="polite"
+            className="basis-full"
+            role={status.tone === 'error' ? 'alert' : 'status'}
+            style={{ ...typography.compact, color: statusColor(status) }}
+          >
             {status.message}
             {status.undoable ? (
               <button
@@ -608,11 +621,14 @@ function stageReason(stage: string): string {
   return 'not needed for this score';
 }
 
-function provenanceText(verdict: VerdictView): string {
-  const model = verdict.model ?? 'stage1-only';
-  const prompt = verdict.promptVersion ?? 'none';
-  const costCents = ((verdict.costUsd ?? 0) * 100).toFixed(3);
-  return `Model: ${model} | Prompt: ${prompt} | Weights: ${verdict.weightsVersion} | Cost: ${costCents} cents | Verdict ${relativeTime(verdict.ts)}`;
+function provenanceParts(verdict: VerdictView): Array<{ label: string; value: string }> {
+  return [
+    { label: 'Model', value: verdict.model ?? 'stage1-only' },
+    { label: 'Prompt', value: verdict.promptVersion ?? 'none' },
+    { label: 'Weights', value: verdict.weightsVersion },
+    { label: 'Cost', value: `${((verdict.costUsd ?? 0) * 100).toFixed(3)} cents` },
+    { label: 'Verdict', value: relativeTime(verdict.ts) },
+  ];
 }
 
 async function postPanelAction(path: string, body: unknown): Promise<PanelActionResponse> {
@@ -636,7 +652,7 @@ function feedbackLabel(feedback: ModeratorFeedback): string {
 }
 
 function statusColor(status: ActionStatus): string {
-  return status.tone === 'success' ? confidenceColors.green_below_20 : confidenceColors.red_85_plus;
+  return status.tone === 'success' ? colors.successText : confidenceColors.red_85_plus;
 }
 
 function relativeTime(ts: number): string {
@@ -657,10 +673,12 @@ function relativeTime(ts: number): string {
 
 const secondaryButtonStyle = {
   ...typography.compact,
+  alignItems: 'center',
   border: `1px solid ${colors.line}`,
   borderRadius: radii.pill,
   color: colors.ink,
-  minHeight: 36,
+  display: 'inline-flex',
+  minHeight: 44,
   padding: `${spacing.sm}px ${spacing.lg}px`,
   whiteSpace: 'nowrap',
 };
@@ -688,7 +706,7 @@ const dangerButtonStyle = {
 const linkButtonStyle = {
   ...typography.compact,
   color: colors.muted,
-  minHeight: 36,
+  minHeight: 44,
   padding: `${spacing.sm}px`,
   textDecoration: 'underline',
 };

@@ -1,6 +1,6 @@
 export const confidenceColors = {
   red_85_plus: '#DC2626',
-  orange_65_85: '#D97706',
+  orange_65_85: '#B45309',
   gray_uncertain: '#6B7280',
   green_below_20: '#059669',
 } as const;
@@ -15,6 +15,7 @@ export const colors = {
   line: '#D1D5DB',
   surface: '#FFFFFF',
   surfaceSubtle: '#F9FAFB',
+  successText: '#047857',
 } as const;
 
 export const spacing = {
