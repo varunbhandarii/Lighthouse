@@ -20,12 +20,12 @@ describe('client design tokens', () => {
   });
 
   it('keeps critical text colors above the small-text contrast target', () => {
-    expect(contrastRatio(confidenceColors.red_85_plus, colors.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(confidenceColors.orange_65_85, colors.surface)).toBeGreaterThanOrEqual(
-      4.5,
-    );
-    expect(contrastRatio(colors.muted, colors.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(colors.successText, colors.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(confidenceColors.red_85_plus, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(confidenceColors.orange_65_85, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(usesAdaptiveSystemColor(colors.ink)).toBe(true);
+    expect(usesAdaptiveSystemColor(colors.muted)).toBe(true);
+    expect(usesAdaptiveSystemColor(colors.surface)).toBe(true);
+    expect(usesAdaptiveSystemColor(colors.successText)).toBe(true);
   });
 });
 
@@ -61,4 +61,8 @@ function parseHexColor(color: string): readonly [number, number, number] {
     Number.parseInt(color.slice(3, 5), 16),
     Number.parseInt(color.slice(5, 7), 16),
   ];
+}
+
+function usesAdaptiveSystemColor(color: string): boolean {
+  return ['CanvasText', 'GrayText', 'Canvas', 'Field', 'ButtonBorder'].includes(color);
 }

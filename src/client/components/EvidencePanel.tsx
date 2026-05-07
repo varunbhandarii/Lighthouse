@@ -18,7 +18,11 @@ export function EvidencePanel({ route }: { route: Extract<LighthouseRoute, { kin
   const { loading, verdict, error, retry } = useVerdict(route.targetId);
 
   if (loading) {
-    return <EvidenceSkeleton />;
+    return (
+      <div className="lh-panel mx-auto flex w-full max-w-5xl flex-col" style={panelChromeStyle}>
+        <EvidenceSkeleton />
+      </div>
+    );
   }
 
   if (error) {
@@ -61,6 +65,8 @@ function EvidencePanelBody({
     <div
       className="lh-panel mx-auto flex w-full max-w-5xl flex-col overflow-hidden"
       style={{
+        background: colors.surface,
+        color: colors.ink,
         minWidth: 0,
       }}
     >
@@ -533,7 +539,7 @@ function PanelState({
   onAction: () => void;
 }) {
   return (
-    <div className="flex flex-col" style={{ gap: spacing.md }}>
+    <div className="lh-panel mx-auto flex w-full max-w-5xl flex-col" style={panelChromeStyle}>
       <h2 style={{ ...typography.heading, color: colors.ink }}>{title}</h2>
       <p style={{ ...typography.standard, color: colors.muted }}>{body}</p>
       <button type="button" onClick={onAction} style={primaryButtonStyle}>
@@ -709,6 +715,13 @@ const linkButtonStyle = {
   minHeight: 44,
   padding: `${spacing.sm}px`,
   textDecoration: 'underline',
+};
+
+const panelChromeStyle = {
+  background: colors.surface,
+  color: colors.ink,
+  gap: spacing.md,
+  minWidth: 0,
 };
 
 type ActionStatus = {
