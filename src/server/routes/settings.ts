@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { settings as devvitSettings } from '@devvit/web/server';
+import { AuthorizationError, requireCurrentModerator } from '../auth/moderator';
 import { validateSettingValue } from '../settings';
 import type { LighthouseSettingsValues } from '../settings';
 
@@ -15,6 +16,16 @@ interface SettingsValidationPayload {
 export const settingsRoutes = new Hono();
 
 settingsRoutes.post('/validate', async (c) => {
+  try {
+    await requireCurrentModerator();
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json({ success: false, error: error.message }, 403);
+    }
+
+    throw error;
+  }
+
   const payload: SettingsValidationPayload = await c.req
     .json<SettingsValidationPayload>()
     .catch(() => ({}));

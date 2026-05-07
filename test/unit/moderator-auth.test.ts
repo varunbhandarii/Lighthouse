@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUsernameModerator } from '../../src/server/auth/moderator';
+import { AuthorizationError, isUsernameModerator } from '../../src/server/auth/moderator';
 
 describe('moderator authorization helpers', () => {
   it('matches moderator names case-insensitively', () => {
@@ -9,5 +9,9 @@ describe('moderator authorization helpers', () => {
   it('rejects missing and non-moderator users', () => {
     expect(isUsernameModerator(undefined, ['mod_a'])).toBe(false);
     expect(isUsernameModerator('reader', ['mod_a'])).toBe(false);
+  });
+
+  it('uses a consistent non-mod error message', () => {
+    expect(new AuthorizationError().message).toBe('Lighthouse is for moderators only.');
   });
 });

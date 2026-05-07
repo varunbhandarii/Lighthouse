@@ -3,6 +3,7 @@ import type { MenuItemRequest } from '@devvit/web/shared';
 import type { UiResponse } from '@devvit/web/shared';
 import { context, redis, reddit, settings as devvitSettings } from '@devvit/web/server';
 import { createDashboardPost, createPanelPost } from '../core/post';
+import { AuthorizationError, requireCurrentModerator } from '../auth/moderator';
 import { openDashboardFromMenu, openInspectionFromMenu } from '../menu/actions';
 import { apiKeyForSettings, providerForSetting } from '../settings';
 import { keys } from '../storage/keys';
@@ -13,6 +14,8 @@ export const menu = new Hono();
 
 menu.post('/create-dashboard', async (c) => {
   try {
+    await requireCurrentModerator();
+
     const subredditName = context.subredditName;
     const dashboardKey = subredditName ? keys.dashboardPost(subredditName) : undefined;
     const existingPostId = dashboardKey ? await redis.get(dashboardKey) : undefined;
@@ -39,16 +42,21 @@ menu.post('/create-dashboard', async (c) => {
       200,
     );
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
     console.error(`Error creating post: ${error}`);
     return c.json<UiResponse>({ showToast: 'Failed to create dashboard' }, 400);
   }
 });
 
 menu.post('/inspect', async (c) => {
-  const subredditName = context.subredditName;
-  const body = (await c.req.json().catch(() => null)) as Partial<MenuItemRequest> | null;
-
   try {
+    await requireCurrentModerator();
+
+    const subredditName = context.subredditName;
+    const body = (await c.req.json().catch(() => null)) as Partial<MenuItemRequest> | null;
     const result = await openInspectionFromMenu(subredditName, body, (target) =>
       createPanelPost(target.targetId, target.targetKind),
     );
@@ -64,12 +72,26 @@ menu.post('/inspect', async (c) => {
       200,
     );
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
     console.error(`Error creating inspection post: ${error}`);
     return c.json<UiResponse>({ showToast: 'Failed to open inspection panel.' }, 400);
   }
 });
 
 menu.post('/test-connection', async (c) => {
+  try {
+    await requireCurrentModerator();
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    throw error;
+  }
+
   const allSettings = await devvitSettings.getAll<LighthouseSettingsValues>();
   const apiKey = apiKeyForSettings(allSettings);
   const provider = providerForSetting(allSettings.llmProvider);
@@ -123,6 +145,16 @@ menu.post('/test-connection', async (c) => {
 });
 
 menu.post('/seed-live-test', async (c) => {
+  try {
+    await requireCurrentModerator();
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    throw error;
+  }
+
   const subredditName = context.subredditName;
   if (!subredditName) {
     return c.json<UiResponse>(

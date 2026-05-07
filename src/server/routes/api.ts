@@ -3,7 +3,11 @@ import { context, redis, reddit, settings } from '@devvit/web/server';
 import { score } from '../detection/stage1/pipeline';
 import { deriveRouteFromPostData, targetKindFromId } from '../ui/customPost';
 import { getVerdict, putVerdict } from '../storage/verdicts';
-import { isCurrentUserModerator } from '../auth/moderator';
+import {
+  AuthorizationError,
+  getCurrentModerator,
+  requireCurrentModerator,
+} from '../auth/moderator';
 import { keys } from '../storage/keys';
 import {
   buildFeedbackEntry,
@@ -140,8 +144,8 @@ api.get('/lighthouse/verdict/:contentId', async (c) => {
   const contentId = c.req.param('contentId');
 
   try {
-    const isMod = await isCurrentUserModerator();
-    if (!isMod) {
+    const moderator = await getCurrentModerator();
+    if (!moderator) {
       return c.json<VerdictResponse>({
         status: 'ok',
         verdict: null,
@@ -175,13 +179,7 @@ api.get('/lighthouse/verdict/:contentId', async (c) => {
 
 api.post('/lighthouse/actions/feedback', async (c) => {
   try {
-    const isMod = await isCurrentUserModerator();
-    if (!isMod) {
-      return c.json<PanelActionResponse>(
-        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
-        403,
-      );
-    }
+    const moderator = await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as {
       contentId?: unknown;
@@ -196,11 +194,10 @@ api.post('/lighthouse/actions/feedback', async (c) => {
 
     const verdict = await requireVerdict(body.contentId);
     const subredditName = requireSubredditName();
-    const moderator = (await reddit.getCurrentUsername()) ?? 'unknown';
     const ts = Date.now();
     const seenField = feedbackSeenField({
       contentId: verdict.contentId,
-      moderator,
+      moderator: moderator.username,
       feedback: body.feedback,
     });
     const added = await redis.hSetNX(keys.feedbackSeen(subredditName), seenField, String(ts));
@@ -214,7 +211,7 @@ api.post('/lighthouse/actions/feedback', async (c) => {
 
     const entry = buildFeedbackEntry({
       verdict,
-      moderator,
+      moderator: moderator.username,
       feedback: body.feedback,
       ts,
     });
@@ -228,6 +225,10 @@ api.post('/lighthouse/actions/feedback', async (c) => {
       message: `Thanks - your feedback helps tune Lighthouse for r/${subredditName}.`,
     });
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
     return c.json<PanelActionResponse>(
       { status: 'error', message: safeMessage(error, 'Could not record feedback.') },
       400,
@@ -237,13 +238,7 @@ api.post('/lighthouse/actions/feedback', async (c) => {
 
 api.get('/lighthouse/actions/removal-reasons', async (c) => {
   try {
-    const isMod = await isCurrentUserModerator();
-    if (!isMod) {
-      return c.json<RemovalReasonsResponse>(
-        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
-        403,
-      );
-    }
+    await requireCurrentModerator();
 
     const subredditName = requireSubredditName();
     const reasons = normalizeRemovalReasons(await reddit.getSubredditRemovalReasons(subredditName));
@@ -256,6 +251,10 @@ api.get('/lighthouse/actions/removal-reasons', async (c) => {
       manageUrl: `https://www.reddit.com/r/${subredditName}/about/removal`,
     });
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<RemovalReasonsResponse>({ status: 'error', message: error.message }, 403);
+    }
+
     return c.json<RemovalReasonsResponse>(
       { status: 'error', message: safeMessage(error, 'Could not load removal reasons.') },
       400,
@@ -265,13 +264,7 @@ api.get('/lighthouse/actions/removal-reasons', async (c) => {
 
 api.post('/lighthouse/actions/remove', async (c) => {
   try {
-    const isMod = await isCurrentUserModerator();
-    if (!isMod) {
-      return c.json<PanelActionResponse>(
-        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
-        403,
-      );
-    }
+    await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as {
       contentId?: unknown;
@@ -298,6 +291,10 @@ api.post('/lighthouse/actions/remove', async (c) => {
       message: 'Removed and reason applied.',
     });
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
     return c.json<PanelActionResponse>(
       { status: 'error', message: safeMessage(error, 'Could not remove this item.') },
       400,
@@ -307,13 +304,7 @@ api.post('/lighthouse/actions/remove', async (c) => {
 
 api.post('/lighthouse/actions/approve', async (c) => {
   try {
-    const isMod = await isCurrentUserModerator();
-    if (!isMod) {
-      return c.json<PanelActionResponse>(
-        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
-        403,
-      );
-    }
+    await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
     if (!isThingId(body?.contentId)) {
@@ -329,6 +320,10 @@ api.post('/lighthouse/actions/approve', async (c) => {
       message: 'Removal undone. The item is approved again.',
     });
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
     return c.json<PanelActionResponse>(
       { status: 'error', message: safeMessage(error, 'Could not undo removal.') },
       400,
@@ -338,13 +333,7 @@ api.post('/lighthouse/actions/approve', async (c) => {
 
 api.post('/lighthouse/actions/mod-note', async (c) => {
   try {
-    const isMod = await isCurrentUserModerator();
-    if (!isMod) {
-      return c.json<PanelActionResponse>(
-        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
-        403,
-      );
-    }
+    await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
     if (!isThingId(body?.contentId)) {
@@ -381,6 +370,10 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
       message: `Mod note added for u/${authorName}.`,
     });
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
     return c.json<PanelActionResponse>(
       { status: 'error', message: safeMessage(error, 'Could not add a mod note.') },
       400,
