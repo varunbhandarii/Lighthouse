@@ -31,3 +31,18 @@ Inspect actions create a Lighthouse custom post for the selected `t3_` post or `
 comment and pass the target ID through custom post metadata. The dashboard action is
 idempotent per subreddit via `lh:dashboard_post:{sub}`; if the stored post still exists,
 the menu navigates back to it, otherwise it creates and stores a replacement.
+
+## Panel Actions
+
+Evidence Panel actions are server-backed:
+
+- Yes / No / Unsure writes one feedback event to `lh:fb:{sub}` and dedupes repeat clicks
+  in `lh:fb_seen:{sub}`.
+- Apply removal reason loads the subreddit's existing removal reasons, sorts AI-related
+  reasons first, confirms the removal, removes the original item, and attaches a native
+  Reddit removal note.
+- Undo approves the same post or comment again through Reddit's native moderation API.
+- Add mod note writes a native Reddit user mod note linked to the original content ID.
+
+Every action endpoint checks moderator status before reading verdict data or writing to
+Reddit/Redis. The client only handles button state and confirmation UI.

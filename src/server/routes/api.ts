@@ -4,11 +4,24 @@ import { score } from '../detection/stage1/pipeline';
 import { deriveRouteFromPostData, targetKindFromId } from '../ui/customPost';
 import { getVerdict, putVerdict } from '../storage/verdicts';
 import { isCurrentUserModerator } from '../auth/moderator';
+import { keys } from '../storage/keys';
+import {
+  buildFeedbackEntry,
+  buildRemovalModNote,
+  buildUserModNote,
+  defaultRemovalReasonId,
+  feedbackSeenField,
+  isModeratorFeedback,
+  isThingId,
+  normalizeRemovalReasons,
+} from '../actions/panelActions';
 import type {
   DecrementResponse,
   IncrementResponse,
   InitResponse,
   LighthouseInitResponse,
+  PanelActionResponse,
+  RemovalReasonsResponse,
   VerdictResponse,
   VerdictView,
 } from '../../shared/api';
@@ -160,6 +173,221 @@ api.get('/lighthouse/verdict/:contentId', async (c) => {
   }
 });
 
+api.post('/lighthouse/actions/feedback', async (c) => {
+  try {
+    const isMod = await isCurrentUserModerator();
+    if (!isMod) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
+        403,
+      );
+    }
+
+    const body = (await c.req.json().catch(() => null)) as {
+      contentId?: unknown;
+      feedback?: unknown;
+    } | null;
+    if (!isThingId(body?.contentId) || !isModeratorFeedback(body.feedback)) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Feedback request is missing a valid target.' },
+        400,
+      );
+    }
+
+    const verdict = await requireVerdict(body.contentId);
+    const subredditName = requireSubredditName();
+    const moderator = (await reddit.getCurrentUsername()) ?? 'unknown';
+    const ts = Date.now();
+    const seenField = feedbackSeenField({
+      contentId: verdict.contentId,
+      moderator,
+      feedback: body.feedback,
+    });
+    const added = await redis.hSetNX(keys.feedbackSeen(subredditName), seenField, String(ts));
+    if (added === 0) {
+      return c.json<PanelActionResponse>({
+        status: 'ok',
+        message: 'Feedback already recorded.',
+        duplicate: true,
+      });
+    }
+
+    const entry = buildFeedbackEntry({
+      verdict,
+      moderator,
+      feedback: body.feedback,
+      ts,
+    });
+    await redis.zAdd(keys.feedback(subredditName), {
+      member: JSON.stringify(entry),
+      score: entry.ts,
+    });
+
+    return c.json<PanelActionResponse>({
+      status: 'ok',
+      message: `Thanks - your feedback helps tune Lighthouse for r/${subredditName}.`,
+    });
+  } catch (error) {
+    return c.json<PanelActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not record feedback.') },
+      400,
+    );
+  }
+});
+
+api.get('/lighthouse/actions/removal-reasons', async (c) => {
+  try {
+    const isMod = await isCurrentUserModerator();
+    if (!isMod) {
+      return c.json<RemovalReasonsResponse>(
+        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
+        403,
+      );
+    }
+
+    const subredditName = requireSubredditName();
+    const reasons = normalizeRemovalReasons(await reddit.getSubredditRemovalReasons(subredditName));
+
+    return c.json<RemovalReasonsResponse>({
+      status: 'ok',
+      subredditName,
+      reasons,
+      defaultReasonId: defaultRemovalReasonId(reasons),
+      manageUrl: `https://www.reddit.com/r/${subredditName}/about/removal`,
+    });
+  } catch (error) {
+    return c.json<RemovalReasonsResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not load removal reasons.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/actions/remove', async (c) => {
+  try {
+    const isMod = await isCurrentUserModerator();
+    if (!isMod) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
+        403,
+      );
+    }
+
+    const body = (await c.req.json().catch(() => null)) as {
+      contentId?: unknown;
+      reasonId?: unknown;
+    } | null;
+    if (!isThingId(body?.contentId)) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Removal request is missing a valid target.' },
+        400,
+      );
+    }
+
+    const verdict = await requireVerdict(body.contentId);
+    const reasonId = typeof body.reasonId === 'string' ? body.reasonId : '';
+    await reddit.remove(body.contentId, false);
+    await reddit.addRemovalNote({
+      itemIds: [body.contentId],
+      reasonId,
+      modNote: buildRemovalModNote(verdict),
+    });
+
+    return c.json<PanelActionResponse>({
+      status: 'ok',
+      message: 'Removed and reason applied.',
+    });
+  } catch (error) {
+    return c.json<PanelActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not remove this item.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/actions/approve', async (c) => {
+  try {
+    const isMod = await isCurrentUserModerator();
+    if (!isMod) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
+        403,
+      );
+    }
+
+    const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
+    if (!isThingId(body?.contentId)) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Undo request is missing a valid target.' },
+        400,
+      );
+    }
+
+    await reddit.approve(body.contentId);
+    return c.json<PanelActionResponse>({
+      status: 'ok',
+      message: 'Removal undone. The item is approved again.',
+    });
+  } catch (error) {
+    return c.json<PanelActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not undo removal.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/actions/mod-note', async (c) => {
+  try {
+    const isMod = await isCurrentUserModerator();
+    if (!isMod) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Lighthouse actions are for moderators only.' },
+        403,
+      );
+    }
+
+    const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
+    if (!isThingId(body?.contentId)) {
+      return c.json<PanelActionResponse>(
+        { status: 'error', message: 'Mod-note request is missing a valid target.' },
+        400,
+      );
+    }
+
+    const verdict = await requireVerdict(body.contentId);
+    const subredditName = requireSubredditName();
+    const authorName = verdict.authorName ?? (await loadContentMetadata(body.contentId)).authorName;
+    const note = buildUserModNote(verdict);
+
+    try {
+      await reddit.addModNote({
+        subreddit: subredditName,
+        user: authorName,
+        label: 'BOT_BAN',
+        note,
+        redditId: body.contentId,
+      });
+    } catch {
+      await reddit.addModNote({
+        subreddit: subredditName,
+        user: authorName,
+        note,
+        redditId: body.contentId,
+      });
+    }
+
+    return c.json<PanelActionResponse>({
+      status: 'ok',
+      message: `Mod note added for u/${authorName}.`,
+    });
+  } catch (error) {
+    return c.json<PanelActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not add a mod note.') },
+      400,
+    );
+  }
+});
+
 async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
   const content = await loadContentForScoring(contentId);
   const verdict = await score(content.text, {
@@ -270,6 +498,24 @@ function toVerdictView(
     createdAt: record.createdAt ?? metadata?.createdAt,
     features: record.features,
   };
+}
+
+async function requireVerdict(contentId: `t1_${string}` | `t3_${string}`): Promise<VerdictRecord> {
+  const verdict = await getVerdict(redis, contentId);
+  if (!verdict) {
+    throw new Error('Score this item before taking moderator action.');
+  }
+
+  return verdict;
+}
+
+function requireSubredditName(): string {
+  const subredditName = context.subredditName;
+  if (!subredditName) {
+    throw new Error('Could not find subreddit context.');
+  }
+
+  return subredditName;
 }
 
 function safeMessage(error: unknown, fallback: string): string {

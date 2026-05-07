@@ -11,6 +11,7 @@ export const keys = {
   breaker: (providerId: string) => `lh:breaker:${providerId}`,
   calibration: (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
   feedback: (sub: string) => `lh:fb:${sub}`,
+  feedbackSeen: (sub: string) => `lh:fb_seen:${sub}`,
   flagged: (sub: string) => `lh:flagged:${sub}`,
   offenders: (sub: string) => `lh:offenders:${sub}`,
   audit: (sub: string) => `lh:audit:${sub}`,

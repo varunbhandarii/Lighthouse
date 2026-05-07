@@ -77,3 +77,36 @@ export type VerdictResponse =
       status: 'error';
       message: string;
     };
+
+export type ModeratorFeedback = 'YES' | 'NO' | 'UNSURE';
+
+export type PanelActionResponse =
+  | {
+      status: 'ok';
+      message: string;
+      duplicate?: boolean;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
+export type RemovalReasonView = {
+  id: string;
+  title: string;
+  message: string;
+  aiRelated: boolean;
+};
+
+export type RemovalReasonsResponse =
+  | {
+      status: 'ok';
+      subredditName: string;
+      reasons: RemovalReasonView[];
+      defaultReasonId: string;
+      manageUrl: string;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };

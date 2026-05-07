@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildFeedbackEntry,
+  buildRemovalModNote,
+  buildUserModNote,
+  defaultRemovalReasonId,
+  feedbackSeenField,
+  isModeratorFeedback,
+  isThingId,
+  normalizeRemovalReasons,
+} from '../../src/server/actions/panelActions';
+import type { VerdictRecord } from '../../src/server/storage/verdicts';
+
+const verdict: VerdictRecord = {
+  contentId: 't3_post',
+  authorId: 't2_author',
+  authorName: 'example_user',
+  pAi: 0.87,
+  stage: 'STAGE_1_2',
+  scoreStage1: 0.78,
+  scoreStage2: 0.91,
+  routingReason: 'gray-zone',
+  evidence: ['template-like phrasing'],
+  weightsVersion: 'w1.0',
+  promptVersion: 'stage2_v1',
+  model: 'gemini-2.5-flash',
+  costUsd: 0.001,
+  ts: 1_700_000_000_000,
+};
+
+describe('panel actions', () => {
+  it('builds feedback entries from stored verdicts', () => {
+    expect(
+      buildFeedbackEntry({
+        verdict,
+        moderator: 'ModUser',
+        feedback: 'YES',
+        ts: 123,
+      }),
+    ).toEqual({
+      contentId: 't3_post',
+      moderator: 'ModUser',
+      feedback: 'YES',
+      pAi: 0.87,
+      weightsVersion: 'w1.0',
+      promptVersion: 'stage2_v1',
+      ts: 123,
+    });
+  });
+
+  it('uses stable dedupe fields for repeated feedback clicks', () => {
+    expect(feedbackSeenField({ contentId: 't3_post', moderator: 'MODUSER', feedback: 'NO' })).toBe(
+      't3_post:moduser:NO',
+    );
+  });
+
+  it('validates feedback and target ids', () => {
+    expect(isModeratorFeedback('UNSURE')).toBe(true);
+    expect(isModeratorFeedback('MAYBE')).toBe(false);
+    expect(isThingId('t1_comment')).toBe(true);
+    expect(isThingId('t5_subreddit')).toBe(false);
+  });
+
+  it('sorts AI-related removal reasons first and selects one by default', () => {
+    const reasons = normalizeRemovalReasons([
+      { id: 'general', title: 'Rule break', message: 'General removal.' },
+      { id: 'ai', title: 'AI-generated content', message: 'Looks automated.' },
+    ]);
+
+    expect(reasons.map((reason) => reason.id)).toEqual(['ai', 'general']);
+    expect(defaultRemovalReasonId(reasons)).toBe('ai');
+  });
+
+  it('formats removal and user mod notes', () => {
+    expect(buildRemovalModNote(verdict)).toContain('Lighthouse pAI 87%');
+    expect(
+      buildRemovalModNote({ ...verdict, contentId: 't3_' + 'x'.repeat(180) }).length,
+    ).toBeLessThanOrEqual(100);
+    expect(buildUserModNote(verdict)).toBe(
+      'Lighthouse: p(AI)=0.87 on t3_post (weights w1.0, model gemini-2.5-flash)',
+    );
+  });
+});

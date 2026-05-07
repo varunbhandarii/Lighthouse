@@ -1,5 +1,13 @@
 import { navigateTo } from '@devvit/web/client';
-import type { LighthouseRoute, VerdictView } from '../../shared/api';
+import { useState } from 'react';
+import type {
+  LighthouseRoute,
+  ModeratorFeedback,
+  PanelActionResponse,
+  RemovalReasonView,
+  RemovalReasonsResponse,
+  VerdictView,
+} from '../../shared/api';
 import { Badge } from './Badge';
 import { bandForBadge, badgeLabel } from './badgeLogic';
 import { FeatureBars } from './FeatureBars';
@@ -134,7 +142,7 @@ function EvidencePanelBody({
         {provenanceText(verdict)}
       </footer>
 
-      <ActionRow />
+      <ActionRow verdict={verdict} originalUrl={originalUrl} targetKind={route.targetKind} />
     </div>
   );
 }
@@ -177,32 +185,310 @@ function Stage2Evidence({ verdict, color }: { verdict: VerdictView; color: strin
   );
 }
 
-function ActionRow() {
+function ActionRow({
+  verdict,
+  originalUrl,
+  targetKind,
+}: {
+  verdict: VerdictView;
+  originalUrl: string | undefined;
+  targetKind: 'post' | 'comment';
+}) {
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [status, setStatus] = useState<ActionStatus | null>(null);
+  const [feedbackRecorded, setFeedbackRecorded] = useState<
+    Partial<Record<ModeratorFeedback, boolean>>
+  >({});
+  const [removalDialog, setRemovalDialog] = useState<RemovalDialogState | null>(null);
+
+  async function recordFeedback(feedback: ModeratorFeedback) {
+    if (feedbackRecorded[feedback] || pendingAction) {
+      return;
+    }
+
+    setPendingAction(feedback);
+    const response = await postPanelAction('/api/lighthouse/actions/feedback', {
+      contentId: verdict.contentId,
+      feedback,
+    });
+    setPendingAction(null);
+
+    if (response.status === 'ok') {
+      setFeedbackRecorded((current) => ({ ...current, [feedback]: true }));
+      setStatus({
+        tone: 'success',
+        message: response.duplicate ? 'Already recorded.' : response.message,
+      });
+    } else {
+      setStatus({ tone: 'error', message: response.message });
+    }
+  }
+
+  async function openRemovalDialog() {
+    if (pendingAction) {
+      return;
+    }
+
+    setPendingAction('remove');
+    const response = await fetch('/api/lighthouse/actions/removal-reasons');
+    const body = (await response.json()) as RemovalReasonsResponse;
+    setPendingAction(null);
+
+    if (body.status === 'error') {
+      setStatus({ tone: 'error', message: body.message });
+      return;
+    }
+
+    setRemovalDialog({
+      reasons: body.reasons,
+      selectedReasonId: body.defaultReasonId,
+      manageUrl: body.manageUrl,
+      subredditName: body.subredditName,
+    });
+  }
+
+  async function confirmRemoval() {
+    if (!removalDialog || pendingAction) {
+      return;
+    }
+
+    setPendingAction('confirm-remove');
+    const response = await postPanelAction('/api/lighthouse/actions/remove', {
+      contentId: verdict.contentId,
+      reasonId: removalDialog.selectedReasonId,
+    });
+    setPendingAction(null);
+    setRemovalDialog(null);
+
+    if (response.status === 'ok') {
+      setStatus({ tone: 'success', message: response.message, undoable: true });
+    } else {
+      setStatus({ tone: 'error', message: response.message });
+    }
+  }
+
+  async function undoRemoval() {
+    if (pendingAction) {
+      return;
+    }
+
+    setPendingAction('undo');
+    const response = await postPanelAction('/api/lighthouse/actions/approve', {
+      contentId: verdict.contentId,
+    });
+    setPendingAction(null);
+
+    if (response.status === 'ok') {
+      setStatus({ tone: 'success', message: response.message });
+    } else {
+      setStatus({ tone: 'error', message: response.message });
+    }
+  }
+
+  async function addModNote() {
+    if (pendingAction) {
+      return;
+    }
+
+    setPendingAction('mod-note');
+    const response = await postPanelAction('/api/lighthouse/actions/mod-note', {
+      contentId: verdict.contentId,
+    });
+    setPendingAction(null);
+
+    if (response.status === 'ok') {
+      setStatus({ tone: 'success', message: response.message });
+    } else {
+      setStatus({ tone: 'error', message: response.message });
+    }
+  }
+
+  return (
+    <>
+      {removalDialog ? (
+        <RemovalDialog
+          state={removalDialog}
+          targetKind={targetKind}
+          pending={pendingAction === 'confirm-remove'}
+          onSelectReason={(selectedReasonId) =>
+            setRemovalDialog((current) => (current ? { ...current, selectedReasonId } : current))
+          }
+          onCancel={() => setRemovalDialog(null)}
+          onConfirm={confirmRemoval}
+        />
+      ) : null}
+
+      <div
+        className="sticky bottom-0 flex flex-wrap items-center"
+        style={{
+          background: colors.surface,
+          borderTop: `1px solid ${colors.line}`,
+          gap: spacing.sm,
+          marginTop: spacing.sm,
+          padding: `${spacing.md}px 0`,
+        }}
+      >
+        {(['YES', 'NO', 'UNSURE'] as const).map((feedback) => (
+          <button
+            key={feedback}
+            type="button"
+            disabled={pendingAction !== null || feedbackRecorded[feedback] === true}
+            onClick={() => void recordFeedback(feedback)}
+            style={feedbackRecorded[feedback] ? selectedButtonStyle : secondaryButtonStyle}
+          >
+            {feedbackRecorded[feedback] ? 'Thanks' : feedbackLabel(feedback)}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={pendingAction !== null}
+          onClick={() => void openRemovalDialog()}
+          style={primaryButtonStyle}
+        >
+          {pendingAction === 'remove' ? 'Loading reasons...' : 'Apply removal reason'}
+        </button>
+        <button
+          type="button"
+          disabled={pendingAction !== null}
+          onClick={() => void addModNote()}
+          style={secondaryButtonStyle}
+        >
+          {pendingAction === 'mod-note' ? 'Adding note...' : 'Add mod note'}
+        </button>
+        <button
+          type="button"
+          onClick={() => (originalUrl ? navigateTo(originalUrl) : history.back())}
+          style={linkButtonStyle}
+        >
+          Dismiss
+        </button>
+        {status ? (
+          <div className="basis-full" style={{ ...typography.compact, color: statusColor(status) }}>
+            {status.message}
+            {status.undoable ? (
+              <button
+                type="button"
+                disabled={pendingAction !== null}
+                onClick={() => void undoRemoval()}
+                style={{ ...linkButtonStyle, color: colors.ink, marginLeft: spacing.sm }}
+              >
+                Undo
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function RemovalDialog({
+  state,
+  targetKind,
+  pending,
+  onSelectReason,
+  onCancel,
+  onConfirm,
+}: {
+  state: RemovalDialogState;
+  targetKind: 'post' | 'comment';
+  pending: boolean;
+  onSelectReason: (reasonId: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   return (
     <div
-      className="sticky bottom-0 flex flex-wrap items-center"
-      style={{
-        background: colors.surface,
-        borderTop: `1px solid ${colors.line}`,
-        gap: spacing.sm,
-        marginTop: spacing.sm,
-        padding: `${spacing.md}px 0`,
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="removal-title"
+      className="fixed inset-0 z-10 flex items-end justify-center p-4 sm:items-center"
+      style={{ background: 'rgba(17, 24, 39, 0.42)' }}
     >
-      {['Yes', 'No', 'Unsure'].map((label) => (
-        <button key={label} type="button" style={secondaryButtonStyle}>
-          {label}
-        </button>
-      ))}
-      <button type="button" style={primaryButtonStyle}>
-        Apply removal reason
-      </button>
-      <button type="button" style={secondaryButtonStyle}>
-        Add mod note
-      </button>
-      <button type="button" style={linkButtonStyle}>
-        Dismiss
-      </button>
+      <div
+        className="w-full max-w-lg"
+        style={{
+          background: colors.surface,
+          border: `1px solid ${colors.line}`,
+          borderRadius: radii.md,
+          boxShadow: '0 20px 60px rgba(17, 24, 39, 0.25)',
+          padding: spacing.lg,
+        }}
+      >
+        <h3 id="removal-title" style={{ ...typography.heading, color: colors.ink }}>
+          Remove this {targetKind}?
+        </h3>
+        <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
+          Choose an existing removal reason, then confirm. Cancel is the safe default.
+        </p>
+
+        <div className="flex flex-col" style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+          {state.reasons.length > 0 ? (
+            state.reasons.map((reason) => (
+              <label
+                key={reason.id}
+                className="flex items-start"
+                style={{
+                  border: `1px solid ${colors.line}`,
+                  borderRadius: radii.md,
+                  gap: spacing.sm,
+                  padding: spacing.md,
+                }}
+              >
+                <input
+                  type="radio"
+                  name="removal-reason"
+                  checked={state.selectedReasonId === reason.id}
+                  onChange={() => onSelectReason(reason.id)}
+                />
+                <span>
+                  <span style={{ ...typography.compact, color: colors.ink }}>
+                    {reason.title}
+                    {reason.aiRelated ? ' - AI related' : ''}
+                  </span>
+                  <span
+                    className="line-clamp-2"
+                    style={{ ...typography.compact, color: colors.muted, display: 'block' }}
+                  >
+                    {reason.message}
+                  </span>
+                </span>
+              </label>
+            ))
+          ) : (
+            <div
+              style={{
+                border: `1px solid ${colors.line}`,
+                borderRadius: radii.md,
+                padding: spacing.md,
+              }}
+            >
+              <p style={{ ...typography.standard, color: colors.muted }}>
+                No removal reasons are configured yet for r/{state.subredditName}.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigateTo(state.manageUrl)}
+                style={{ ...linkButtonStyle, color: colors.ink, paddingLeft: 0 }}
+              >
+                Create one now
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          className="flex flex-wrap justify-end"
+          style={{ gap: spacing.sm, marginTop: spacing.lg }}
+        >
+          <button type="button" autoFocus onClick={onCancel} style={secondaryButtonStyle}>
+            Cancel
+          </button>
+          <button type="button" disabled={pending} onClick={onConfirm} style={dangerButtonStyle}>
+            {pending ? 'Removing...' : 'Remove'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -329,6 +615,30 @@ function provenanceText(verdict: VerdictView): string {
   return `Model: ${model} | Prompt: ${prompt} | Weights: ${verdict.weightsVersion} | Cost: ${costCents} cents | Verdict ${relativeTime(verdict.ts)}`;
 }
 
+async function postPanelAction(path: string, body: unknown): Promise<PanelActionResponse> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  return (await response.json()) as PanelActionResponse;
+}
+
+function feedbackLabel(feedback: ModeratorFeedback): string {
+  if (feedback === 'YES') {
+    return 'Yes';
+  }
+  if (feedback === 'NO') {
+    return 'No';
+  }
+  return 'Unsure';
+}
+
+function statusColor(status: ActionStatus): string {
+  return status.tone === 'success' ? confidenceColors.green_below_20 : confidenceColors.red_85_plus;
+}
+
 function relativeTime(ts: number): string {
   const deltaSeconds = Math.max(0, Math.round((Date.now() - ts) / 1000));
   if (deltaSeconds < 60) {
@@ -362,10 +672,36 @@ const primaryButtonStyle = {
   color: colors.surface,
 };
 
+const selectedButtonStyle = {
+  ...secondaryButtonStyle,
+  background: colors.surfaceSubtle,
+  color: colors.muted,
+};
+
+const dangerButtonStyle = {
+  ...secondaryButtonStyle,
+  background: confidenceColors.red_85_plus,
+  border: `1px solid ${confidenceColors.red_85_plus}`,
+  color: colors.surface,
+};
+
 const linkButtonStyle = {
   ...typography.compact,
   color: colors.muted,
   minHeight: 36,
   padding: `${spacing.sm}px`,
   textDecoration: 'underline',
+};
+
+type ActionStatus = {
+  tone: 'success' | 'error';
+  message: string;
+  undoable?: boolean;
+};
+
+type RemovalDialogState = {
+  reasons: RemovalReasonView[];
+  selectedReasonId: string;
+  manageUrl: string;
+  subredditName: string;
 };
