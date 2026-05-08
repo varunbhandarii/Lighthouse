@@ -4,9 +4,15 @@ import type { UiResponse } from '@devvit/web/shared';
 import { context, redis, reddit, settings as devvitSettings } from '@devvit/web/server';
 import { createDashboardPost, createPanelPost } from '../core/post';
 import { AuthorizationError, requireCurrentModerator } from '../auth/moderator';
+import { recordDashboardVerdict } from '../dashboard/metrics';
+import { DASHBOARD_SEED_COMMENTS, DASHBOARD_SEED_POSTS } from '../dashboard/seedContent';
+import { score } from '../detection/stage1/pipeline';
 import { openDashboardFromMenu, openInspectionFromMenu } from '../menu/actions';
 import { apiKeyForSettings, providerForSetting } from '../settings';
+import { getEffectiveSettings } from '../settings/effective';
 import { keys } from '../storage/keys';
+import { putVerdict } from '../storage/verdicts';
+import type { VerdictRecord } from '../storage/verdicts';
 import liveTestRecords from '../liveTest/records.json';
 import type { LighthouseSettingsValues } from '../settings';
 import { runNightlyCalibration } from './scheduler';
@@ -235,6 +241,88 @@ menu.post('/seed-live-test', async (c) => {
   }
 });
 
+menu.post('/seed-dashboard-content', async (c) => {
+  try {
+    await requireCurrentModerator();
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    throw error;
+  }
+
+  const subredditName = context.subredditName;
+  if (!subredditName) {
+    return c.json<UiResponse>(
+      {
+        showToast: 'Could not find subreddit context.',
+      },
+      400,
+    );
+  }
+
+  try {
+    const cfg = await getEffectiveSettings(redis, devvitSettings, subredditName);
+    const postIds: string[] = [];
+
+    for (const [index, seed] of DASHBOARD_SEED_POSTS.entries()) {
+      const post = await reddit.submitPost({
+        subredditName,
+        title: `[LH:dashboard:${index + 1}] ${seed.title}`,
+        text: seed.body,
+        sendreplies: false,
+        runAs: 'APP',
+      });
+      postIds.push(post.id);
+      await scoreSubmittedSeed({
+        subredditName,
+        flagThreshold: cfg.flagThreshold,
+        contentId: post.id,
+        kind: 'post',
+        text: `${seed.title}\n\n${seed.body}`,
+      });
+    }
+
+    let commentCount = 0;
+    for (const [index, seed] of DASHBOARD_SEED_COMMENTS.entries()) {
+      const parentId = postIds[index % postIds.length];
+      if (!parentId) {
+        continue;
+      }
+
+      const comment = await reddit.submitComment({
+        id: parentId as `t3_${string}`,
+        text: seed.body,
+        runAs: 'APP',
+      });
+      await scoreSubmittedSeed({
+        subredditName,
+        flagThreshold: cfg.flagThreshold,
+        contentId: comment.id,
+        kind: 'comment',
+        text: seed.body,
+      });
+      commentCount += 1;
+    }
+
+    return c.json<UiResponse>(
+      {
+        showToast: `Seeded ${postIds.length} posts and ${commentCount} comments.`,
+      },
+      200,
+    );
+  } catch (error) {
+    console.error(`Error seeding dashboard content: ${error}`);
+    return c.json<UiResponse>(
+      {
+        showToast: 'Failed to seed dashboard content.',
+      },
+      400,
+    );
+  }
+});
+
 function safeErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.replace(/AIza[0-9A-Za-z_-]+/g, '[redacted]').slice(0, 160);
@@ -247,4 +335,40 @@ async function postExists(postId: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function scoreSubmittedSeed(input: {
+  subredditName: string;
+  flagThreshold: number;
+  contentId: string;
+  kind: 'post' | 'comment';
+  text: string;
+}): Promise<void> {
+  const verdict = await score(input.text, {
+    redis,
+    settings: devvitSettings,
+    subredditName: input.subredditName,
+    kind: input.kind,
+  });
+
+  const record: VerdictRecord = {
+    contentId: input.contentId,
+    authorId: 'lighthouse-lh',
+    authorName: 'lighthouse-lh',
+    pAi: verdict.pAi,
+    stage: verdict.stage,
+    scoreStage1: verdict.pStage1,
+    scoreStage2: verdict.pStage2,
+    routingReason: verdict.routingReason,
+    evidence: verdict.evidence,
+    weightsVersion: verdict.weightsVersion,
+    promptVersion: verdict.promptVersion,
+    model: verdict.model,
+    costUsd: verdict.costUsd,
+    ts: Date.now(),
+    features: verdict.featureScores,
+  };
+
+  await putVerdict(redis, record);
+  await recordDashboardVerdict(redis, input.subredditName, record, input.flagThreshold);
 }

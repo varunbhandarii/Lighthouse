@@ -61,10 +61,17 @@
       },
       {
         "label": "Seed Lighthouse Live Test",
-        "description": "Submit the curated Phase 1 live-test packet.",
+        "description": "Submit the curated live-test packet.",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/seed-live-test"
+      },
+      {
+        "label": "Seed Lighthouse Dashboard",
+        "description": "Create demo posts and comments for the dashboard.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/seed-dashboard-content"
       }
     ]
   },
