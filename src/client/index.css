@@ -115,6 +115,13 @@ textarea {
   gap: 8px;
 }
 
+.lh-dashboard-pair {
+  align-items: stretch;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
+}
+
 .lh-headline-grid {
   display: grid;
   gap: 8px;
@@ -213,6 +220,16 @@ textarea {
   padding: 8px 0;
 }
 
+.lh-dashboard-pair .lh-offender-row {
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lh-dashboard-pair .lh-row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .lh-row-actions,
 .lh-inline-feedback,
 .lh-feed-meta {
@@ -275,6 +292,10 @@ textarea {
 }
 
 @media (max-width: 640px) {
+  .lh-dashboard-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .lh-headline-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

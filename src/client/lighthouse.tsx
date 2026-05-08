@@ -95,8 +95,10 @@ function DashboardPlaceholder() {
       {data ? (
         <div className="lh-dashboard-stack">
           <HeadlineCards cards={data.cards} />
-          <TimeSeriesChart rows={data.chart} threshold={data.activeThreshold} />
-          <TopOffenders offenders={data.offenders} />
+          <div className="lh-dashboard-pair">
+            <TimeSeriesChart rows={data.chart} threshold={data.activeThreshold} />
+            <TopOffenders offenders={data.offenders} />
+          </div>
           <RecentFeed rows={data.recent} onFeedback={refresh} />
           <SystemHealth health={data.health} />
         </div>
