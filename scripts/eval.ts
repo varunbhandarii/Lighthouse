@@ -65,18 +65,19 @@ interface FusionSweepRow {
   metrics: Metrics;
 }
 
-const THRESHOLDS = [0.5, 0.7, 0.85] as const;
+const DEFAULT_THRESHOLDS = [0.5, 0.7, 0.85] as const;
 const FUSION_WEIGHTS = [0.5, 0.6, 0.7, 0.8] as const;
-const TARGET_THRESHOLD = 0.7;
-const SUBREDDIT_NAME = 'benchmark';
-const reportsDir = path.join(process.cwd(), 'test', 'reports');
-const stage1CsvPath = path.join(reportsDir, 'last-eval.csv');
-const stage2CsvPath = path.join(reportsDir, 'phase2-eval.csv');
-const stage2ReportPath = path.join(reportsDir, 'phase2-eval.md');
-const stage2CachePath = argValue('--cache-file') ?? path.join(reportsDir, 'phase2-eval-cache.json');
 const runAblation = process.argv.includes('--ablate');
 const runStage2 = process.argv.includes('--stage2');
 const freshCache = process.argv.includes('--fresh-cache');
+const TARGET_THRESHOLD = numberArg('--threshold', 0.7);
+const THRESHOLDS = uniqueSortedThresholds([...DEFAULT_THRESHOLDS, TARGET_THRESHOLD]);
+const SUBREDDIT_NAME = 'benchmark';
+const reportsDir = path.join(process.cwd(), 'test', 'reports');
+const stage1CsvPath = path.join(reportsDir, 'last-eval.csv');
+const stage2CsvPath = path.join(reportsDir, reportBasename('csv'));
+const stage2ReportPath = path.join(reportsDir, reportBasename('md'));
+const stage2CachePath = argValue('--cache-file') ?? path.join(reportsDir, 'phase2-eval-cache.json');
 const weights = weightsJson as Stage1Weights;
 
 async function main(): Promise<void> {
@@ -271,6 +272,8 @@ function renderStage2Report(
     '',
     metricTable(rows),
     '',
+    thresholdNotes(rows),
+    '',
     `Confusion matrix at theta=${TARGET_THRESHOLD.toFixed(2)}: TP=${target.tp} FP=${target.fp} FN=${target.fn} TN=${target.tn}`,
     `Latency: P50=${percentile(latencies, 50).toFixed(1)}ms P95=${percentile(latencies, 95).toFixed(1)}ms P99=${percentile(latencies, 99).toFixed(1)}ms`,
     '',
@@ -312,6 +315,27 @@ function renderStage2Report(
   ];
 
   return `${lines.join('\n')}\n`;
+}
+
+function thresholdNotes(rows: Metrics[]): string {
+  const baseline = rows.find((row) => row.threshold === 0.7);
+  const target = rows.find((row) => row.threshold === TARGET_THRESHOLD);
+  if (!baseline || !target || TARGET_THRESHOLD === 0.7) {
+    return 'Threshold note: target threshold is the 0.70 baseline.';
+  }
+
+  const lines = [
+    'Threshold note:',
+    `- Versus 0.70: precision ${signedMetric(target.precision - baseline.precision)}, recall ${signedMetric(target.recall - baseline.recall)}, F1 ${signedMetric(target.f1 - baseline.f1)}.`,
+  ];
+
+  if (TARGET_THRESHOLD === 0.75 && target.recall <= 0.8) {
+    lines.push(
+      '- Recall falls to 0.80 or below at 0.75; recall-sensitive communities should consider 0.65-0.70 until calibration has local feedback.',
+    );
+  }
+
+  return lines.join('\n');
 }
 
 async function stage2Summary(
@@ -660,6 +684,32 @@ function mustFindTargetMetrics(rows: Metrics[]): Metrics {
 function argValue(name: string): string | undefined {
   const index = process.argv.indexOf(name);
   return index === -1 ? undefined : process.argv[index + 1];
+}
+
+function numberArg(name: string, fallback: number): number {
+  const value = argValue(name);
+  if (value === undefined) {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) {
+    throw new Error(`${name} must be a number from 0 to 1.`);
+  }
+
+  return parsed;
+}
+
+function uniqueSortedThresholds(values: readonly number[]): number[] {
+  return [...new Set(values.map((value) => Number(value.toFixed(4))))].sort((a, b) => a - b);
+}
+
+function reportBasename(extension: 'csv' | 'md'): string {
+  if (runStage2 && TARGET_THRESHOLD === 0.75) {
+    return `phase4-default-threshold.${extension}`;
+  }
+
+  return `phase2-eval.${extension}`;
 }
 
 function todayUtc(date: Date): string {

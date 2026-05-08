@@ -71,7 +71,7 @@ export const LIGHTHOUSE_SETTINGS_DEFAULTS = {
   enableStage2: false,
   thresholdLow: 0.35,
   thresholdHigh: 0.75,
-  flagThreshold: 0.7,
+  flagThreshold: 0.75,
   autoModNoteAt: 0.95,
   minBodyLength: 80,
   dailyBudgetUSD: 1,

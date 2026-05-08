@@ -4,7 +4,7 @@ export const DEFAULT_DETECTION_SETTINGS = {
   enableStage2: false,
   stage2ThresholdLow: 0.35,
   stage2ThresholdHigh: 0.75,
-  flagThreshold: 0.7,
+  flagThreshold: 0.75,
   autoModNoteAt: 0.95,
   minBodyLength: 80,
   dailyBudgetUsd: 1.0,

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LIGHTHOUSE_SETTING_GROUPS,
   LIGHTHOUSE_SETTING_NAMES,
+  LIGHTHOUSE_SETTINGS_DEFAULTS,
   apiKeyForSettings,
   isStage2Active,
   normalizeLighthouseSettings,
@@ -33,6 +34,11 @@ describe('settings schema', () => {
       isSecret: true,
     });
     expect(devvit.settings.global.llmApiKey).not.toHaveProperty('defaultValue');
+    expect(devvit.settings.subreddit.flagThreshold).toMatchObject({
+      defaultValue: LIGHTHOUSE_SETTINGS_DEFAULTS.flagThreshold,
+      helpText:
+        'Show a badge when p(AI) is at or above this value. The default of 0.75 is chosen for precision over recall (fewer false positives, occasionally a missed flag). Lower this to 0.65-0.70 if your community prefers to catch more borderline content or has recall-sensitive moderation needs. Lighthouse will recommend a tuned value for your sub once you have provided at least 30 feedback events.',
+    });
   });
 
   it('keeps all setting groups represented', () => {
@@ -91,5 +97,10 @@ describe('settings validation', () => {
 
   it('validates the default settings as a complete set', () => {
     expect(validateAllSettings({})).toEqual([]);
+    expect(normalizeLighthouseSettings({})).toMatchObject({
+      thresholdLow: 0.35,
+      thresholdHigh: 0.75,
+      flagThreshold: 0.75,
+    });
   });
 });
