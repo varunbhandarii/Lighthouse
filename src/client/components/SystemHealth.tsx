@@ -8,10 +8,10 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
 
   return (
     <section style={sectionStyle} aria-labelledby="lh-health-title">
-      <h2 id="lh-health-title" style={{ ...typography.heading, color: colors.ink }}>
-        System health
-      </h2>
-      <div className="lh-health-grid" style={{ marginTop: spacing.md }}>
+      <div className="lh-health-grid">
+        <h2 id="lh-health-title" style={{ ...typography.heading, color: colors.ink }}>
+          System health
+        </h2>
         <p>
           <button type="button" onClick={() => setShowBreaker((value) => !value)} style={linkStyle}>
             Provider
