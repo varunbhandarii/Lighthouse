@@ -243,8 +243,8 @@ textarea {
 
 .lh-dashboard-pair .lh-offender-row {
   align-items: center;
-  grid-template-columns: minmax(8rem, 1fr) max-content;
-  padding-bottom: 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-bottom: 0;
 }
 
 .lh-dashboard-pair .lh-offender-user {
@@ -258,19 +258,23 @@ textarea {
 
 .lh-dashboard-pair .lh-offender-age {
   color: var(--lh-muted);
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 2;
 }
 
 .lh-dashboard-pair .lh-row-actions {
-  flex-wrap: nowrap;
-  grid-column: 2;
-  grid-row: 2;
-  justify-content: flex-end;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
 }
 
 .lh-dashboard-pair .lh-row-actions button {
+  justify-content: center;
+  min-width: 0;
   white-space: nowrap;
+  width: 100%;
 }
 
 .lh-row-status {
