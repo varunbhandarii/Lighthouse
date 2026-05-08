@@ -62,7 +62,7 @@ function badgeStyleForBand(band: Exclude<BadgeBand, 'hidden'>): CSSProperties {
       : band === 'orange'
         ? confidenceColors.orange_65_85
         : 'transparent';
-  const foreground = solid ? colors.surface : confidenceColors.gray_uncertain;
+  const foreground = solid ? colors.badgeOnSolid : confidenceColors.gray_uncertain;
 
   return {
     ...typography.compact,
@@ -85,7 +85,9 @@ function iconStyleForBand(band: Exclude<BadgeBand, 'hidden'>): CSSProperties {
 
   return {
     alignItems: 'center',
-    border: solid ? `1px solid ${colors.surface}` : `1px solid ${confidenceColors.gray_uncertain}`,
+    border: solid
+      ? `1px solid ${colors.badgeOnSolid}`
+      : `1px solid ${confidenceColors.gray_uncertain}`,
     borderRadius: radii.pill,
     display: 'inline-flex',
     flex: '0 0 auto',

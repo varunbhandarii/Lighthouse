@@ -5,7 +5,30 @@
 }
 
 :root {
+  --lh-accent: rgb(217 57 0);
+  --lh-chart-empty: rgb(228 231 235);
+  --lh-ink: rgb(17 24 39);
+  --lh-line: rgb(207 213 221);
+  --lh-muted: rgb(89 98 115);
+  --lh-shell: rgb(246 248 250);
+  --lh-success: rgb(4 120 87);
+  --lh-surface: rgb(255 255 255);
+  --lh-surface-subtle: rgb(243 246 248);
   color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lh-accent: rgb(255 122 26);
+    --lh-chart-empty: rgb(41 41 51);
+    --lh-ink: rgb(246 247 251);
+    --lh-line: rgb(119 116 134);
+    --lh-muted: rgb(170 166 182);
+    --lh-shell: rgb(17 18 23);
+    --lh-success: rgb(134 239 172);
+    --lh-surface: rgb(27 26 34);
+    --lh-surface-subtle: rgb(36 35 44);
+  }
 }
 
 html,
@@ -34,7 +57,7 @@ textarea {
 .lh-shell {
   min-width: 0;
   overflow-x: hidden;
-  padding: clamp(16px, 4vw, 24px);
+  padding: clamp(14px, 3vw, 22px);
 }
 
 .lh-panel {
@@ -89,29 +112,29 @@ textarea {
 
 .lh-dashboard-stack {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .lh-headline-grid {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .lh-section-heading {
   align-items: start;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .lh-chart {
   align-items: end;
   display: grid;
-  gap: 3px;
+  gap: 4px;
   grid-template-columns: repeat(30, minmax(0, 1fr));
-  height: 180px;
+  height: 140px;
   min-width: 0;
   overflow: hidden;
   position: relative;
@@ -125,7 +148,7 @@ textarea {
 }
 
 .lh-chart-bar {
-  background: color-mix(in srgb, CanvasText 6%, transparent);
+  background: var(--lh-chart-empty);
   border-radius: 4px 4px 0 0;
   display: flex;
   flex-direction: column-reverse;
@@ -141,7 +164,7 @@ textarea {
 }
 
 .lh-chart-threshold {
-  border-top: 1px dashed GrayText;
+  border-top: 1px dashed var(--lh-muted);
   left: 0;
   opacity: 0.65;
   pointer-events: none;
@@ -151,8 +174,8 @@ textarea {
 }
 
 .lh-chart-threshold span {
-  background: Canvas;
-  color: GrayText;
+  background: var(--lh-surface);
+  color: var(--lh-muted);
   font-size: 11px;
   line-height: 14px;
   padding-right: 6px;
@@ -164,7 +187,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .lh-chart-legend i {
@@ -178,16 +201,16 @@ textarea {
 .lh-offender-list,
 .lh-feed-list {
   display: grid;
-  gap: 8px;
+  gap: 0;
 }
 
 .lh-offender-row,
 .lh-feed-row {
-  border-top: 1px solid ButtonBorder;
+  border-top: 1px solid var(--lh-line);
   display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(0, 1.2fr) auto auto minmax(0, 1fr);
-  padding: 10px 0;
+  gap: 8px 12px;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  padding: 12px 0;
 }
 
 .lh-row-actions,
@@ -200,18 +223,35 @@ textarea {
 }
 
 .lh-row-status {
-  color: GrayText;
+  color: var(--lh-muted);
   font-size: 12px;
   grid-column: 1 / -1;
   line-height: 16px;
 }
 
 .lh-feed-row {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lh-feed-excerpt {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+.lh-feed-meta {
+  grid-column: 1;
+}
+
+.lh-inline-feedback {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-content: flex-end;
 }
 
 .lh-health-grid {
-  color: GrayText;
+  color: var(--lh-muted);
   display: grid;
   font-size: 12px;
   gap: 6px 16px;
@@ -220,7 +260,7 @@ textarea {
 }
 
 .lh-health-tooltip {
-  border: 1px solid ButtonBorder;
+  border: 1px solid var(--lh-line);
   border-radius: 999px;
   display: inline-block;
   margin-left: 6px;
@@ -234,6 +274,18 @@ textarea {
 @media (min-width: 760px) {
   .lh-headline-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 759px) {
+  .lh-feed-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lh-inline-feedback {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
   }
 }
 
@@ -317,6 +369,7 @@ textarea {
 
   .lh-headline-grid {
     gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .lh-section-heading {
@@ -325,7 +378,7 @@ textarea {
 
   .lh-chart {
     gap: 2px;
-    height: 150px;
+    height: 120px;
   }
 
   .lh-offender-row {

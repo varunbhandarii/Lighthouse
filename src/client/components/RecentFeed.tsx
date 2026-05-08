@@ -73,7 +73,7 @@ function RecentRow({ row, onFeedback }: { row: RecentDetectionView; onFeedback: 
   return (
     <article className="lh-feed-row">
       <button type="button" onClick={() => void openPanel()} style={excerptButtonStyle}>
-        {row.excerpt}
+        <span className="lh-feed-excerpt">{row.excerpt}</span>
       </button>
       <div className="lh-feed-meta">
         <Badge pAi={row.pAi} stage="STAGE_1" forceVisible />
@@ -129,7 +129,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: spacing.lg,
+  padding: spacing.md,
 };
 
 const excerptButtonStyle = {
@@ -137,6 +137,7 @@ const excerptButtonStyle = {
   color: colors.ink,
   minWidth: 0,
   textAlign: 'left' as const,
+  width: '100%',
 };
 
 const smallButtonStyle = {

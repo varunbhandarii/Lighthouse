@@ -229,11 +229,11 @@ function Shell({
     <main
       className="lh-shell min-h-screen"
       style={{
-        background: colors.surface,
+        background: 'var(--lh-shell)',
         color: colors.ink,
       }}
     >
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full" style={{ maxWidth: 1040 }}>
         <header
           className="flex flex-wrap items-center justify-between"
           style={{ gap: spacing.md, marginBottom: spacing.xl }}

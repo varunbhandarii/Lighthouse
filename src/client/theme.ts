@@ -10,12 +10,13 @@ export const colors = {
   redditOrange: '#D93900',
   redditOrangeHover: '#C23300',
   redditShell: '#E5EBEE',
-  ink: 'CanvasText',
-  muted: 'GrayText',
-  line: 'ButtonBorder',
-  surface: 'Canvas',
-  surfaceSubtle: 'Field',
-  successText: 'CanvasText',
+  ink: 'var(--lh-ink)',
+  muted: 'var(--lh-muted)',
+  line: 'var(--lh-line)',
+  surface: 'var(--lh-surface)',
+  surfaceSubtle: 'var(--lh-surface-subtle)',
+  successText: 'var(--lh-success)',
+  badgeOnSolid: '#FFFFFF',
 } as const;
 
 export const spacing = {

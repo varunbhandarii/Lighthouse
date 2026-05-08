@@ -64,5 +64,8 @@ function parseHexColor(color: string): readonly [number, number, number] {
 }
 
 function usesAdaptiveSystemColor(color: string): boolean {
-  return ['CanvasText', 'GrayText', 'Canvas', 'Field', 'ButtonBorder'].includes(color);
+  return (
+    ['CanvasText', 'GrayText', 'Canvas', 'Field', 'ButtonBorder'].includes(color) ||
+    color.startsWith('var(--lh-')
+  );
 }

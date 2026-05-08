@@ -17,9 +17,7 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
             Provider
           </button>
           : <code>{health.provider}</code> | Status:{' '}
-          <span style={{ color: statusColor(health.providerStatus) }}>
-            ● {health.providerStatus}
-          </span>
+          <span style={{ color: statusColor(health.providerStatus) }}>{health.providerStatus}</span>
           {showBreaker ? (
             <span className="lh-health-tooltip"> Breaker {health.breakerState}</span>
           ) : null}
@@ -84,7 +82,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: spacing.lg,
+  padding: spacing.md,
 };
 
 const linkStyle = {
