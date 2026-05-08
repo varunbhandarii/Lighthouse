@@ -227,6 +227,11 @@ textarea {
   white-space: nowrap;
 }
 
+.lh-offender-user {
+  display: block;
+  max-width: 100%;
+}
+
 .lh-row-actions,
 .lh-inline-feedback,
 .lh-feed-meta {
@@ -238,7 +243,7 @@ textarea {
 
 .lh-dashboard-pair .lh-offender-row {
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(9rem, 1fr) auto;
 }
 
 .lh-dashboard-pair .lh-offender-user {
@@ -253,11 +258,13 @@ textarea {
 .lh-dashboard-pair .lh-offender-age {
   color: var(--lh-muted);
   grid-column: 1;
+  grid-row: 2;
 }
 
 .lh-dashboard-pair .lh-row-actions {
   grid-column: 2;
   grid-row: 2;
+  justify-content: flex-end;
 }
 
 .lh-row-status {
