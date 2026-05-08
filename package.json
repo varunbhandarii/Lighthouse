@@ -31,6 +31,7 @@
     "fault:drill": "tsx scripts/fault-injection-drill.ts",
     "fusion:choice": "tsx scripts/fusion-choice.ts",
     "cache:metrics": "tsx scripts/cache-metrics.ts",
+    "dashboard:seed-content": "node scripts/dashboard-seed-content.mjs",
     "live:prepare": "tsx scripts/live-test.ts prepare",
     "live:report": "tsx scripts/live-test.ts report"
   },
