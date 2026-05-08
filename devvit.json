@@ -53,6 +53,13 @@
         "endpoint": "/internal/menu/test-connection"
       },
       {
+        "label": "Lighthouse: Recompute threshold",
+        "description": "Run the threshold recommender now.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/recompute-threshold"
+      },
+      {
         "label": "Seed Lighthouse Live Test",
         "description": "Submit the curated Phase 1 live-test packet.",
         "location": "subreddit",

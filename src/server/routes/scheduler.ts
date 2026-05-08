@@ -25,6 +25,19 @@ scheduler.post('/nightly-calibration', async (c) => {
     throw new Error('Nightly calibration requires subreddit context.');
   }
 
+  const stored = await runNightlyCalibration(subredditName);
+
+  return c.json<SchedulerResponse>(
+    {
+      status: 'success',
+      message: 'Lighthouse nightly calibration completed.',
+      recommendation: stored,
+    },
+    200,
+  );
+});
+
+export async function runNightlyCalibration(subredditName: string): Promise<StoredRecommendation> {
   const cfg = await getEffectiveSettings(redis, settings, subredditName);
   const recommendation = await recommendThreshold(redis, subredditName, {
     currentThreshold: cfg.flagThreshold,
@@ -63,15 +76,8 @@ scheduler.post('/nightly-calibration', async (c) => {
     }),
   );
 
-  return c.json<SchedulerResponse>(
-    {
-      status: 'success',
-      message: 'Lighthouse nightly calibration completed.',
-      recommendation: stored,
-    },
-    200,
-  );
-});
+  return stored;
+}
 
 export async function ensureNightlyCalibrationSchedule(): Promise<string | undefined> {
   const subredditName = context.subredditName;

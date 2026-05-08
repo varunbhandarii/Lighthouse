@@ -9,6 +9,7 @@ import { apiKeyForSettings, providerForSetting } from '../settings';
 import { keys } from '../storage/keys';
 import liveTestRecords from '../liveTest/records.json';
 import type { LighthouseSettingsValues } from '../settings';
+import { runNightlyCalibration } from './scheduler';
 
 export const menu = new Hono();
 
@@ -142,6 +143,45 @@ menu.post('/test-connection', async (c) => {
       400,
     );
   }
+});
+
+menu.post('/recompute-threshold', async (c) => {
+  try {
+    await requireCurrentModerator();
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    throw error;
+  }
+
+  const subredditName = context.subredditName;
+  if (!subredditName) {
+    return c.json<UiResponse>(
+      {
+        showToast: 'Could not find subreddit context.',
+      },
+      400,
+    );
+  }
+
+  const stored = await runNightlyCalibration(subredditName);
+  const recommendation = stored.recommendation;
+  const summary =
+    recommendation.recommended === null
+      ? `No recommendation yet (${recommendation.evidenceCount}/30 feedback updates).`
+      : `Recommendation ready: ${recommendation.recommended.toFixed(2)} (${recommendation.reason}).`;
+
+  return c.json<UiResponse>(
+    {
+      showToast: {
+        text: summary,
+        appearance: 'success',
+      },
+    },
+    200,
+  );
 });
 
 menu.post('/seed-live-test', async (c) => {
