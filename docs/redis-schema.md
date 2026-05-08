@@ -16,6 +16,7 @@ All Lighthouse Redis keys are reserved under the `lh:` prefix.
 
 - Verdict objects: 90 days.
 - Stage 2 LLM cache entries: 30 days.
+- Recommendation dismissals: 24 hours.
 - Feedback and audit collections: retained by trimming or scheduled cleanup rather than per-key TTL unless a later design requires otherwise.
 - Configuration and dashboard pointers: no TTL while the app is installed.
 
@@ -34,11 +35,14 @@ All Lighthouse Redis keys are reserved under the `lh:` prefix.
 | `lh:budget:{sub}:{yyyymmdd}`                          | Counter     | Daily Stage 2 USD spend multiplied by 1,000,000.            |
 | `lh:breaker:{providerId}`                             | String/JSON | Stage 2 provider circuit-breaker state; TTL cooldown.       |
 | `lh:cal:{sub}:{thr}`                                  | Hash        | Beta posterior `alpha`, `beta`, `updatedAt` per threshold.  |
+| `lh:rec:{sub}`                                        | String/JSON | Latest threshold recommendation from the nightly job.       |
+| `lh:rec_dismissed:{sub}`                              | String      | Dashboard recommendation dismissal; TTL 24 hours.           |
+| `lh:schedule:{sub}:nightly`                           | String      | Devvit scheduler id for the nightly calibration job.        |
 | `lh:fb:{sub}`                                         | Sorted Set  | Feedback events, with timestamp as score.                   |
 | `lh:fb_seen:{sub}`                                    | Hash        | Per-moderator feedback dedupe fields.                       |
 | `lh:flagged:{sub}`                                    | Sorted Set  | Flagged content IDs, with `p(AI)` as score.                 |
 | `lh:offenders:{sub}`                                  | Sorted Set  | User to flagged-count aggregation for the last 30 days.     |
-| `lh:audit:{sub}`                                      | List        | Append-only audit log, trimmed to the last 10,000 events.   |
+| `lh:audit:{sub}`                                      | Sorted Set  | Append-only audit log, with timestamp as score.             |
 | `lh:dashboard_post:{sub}`                             | String      | Custom Post ID of the dashboard.                            |
 | `lh:smoke:postCount`                                  | Counter     | Temporary post-submit smoke counter.                        |
 

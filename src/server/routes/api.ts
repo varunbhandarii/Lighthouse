@@ -19,8 +19,25 @@ import {
   isThingId,
   normalizeRemovalReasons,
 } from '../actions/panelActions';
-import { bumpPosteriorsForFeedback } from '../calibration/posterior';
+import {
+  betaUpperBound95,
+  bumpPosteriorsForFeedback,
+  thresholdKey,
+} from '../calibration/posterior';
+import {
+  applyRecommendation,
+  dismissRecommendation,
+  getStoredRecommendation,
+  isRecommendationDismissed,
+  saveStoredRecommendation,
+  undoRecommendationApplication,
+} from '../calibration/storedRecommendation';
+import { shouldShowRecommendation } from '../calibration/recommend';
+import { getEffectiveSettings } from '../settings/effective';
 import type {
+  DashboardActionResponse,
+  DashboardRecommendationView,
+  DashboardResponse,
   DecrementResponse,
   IncrementResponse,
   InitResponse,
@@ -136,6 +153,153 @@ api.get('/lighthouse/init', async (c) => {
         status: 'error',
         message: safeMessage(error, 'Could not read custom post metadata.'),
       },
+      400,
+    );
+  }
+});
+
+api.get('/lighthouse/dashboard', async (c) => {
+  try {
+    await requireCurrentModerator();
+
+    const subredditName = requireSubredditName();
+    const cfg = await getEffectiveSettings(redis, settings, subredditName);
+    const stored = await getStoredRecommendation(redis, subredditName);
+    const recommendation = stored
+      ? await toDashboardRecommendation(subredditName, stored, cfg.flagThreshold)
+      : null;
+
+    return c.json<DashboardResponse>({
+      status: 'ok',
+      subredditName,
+      activeThreshold: cfg.flagThreshold,
+      recommendation,
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not load dashboard data.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/recommendation/apply', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = requireSubredditName();
+    const stored = await getStoredRecommendation(redis, subredditName);
+    if (!stored || !shouldShowRecommendation(stored.recommendation)) {
+      return c.json<DashboardActionResponse>(
+        { status: 'error', message: 'No threshold change is currently recommended.' },
+        400,
+      );
+    }
+
+    const now = Date.now();
+    const applied = await applyRecommendation(
+      redis,
+      subredditName,
+      stored.recommendation,
+      `u/${moderator.username}`,
+      now,
+    );
+    const updated = {
+      ...stored,
+      manuallyApplied: {
+        from: applied.from,
+        to: applied.to,
+        appliedAt: now,
+        moderator: moderator.username,
+      },
+    };
+    await saveStoredRecommendation(redis, subredditName, updated);
+    await dismissRecommendation(redis, subredditName, stored.recommendation, now);
+
+    return c.json<DashboardActionResponse>({
+      status: 'ok',
+      message: `Flag threshold updated to ${applied.to.toFixed(2)}.`,
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not apply recommendation.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/recommendation/dismiss', async (c) => {
+  try {
+    await requireCurrentModerator();
+
+    const subredditName = requireSubredditName();
+    const stored = await getStoredRecommendation(redis, subredditName);
+    if (stored) {
+      await dismissRecommendation(redis, subredditName, stored.recommendation);
+    }
+
+    return c.json<DashboardActionResponse>({
+      status: 'ok',
+      message: 'Recommendation hidden for 24 hours.',
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not dismiss recommendation.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/recommendation/undo', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = requireSubredditName();
+    const stored = await getStoredRecommendation(redis, subredditName);
+    const applied = stored?.autoApplied ?? stored?.manuallyApplied;
+    if (!stored || !applied) {
+      return c.json<DashboardActionResponse>(
+        { status: 'error', message: 'No applied recommendation is available to undo.' },
+        400,
+      );
+    }
+
+    const now = Date.now();
+    await undoRecommendationApplication(
+      redis,
+      subredditName,
+      applied,
+      `u/${moderator.username}`,
+      now,
+    );
+    await saveStoredRecommendation(redis, subredditName, {
+      ...stored,
+      autoApplied: undefined,
+      manuallyApplied: undefined,
+    });
+    await dismissRecommendation(redis, subredditName, stored.recommendation, now);
+
+    return c.json<DashboardActionResponse>({
+      status: 'ok',
+      message: `Flag threshold restored to ${applied.from.toFixed(2)}.`,
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not undo threshold change.') },
       400,
     );
   }
@@ -492,6 +656,40 @@ function toVerdictView(
     permalink: record.permalink ?? metadata?.permalink,
     createdAt: record.createdAt ?? metadata?.createdAt,
     features: record.features,
+  };
+}
+
+async function toDashboardRecommendation(
+  subredditName: string,
+  stored: NonNullable<Awaited<ReturnType<typeof getStoredRecommendation>>>,
+  activeThreshold: number,
+): Promise<DashboardRecommendationView | null> {
+  const recommendation = stored.recommendation;
+  if (!recommendation.recommended || !shouldShowRecommendation(recommendation)) {
+    return null;
+  }
+
+  const stat = recommendation.stats[thresholdKey(recommendation.recommended)];
+  const posterior = recommendation.posteriors[thresholdKey(recommendation.recommended)];
+  if (!stat || !posterior) {
+    return null;
+  }
+
+  const dismissed = await isRecommendationDismissed(redis, subredditName, recommendation);
+
+  return {
+    recommended: recommendation.recommended,
+    current:
+      stored.autoApplied || stored.manuallyApplied ? activeThreshold : recommendation.current,
+    reason: recommendation.reason === 'LOWER_THRESHOLD' ? 'LOWER_THRESHOLD' : 'RAISE_THRESHOLD',
+    evidenceCount: recommendation.evidenceCount,
+    precision: stat.mean,
+    lowerBound95: stat.lowerBound95,
+    upperBound95: betaUpperBound95(posterior),
+    computedAt: stored.computedAt,
+    dismissed,
+    autoApplied: stored.autoApplied,
+    manuallyApplied: stored.manuallyApplied,
   };
 }
 

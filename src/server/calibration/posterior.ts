@@ -82,6 +82,10 @@ export function betaLowerBound95(posterior: BetaPosterior): number {
   return inverseRegularizedIncompleteBeta(0.025, posterior.alpha, posterior.beta);
 }
 
+export function betaUpperBound95(posterior: BetaPosterior): number {
+  return inverseRegularizedIncompleteBeta(0.975, posterior.alpha, posterior.beta);
+}
+
 export function regularizedIncompleteBeta(x: number, alpha: number, beta: number): number {
   if (x <= 0) {
     return 0;

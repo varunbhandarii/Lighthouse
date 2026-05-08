@@ -8,6 +8,7 @@ import { bootstrapStage1Weights } from '../detection/stage1/weights';
 import { handleAppUpgrade } from '../triggers/appUpgrade';
 import { handleCommentSubmit } from '../triggers/commentSubmit';
 import { handlePostSubmit } from '../triggers/postSubmit';
+import { ensureNightlyCalibrationSchedule } from './scheduler';
 
 export const triggers = new Hono();
 
@@ -16,6 +17,7 @@ triggers.post('/on-app-install', async (c) => {
     const post = await createPost();
     const input = await c.req.json<OnAppInstallRequest>();
     await bootstrapWeightsForCurrentSubreddit('install');
+    await ensureNightlyCalibrationSchedule();
     await sendWelcomeModmail();
 
     return c.json<TriggerResponse>(
@@ -41,6 +43,7 @@ triggers.post('/on-app-upgrade', async (c) => {
   const input = await c.req.json<unknown>();
   handleAppUpgrade(input);
   await bootstrapWeightsForCurrentSubreddit('upgrade');
+  await ensureNightlyCalibrationSchedule();
 
   return c.json<TriggerResponse>(
     {

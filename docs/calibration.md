@@ -66,3 +66,22 @@ Known checks:
 - `Beta(80, 20)` lower bound is around `0.71`
 
 Small samples still remain too uncertain, so the recommender should require enough feedback before surfacing a threshold change.
+
+## Nightly Recommendation
+
+The nightly scheduler reads the four posteriors and chooses the smallest candidate threshold whose lower 95% precision bound is at least `0.80`.
+
+The job does not recommend anything until there are at least 30 observed feedback updates across the tracked thresholds. This keeps the weak `Beta(1, 1)` priors from pushing a subreddit toward `0.95` too early.
+
+Recommendation outcomes:
+
+| Result                                  | Meaning                                      |
+| --------------------------------------- | -------------------------------------------- |
+| `INSUFFICIENT_DATA`                     | Fewer than 30 posterior updates are present. |
+| `CONFIRMS_CURRENT`                      | The current threshold is already suitable.   |
+| `RAISE_THRESHOLD` / `LOWER_THRESHOLD`   | Show an action banner on the dashboard.      |
+| No candidate clears the precision bound | Recommend `0.95` as the conservative floor.  |
+
+The latest run is stored at `lh:rec:{sub}`. Dashboard dismissal is stored at `lh:rec_dismissed:{sub}` with a 24-hour expiration, keyed to the current recommendation so a materially different recommendation can reappear later.
+
+If `calibrationAuto` is enabled, the same nightly job writes the recommended threshold into the Lighthouse config override at `lh:cfg:{sub}` and records an audit event. Devvit's runtime Settings client is read-only, so the app treats this override as the effective flag threshold until the moderator changes the setting manually.

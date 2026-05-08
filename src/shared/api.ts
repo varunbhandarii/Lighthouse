@@ -91,6 +91,51 @@ export type PanelActionResponse =
       message: string;
     };
 
+export type DashboardResponse =
+  | {
+      status: 'ok';
+      subredditName: string;
+      activeThreshold: number;
+      recommendation: DashboardRecommendationView | null;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
+export type DashboardRecommendationView = {
+  recommended: number;
+  current: number;
+  reason: 'RAISE_THRESHOLD' | 'LOWER_THRESHOLD';
+  evidenceCount: number;
+  precision: number;
+  lowerBound95: number;
+  upperBound95: number;
+  computedAt: number;
+  dismissed: boolean;
+  autoApplied?: {
+    from: number;
+    to: number;
+    appliedAt: number;
+  };
+  manuallyApplied?: {
+    from: number;
+    to: number;
+    appliedAt: number;
+    moderator: string;
+  };
+};
+
+export type DashboardActionResponse =
+  | {
+      status: 'ok';
+      message: string;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
 export type RemovalReasonView = {
   id: string;
   title: string;
