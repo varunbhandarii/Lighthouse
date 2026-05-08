@@ -115,6 +115,11 @@ textarea {
   gap: 8px;
 }
 
+.lh-dashboard-stack h2,
+.lh-dashboard-stack p {
+  margin: 0;
+}
+
 .lh-dashboard-pair {
   align-items: stretch;
   display: grid;
@@ -133,7 +138,7 @@ textarea {
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .lh-chart {
@@ -141,7 +146,7 @@ textarea {
   display: grid;
   gap: 4px;
   grid-template-columns: repeat(30, minmax(0, 1fr));
-  height: 70px;
+  height: 62px;
   min-width: 0;
   overflow: hidden;
   position: relative;
@@ -194,7 +199,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .lh-chart-legend i {
@@ -215,9 +220,9 @@ textarea {
 .lh-feed-row {
   border-top: 1px solid var(--lh-line);
   display: grid;
-  gap: 6px 10px;
+  gap: 4px 10px;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
-  padding: 8px 0;
+  padding: 6px 0;
 }
 
 .lh-offender-user,
@@ -315,7 +320,7 @@ textarea {
   flex-wrap: wrap;
   font-size: 12px;
   gap: 4px 14px;
-  line-height: 16px;
+  line-height: 15px;
 }
 
 .lh-health-grid h2 {
