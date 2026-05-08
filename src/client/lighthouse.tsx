@@ -12,8 +12,12 @@ import type {
   LighthouseRoute,
 } from '../shared/api';
 import { colors, radii, spacing, typography } from './theme';
-import { BadgeReferenceStrip } from './components/Badge';
 import { EvidencePanel } from './components/EvidencePanel';
+import { HeadlineCards } from './components/HeadlineCards';
+import { RecentFeed } from './components/RecentFeed';
+import { SystemHealth } from './components/SystemHealth';
+import { TimeSeriesChart } from './components/TimeSeriesChart';
+import { TopOffenders } from './components/TopOffenders';
 
 type InitState =
   | { status: 'loading' }
@@ -72,6 +76,9 @@ function DashboardPlaceholder() {
 
   return (
     <Shell title="Lighthouse Dashboard" eyebrow="Moderator workspace">
+      {status === 'loading' ? (
+        <EmptyState title="Loading dashboard" body="Gathering the latest subreddit signals." />
+      ) : null}
       {status === 'error' ? (
         <EmptyState
           title="Could not load dashboard data"
@@ -85,54 +92,15 @@ function DashboardPlaceholder() {
           onChanged={refresh}
         />
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          ['Flagged today', '0'],
-          ['Feedback received', '0'],
-          ['Flag threshold', formatThreshold(data?.activeThreshold ?? 0.75)],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            style={{
-              border: `1px solid ${colors.line}`,
-              borderRadius: radii.md,
-              padding: spacing.lg,
-              background: colors.surface,
-            }}
-          >
-            <p style={{ ...typography.compact, color: colors.muted }}>{label}</p>
-            <p style={{ ...typography.heading, color: colors.ink }}>{value}</p>
-          </div>
-        ))}
-      </div>
-      <div
-        style={{
-          border: `1px solid ${colors.line}`,
-          borderRadius: radii.md,
-          padding: spacing.lg,
-          marginTop: spacing.lg,
-          background: colors.surface,
-        }}
-      >
-        <p style={{ ...typography.compact, color: colors.muted, marginBottom: spacing.sm }}>
-          Recent detections
-        </p>
-        <BadgeReferenceStrip />
-      </div>
-      <div
-        style={{
-          border: `1px solid ${colors.line}`,
-          borderRadius: radii.md,
-          padding: spacing.lg,
-          marginTop: spacing.lg,
-          background: colors.surfaceSubtle,
-        }}
-      >
-        <p style={{ ...typography.heading, color: colors.ink }}>Dashboard arriving in v1.0.</p>
-        <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
-          This post is pinned-ready now; metrics and calibration controls land in the next pass.
-        </p>
-      </div>
+      {data ? (
+        <div className="lh-dashboard-stack">
+          <HeadlineCards cards={data.cards} />
+          <TimeSeriesChart rows={data.chart} threshold={data.activeThreshold} />
+          <TopOffenders offenders={data.offenders} />
+          <RecentFeed rows={data.recent} onFeedback={refresh} />
+          <SystemHealth health={data.health} />
+        </div>
+      ) : null}
     </Shell>
   );
 }
@@ -315,10 +283,6 @@ function useDashboardData() {
   }, [refresh]);
 
   return { ...state, refresh };
-}
-
-function formatThreshold(value: number): string {
-  return value.toFixed(2);
 }
 
 const secondaryButtonStyle = {

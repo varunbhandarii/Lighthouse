@@ -38,10 +38,12 @@ All Lighthouse Redis keys are reserved under the `lh:` prefix.
 | `lh:rec:{sub}`                                        | String/JSON | Latest threshold recommendation from the nightly job.       |
 | `lh:rec_dismissed:{sub}`                              | String      | Dashboard recommendation dismissal; TTL 24 hours.           |
 | `lh:schedule:{sub}:nightly`                           | String      | Devvit scheduler id for the nightly calibration job.        |
+| `lh:scored:{sub}`                                     | Sorted Set  | Scored content IDs, with timestamp as score.                |
 | `lh:fb:{sub}`                                         | Sorted Set  | Feedback events, with timestamp as score.                   |
 | `lh:fb_seen:{sub}`                                    | Hash        | Per-moderator feedback dedupe fields.                       |
-| `lh:flagged:{sub}`                                    | Sorted Set  | Flagged content IDs, with `p(AI)` as score.                 |
+| `lh:flagged:{sub}`                                    | Sorted Set  | Flagged content IDs, with timestamp as score.               |
 | `lh:offenders:{sub}`                                  | Sorted Set  | User to flagged-count aggregation for the last 30 days.     |
+| `lh:offenders:{sub}:meta`                             | Hash        | Username, last flag, and latest content id by offender id.  |
 | `lh:audit:{sub}`                                      | Sorted Set  | Append-only audit log, with timestamp as score.             |
 | `lh:dashboard_post:{sub}`                             | String      | Custom Post ID of the dashboard.                            |
 | `lh:smoke:postCount`                                  | Counter     | Temporary post-submit smoke counter.                        |

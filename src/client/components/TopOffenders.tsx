@@ -1,0 +1,133 @@
+import { navigateTo } from '@devvit/web/client';
+import { useEffect, useState } from 'react';
+import type { DashboardActionResponse, OffenderView } from '../../shared/api';
+import { colors, radii, spacing, typography } from '../theme';
+
+export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
+  const [expanded, setExpanded] = useState(() => window.innerWidth > 480);
+  const visible = expanded ? offenders : offenders.slice(0, 3);
+
+  useEffect(() => {
+    const sync = () => {
+      if (window.innerWidth > 480) {
+        setExpanded(true);
+      }
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
+
+  return (
+    <section style={sectionStyle} aria-labelledby="lh-offenders-title">
+      <div className="lh-section-heading">
+        <div>
+          <h2 id="lh-offenders-title" style={{ ...typography.heading, color: colors.ink }}>
+            Top offenders
+          </h2>
+          <p style={{ ...typography.compact, color: colors.muted }}>High-confidence flags, 30d</p>
+        </div>
+        {offenders.length > 3 ? (
+          <button
+            type="button"
+            className="lh-mobile-only"
+            onClick={() => setExpanded((value) => !value)}
+            style={linkButtonStyle}
+          >
+            {expanded ? 'Show fewer' : 'Show top 10'}
+          </button>
+        ) : null}
+      </div>
+      {offenders.length === 0 ? (
+        <p style={{ ...typography.standard, color: colors.muted }}>
+          No high-confidence repeat flags yet.
+        </p>
+      ) : (
+        <div className="lh-offender-list">
+          {visible.map((offender) => (
+            <OffenderRow key={offender.authorId} offender={offender} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function OffenderRow({ offender }: { offender: OffenderView }) {
+  const [status, setStatus] = useState<string | null>(null);
+
+  async function addNote() {
+    const response = await fetch('/api/lighthouse/dashboard/offenders/mod-note', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        authorName: offender.username,
+        contentId: offender.lastContentId,
+      }),
+    });
+    const body = (await response.json()) as DashboardActionResponse;
+    setStatus(body.message);
+  }
+
+  return (
+    <div className="lh-offender-row">
+      <button
+        type="button"
+        onClick={() => navigateTo(offender.profileUrl)}
+        style={{ ...linkButtonStyle, color: colors.ink, paddingLeft: 0 }}
+      >
+        u/{offender.username}
+      </button>
+      <span>{offender.count} in 30d</span>
+      <span>{relativeTime(offender.lastFlagAt)}</span>
+      <div className="lh-row-actions">
+        <button
+          type="button"
+          onClick={() => navigateTo(offender.profileUrl)}
+          style={smallButtonStyle}
+        >
+          View profile
+        </button>
+        <button type="button" onClick={() => void addNote()} style={smallButtonStyle}>
+          Add mod note
+        </button>
+      </div>
+      {status ? <span className="lh-row-status">{status}</span> : null}
+    </div>
+  );
+}
+
+function relativeTime(ts: number): string {
+  if (!ts) {
+    return 'unknown';
+  }
+  const minutes = Math.max(0, Math.round((Date.now() - ts) / 60_000));
+  if (minutes < 60) {
+    return `${minutes}m ago`;
+  }
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
+}
+
+const sectionStyle = {
+  background: colors.surface,
+  border: `1px solid ${colors.line}`,
+  borderRadius: radii.md,
+  padding: spacing.lg,
+};
+
+const smallButtonStyle = {
+  ...typography.compact,
+  border: `1px solid ${colors.line}`,
+  borderRadius: radii.pill,
+  color: colors.ink,
+  minHeight: 32,
+  padding: `${spacing.xs}px ${spacing.sm}px`,
+};
+
+const linkButtonStyle = {
+  ...typography.compact,
+  color: colors.muted,
+  minHeight: 32,
+  textDecoration: 'underline',
+};

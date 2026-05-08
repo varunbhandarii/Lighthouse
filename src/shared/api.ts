@@ -97,6 +97,11 @@ export type DashboardResponse =
       subredditName: string;
       activeThreshold: number;
       recommendation: DashboardRecommendationView | null;
+      cards: HeadlineCardView[];
+      chart: DailyFlagCountView[];
+      offenders: OffenderView[];
+      recent: RecentDetectionView[];
+      health: SystemHealthView;
     }
   | {
       status: 'error';
@@ -135,6 +140,54 @@ export type DashboardActionResponse =
       status: 'error';
       message: string;
     };
+
+export type HeadlineCardView = {
+  id: 'scored30d' | 'flagged30d' | 'confirmedAi' | 'budgetToday';
+  label: string;
+  value: number;
+  prevValue: number;
+  format: 'count' | 'currency';
+};
+
+export type DailyFlagCountView = {
+  date: string;
+  confirmedAi: number;
+  awaitingFeedback: number;
+};
+
+export type OffenderView = {
+  authorId: string;
+  username: string;
+  count: number;
+  lastFlagAt: number;
+  lastContentId: string;
+  profileUrl: string;
+};
+
+export type RecentDetectionView = {
+  contentId: string;
+  kind: 'post' | 'comment';
+  excerpt: string;
+  pAi: number;
+  ageMs: number;
+  permalink?: string;
+  authorName?: string;
+  voted: boolean;
+};
+
+export type SystemHealthView = {
+  provider: string;
+  providerStatus: 'Healthy' | 'Breaker open' | 'Half-open';
+  breakerState: string;
+  lastCallAgeMs?: number;
+  p95LatencyMs?: number;
+  calibrationVersion: string;
+  calibrationEvents: number;
+  recommendedThreshold?: number;
+  lastNightlyAt?: number;
+  nextNightlyAt?: number;
+  appVersion: string;
+};
 
 export type RemovalReasonView = {
   id: string;

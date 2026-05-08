@@ -87,6 +87,156 @@ textarea {
   line-height: 48px;
 }
 
+.lh-dashboard-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.lh-headline-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lh-section-heading {
+  align-items: start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.lh-chart {
+  align-items: end;
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  height: 180px;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.lh-chart-column {
+  align-items: end;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+}
+
+.lh-chart-bar {
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+  border-radius: 4px 4px 0 0;
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100%;
+  justify-content: flex-start;
+  overflow: hidden;
+  width: 100%;
+}
+
+.lh-chart-bar span {
+  display: block;
+  min-height: 0;
+}
+
+.lh-chart-threshold {
+  border-top: 1px dashed GrayText;
+  left: 0;
+  opacity: 0.65;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  z-index: 1;
+}
+
+.lh-chart-threshold span {
+  background: Canvas;
+  color: GrayText;
+  font-size: 11px;
+  line-height: 14px;
+  padding-right: 6px;
+  position: relative;
+  top: -8px;
+}
+
+.lh-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.lh-chart-legend i {
+  border-radius: 999px;
+  display: inline-block;
+  height: 9px;
+  margin-right: 4px;
+  width: 9px;
+}
+
+.lh-offender-list,
+.lh-feed-list {
+  display: grid;
+  gap: 8px;
+}
+
+.lh-offender-row,
+.lh-feed-row {
+  border-top: 1px solid ButtonBorder;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.2fr) auto auto minmax(0, 1fr);
+  padding: 10px 0;
+}
+
+.lh-row-actions,
+.lh-inline-feedback,
+.lh-feed-meta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lh-row-status {
+  color: GrayText;
+  font-size: 12px;
+  grid-column: 1 / -1;
+  line-height: 16px;
+}
+
+.lh-feed-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lh-health-grid {
+  color: GrayText;
+  display: grid;
+  font-size: 12px;
+  gap: 6px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  line-height: 16px;
+}
+
+.lh-health-tooltip {
+  border: 1px solid ButtonBorder;
+  border-radius: 999px;
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+}
+
+.lh-mobile-only {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .lh-headline-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 480px) {
   .lh-shell {
     padding: 16px 12px 24px;
@@ -163,6 +313,32 @@ textarea {
     display: grid;
     gap: 4px;
     padding-top: 12px;
+  }
+
+  .lh-headline-grid {
+    gap: 8px;
+  }
+
+  .lh-section-heading {
+    display: grid;
+  }
+
+  .lh-chart {
+    gap: 2px;
+    height: 150px;
+  }
+
+  .lh-offender-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lh-row-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lh-mobile-only {
+    display: inline-flex;
   }
 }
 

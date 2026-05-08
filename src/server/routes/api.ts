@@ -34,16 +34,26 @@ import {
 } from '../calibration/storedRecommendation';
 import { shouldShowRecommendation } from '../calibration/recommend';
 import { getEffectiveSettings } from '../settings/effective';
+import { recordDashboardVerdict } from '../dashboard/metrics';
+import { createPanelPost } from '../core/post';
+import { redditPostUrl } from '../menu/actions';
+import { getBreakerState } from '../detection/stage2/breaker';
+import { providerForSetting } from '../settings';
 import type {
   DashboardActionResponse,
   DashboardRecommendationView,
   DashboardResponse,
+  DailyFlagCountView,
   DecrementResponse,
+  HeadlineCardView,
   IncrementResponse,
   InitResponse,
   LighthouseInitResponse,
+  OffenderView,
   PanelActionResponse,
+  RecentDetectionView,
   RemovalReasonsResponse,
+  SystemHealthView,
   VerdictResponse,
   VerdictView,
 } from '../../shared/api';
@@ -55,6 +65,10 @@ type ErrorResponse = {
 };
 
 export const api = new Hono();
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const APP_VERSION = 'v0.4.0';
 
 api.get('/init', async (c) => {
   const { postId } = context;
@@ -168,12 +182,26 @@ api.get('/lighthouse/dashboard', async (c) => {
     const recommendation = stored
       ? await toDashboardRecommendation(subredditName, stored, cfg.flagThreshold)
       : null;
+    const moderator = await requireCurrentModerator();
+    const now = Date.now();
+    const [cards, chart, offenders, recent, health] = await Promise.all([
+      loadHeadlineCards(subredditName, now),
+      loadChart(subredditName, now),
+      loadTopOffenders(subredditName),
+      loadRecentDetections(subredditName, moderator.username, now),
+      loadSystemHealth(subredditName, cfg, stored?.computedAt, recommendation),
+    ]);
 
     return c.json<DashboardResponse>({
       status: 'ok',
       subredditName,
       activeThreshold: cfg.flagThreshold,
       recommendation,
+      cards,
+      chart,
+      offenders,
+      recent,
+      health,
     });
   } catch (error) {
     if (error instanceof AuthorizationError) {
@@ -182,6 +210,74 @@ api.get('/lighthouse/dashboard', async (c) => {
 
     return c.json<DashboardResponse>(
       { status: 'error', message: safeMessage(error, 'Could not load dashboard data.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/open-panel', async (c) => {
+  try {
+    await requireCurrentModerator();
+
+    const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
+    if (!isThingId(body?.contentId)) {
+      return c.json<DashboardActionResponse>(
+        { status: 'error', message: 'Panel request is missing a valid target.' },
+        400,
+      );
+    }
+
+    const panel = await createPanelPost(body.contentId, targetKindFromId(body.contentId));
+    return c.json<DashboardActionResponse & { navigateTo: string }>({
+      status: 'ok',
+      message: 'Opening evidence panel.',
+      navigateTo: redditPostUrl(requireSubredditName(), panel.id),
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not open evidence panel.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/offenders/mod-note', async (c) => {
+  try {
+    await requireCurrentModerator();
+
+    const body = (await c.req.json().catch(() => null)) as {
+      authorName?: unknown;
+      contentId?: unknown;
+    } | null;
+    if (typeof body?.authorName !== 'string' || !isThingId(body.contentId)) {
+      return c.json<DashboardActionResponse>(
+        { status: 'error', message: 'Mod-note request is missing an offender.' },
+        400,
+      );
+    }
+
+    await reddit.addModNote({
+      subreddit: requireSubredditName(),
+      user: body.authorName,
+      note: `Lighthouse: repeated high-confidence flags; latest item ${body.contentId}.`,
+      redditId: body.contentId,
+    });
+
+    return c.json<DashboardActionResponse>({
+      status: 'ok',
+      message: `Mod note added for u/${body.authorName}.`,
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not add offender mod note.') },
       400,
     );
   }
@@ -547,6 +643,188 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
   }
 });
 
+async function loadHeadlineCards(subredditName: string, now: number): Promise<HeadlineCardView[]> {
+  const scored = await countZsetWindow(keys.scored(subredditName), now - THIRTY_DAYS_MS, now);
+  const scoredPrev = await countZsetWindow(
+    keys.scored(subredditName),
+    now - THIRTY_DAYS_MS - SEVEN_DAYS_MS,
+    now - THIRTY_DAYS_MS,
+  );
+  const flagged = await countZsetWindow(keys.flagged(subredditName), now - THIRTY_DAYS_MS, now);
+  const flaggedPrev = await countZsetWindow(
+    keys.flagged(subredditName),
+    now - THIRTY_DAYS_MS - SEVEN_DAYS_MS,
+    now - THIRTY_DAYS_MS,
+  );
+  const [confirmed, confirmedPrev] = await Promise.all([
+    countFeedback(subredditName, 'YES', now - THIRTY_DAYS_MS, now),
+    countFeedback(subredditName, 'YES', now - THIRTY_DAYS_MS - SEVEN_DAYS_MS, now - THIRTY_DAYS_MS),
+  ]);
+  const spendToday =
+    Number((await redis.get(keys.budget(subredditName, todayUtc()))) ?? '0') / 1_000_000;
+
+  return [
+    {
+      id: 'scored30d',
+      label: 'Items scored 30d',
+      value: scored,
+      prevValue: scoredPrev,
+      format: 'count',
+    },
+    {
+      id: 'flagged30d',
+      label: 'Items flagged 30d',
+      value: flagged,
+      prevValue: flaggedPrev,
+      format: 'count',
+    },
+    {
+      id: 'confirmedAi',
+      label: 'Mods confirmed AI',
+      value: confirmed,
+      prevValue: confirmedPrev,
+      format: 'count',
+    },
+    {
+      id: 'budgetToday',
+      label: 'Budget spent today',
+      value: spendToday,
+      prevValue: 0,
+      format: 'currency',
+    },
+  ];
+}
+
+async function loadChart(subredditName: string, now: number): Promise<DailyFlagCountView[]> {
+  const start = startOfUtcDay(now - 29 * 24 * 60 * 60 * 1000);
+  const flaggedRows = await redis.zRange(keys.flagged(subredditName), start, now, {
+    by: 'score',
+  });
+  const feedbackRows = await redis.zRange(keys.feedback(subredditName), start, now, {
+    by: 'score',
+  });
+  const yesByContent = new Set<string>();
+  for (const row of feedbackRows) {
+    const entry = parseFeedbackEntry(row.member);
+    if (entry?.feedback === 'YES') {
+      yesByContent.add(entry.contentId);
+    }
+  }
+
+  const buckets = new Map<string, DailyFlagCountView>();
+  for (let i = 0; i < 30; i += 1) {
+    const day = start + i * 24 * 60 * 60 * 1000;
+    buckets.set(dayKey(day), { date: dayKey(day), confirmedAi: 0, awaitingFeedback: 0 });
+  }
+
+  for (const row of flaggedRows) {
+    const bucket = buckets.get(dayKey(row.score));
+    if (!bucket) {
+      continue;
+    }
+    if (yesByContent.has(row.member)) {
+      bucket.confirmedAi += 1;
+    } else {
+      bucket.awaitingFeedback += 1;
+    }
+  }
+
+  return [...buckets.values()];
+}
+
+async function loadTopOffenders(subredditName: string): Promise<OffenderView[]> {
+  const [rows, rawMeta] = await Promise.all([
+    redis.zRange(keys.offenders(subredditName), 0, 9, {
+      by: 'rank',
+      reverse: true,
+    }),
+    redis.hGetAll(keys.offenderMeta(subredditName)),
+  ]);
+
+  return rows.map((row) => {
+    const meta = parseOffenderMeta(rawMeta[row.member], row.member);
+    return {
+      authorId: row.member,
+      username: meta.authorName,
+      count: row.score,
+      lastFlagAt: meta.lastFlagAt,
+      lastContentId: meta.lastContentId,
+      profileUrl: `https://www.reddit.com/user/${encodeURIComponent(meta.authorName)}/`,
+    };
+  });
+}
+
+async function loadRecentDetections(
+  subredditName: string,
+  moderator: string,
+  now: number,
+): Promise<RecentDetectionView[]> {
+  const [rows, seen] = await Promise.all([
+    redis.zRange(keys.flagged(subredditName), 0, 19, {
+      by: 'rank',
+      reverse: true,
+    }),
+    redis.hGetAll(keys.feedbackSeen(subredditName)),
+  ]);
+
+  const recent: RecentDetectionView[] = [];
+  for (const row of rows) {
+    const verdict = await getVerdict(redis, row.member);
+    if (!verdict) {
+      continue;
+    }
+
+    const metadata = await loadContentMetadata(row.member).catch(() => undefined);
+    recent.push({
+      contentId: row.member,
+      kind: targetKindFromId(row.member),
+      excerpt: excerptFromVerdict(verdict, metadata),
+      pAi: verdict.pAi,
+      ageMs: Math.max(0, now - (metadata?.createdAt ?? verdict.ts)),
+      permalink: verdict.permalink ?? metadata?.permalink,
+      authorName: verdict.authorName ?? metadata?.authorName,
+      voted:
+        seen[feedbackSeenField({ contentId: row.member, moderator, feedback: 'YES' })] !==
+          undefined ||
+        seen[feedbackSeenField({ contentId: row.member, moderator, feedback: 'NO' })] !==
+          undefined ||
+        seen[feedbackSeenField({ contentId: row.member, moderator, feedback: 'UNSURE' })] !==
+          undefined,
+    });
+  }
+
+  return recent;
+}
+
+async function loadSystemHealth(
+  subredditName: string,
+  cfg: Awaited<ReturnType<typeof getEffectiveSettings>>,
+  lastNightlyAt: number | undefined,
+  recommendation: DashboardRecommendationView | null,
+): Promise<SystemHealthView> {
+  const provider = providerForSetting(cfg.llmProvider);
+  const breaker = await getBreakerState(redis, provider.id);
+  const calibrationEvents = await totalCalibrationEvents(subredditName);
+
+  return {
+    provider: provider.model ?? provider.id,
+    providerStatus:
+      breaker.state === 'OPEN'
+        ? 'Breaker open'
+        : breaker.state === 'HALF_OPEN'
+          ? 'Half-open'
+          : 'Healthy',
+    breakerState: `${breaker.state}/${breaker.failures}`,
+    lastCallAgeMs: Math.max(0, Date.now() - breaker.updatedAt),
+    calibrationVersion: `v${Math.max(1, Math.floor(calibrationEvents / 10))}`,
+    calibrationEvents,
+    recommendedThreshold: recommendation?.recommended,
+    lastNightlyAt,
+    nextNightlyAt: nextNightlyUtc(Date.now()),
+    appVersion: APP_VERSION,
+  };
+}
+
 async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
   const content = await loadContentForScoring(contentId);
   const verdict = await score(content.text, {
@@ -576,6 +854,10 @@ async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
   };
 
   await putVerdict(redis, record);
+  if (context.subredditName) {
+    const cfg = await getEffectiveSettings(redis, settings, context.subredditName);
+    await recordDashboardVerdict(redis, context.subredditName, record, cfg.flagThreshold);
+  }
   return record;
 }
 
@@ -619,12 +901,14 @@ async function loadContentMetadata(contentId: string): Promise<{
   authorName: string;
   permalink: string;
   createdAt: number;
+  text: string;
 }> {
   const content = await loadContentForScoring(contentId);
   return {
     authorName: content.authorName,
     permalink: content.permalink,
     createdAt: content.createdAt,
+    text: content.text,
   };
 }
 
@@ -657,6 +941,110 @@ function toVerdictView(
     createdAt: record.createdAt ?? metadata?.createdAt,
     features: record.features,
   };
+}
+
+async function countZsetWindow(key: string, start: number, end: number): Promise<number> {
+  return (await redis.zRange(key, start, end, { by: 'score' })).length;
+}
+
+async function countFeedback(
+  subredditName: string,
+  feedback: 'YES' | 'NO' | 'UNSURE',
+  start: number,
+  end: number,
+): Promise<number> {
+  const rows = await redis.zRange(keys.feedback(subredditName), start, end, { by: 'score' });
+  return rows.filter((row) => parseFeedbackEntry(row.member)?.feedback === feedback).length;
+}
+
+async function totalCalibrationEvents(subredditName: string): Promise<number> {
+  const posteriors = await Promise.all(
+    ['0.65', '0.75', '0.85', '0.95'].map((threshold) =>
+      redis.hGetAll(keys.calibration(subredditName, threshold)),
+    ),
+  );
+
+  return posteriors.reduce((sum, posterior) => {
+    const alpha = Number(posterior.alpha ?? '1');
+    const beta = Number(posterior.beta ?? '1');
+    return sum + Math.max(0, alpha + beta - 2);
+  }, 0);
+}
+
+function parseFeedbackEntry(input: string): { contentId: string; feedback: string } | null {
+  try {
+    const parsed = JSON.parse(input) as { contentId?: unknown; feedback?: unknown };
+    if (typeof parsed.contentId === 'string' && typeof parsed.feedback === 'string') {
+      return { contentId: parsed.contentId, feedback: parsed.feedback };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function parseOffenderMeta(
+  input: string | undefined,
+  fallbackAuthorId: string,
+): { authorName: string; lastFlagAt: number; lastContentId: `t1_${string}` | `t3_${string}` } {
+  if (input) {
+    try {
+      const parsed = JSON.parse(input) as {
+        authorName?: unknown;
+        lastFlagAt?: unknown;
+        lastContentId?: unknown;
+      };
+      return {
+        authorName:
+          typeof parsed.authorName === 'string' && parsed.authorName.trim().length > 0
+            ? parsed.authorName
+            : fallbackAuthorId,
+        lastFlagAt: typeof parsed.lastFlagAt === 'number' ? parsed.lastFlagAt : 0,
+        lastContentId: isThingId(parsed.lastContentId) ? parsed.lastContentId : 't3_unknown',
+      };
+    } catch {
+      // Fall through.
+    }
+  }
+
+  return { authorName: fallbackAuthorId, lastFlagAt: 0, lastContentId: 't3_unknown' };
+}
+
+function excerptFromVerdict(
+  verdict: VerdictRecord,
+  metadata:
+    | {
+        authorName: string;
+        permalink: string;
+        createdAt: number;
+        text?: string;
+      }
+    | undefined,
+): string {
+  const fromEvidence = verdict.evidence.find((item) => item.trim().length > 0);
+  const text = metadata?.text ?? fromEvidence ?? verdict.contentId;
+  return text.replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+function startOfUtcDay(ts: number): number {
+  const date = new Date(ts);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+function dayKey(ts: number): string {
+  return new Date(startOfUtcDay(ts)).toISOString().slice(0, 10);
+}
+
+function todayUtc(): string {
+  return dayKey(Date.now()).replace(/-/g, '');
+}
+
+function nextNightlyUtc(now: number): number {
+  const date = new Date(now);
+  const candidate = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 2, 30);
+
+  return candidate > now ? candidate : candidate + 24 * 60 * 60 * 1000;
 }
 
 async function toDashboardRecommendation(

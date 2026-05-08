@@ -1,6 +1,8 @@
 import { context, redis, settings } from '@devvit/web/server';
 import { score } from '../detection/stage1/pipeline';
 import { DEFAULT_STAGE1_WEIGHTS } from '../detection/stage1/weights';
+import { recordDashboardVerdict } from '../dashboard/metrics';
+import { getEffectiveSettings } from '../settings/effective';
 import { getVerdict, putVerdict } from '../storage/verdicts';
 import type { VerdictRecord, VerdictStage } from '../storage/verdicts';
 
@@ -72,7 +74,7 @@ async function scoreAndPersist(input: {
     subredditName: context.subredditName,
     kind: input.kind,
   });
-  await putVerdict(redis, {
+  const record: VerdictRecord = {
     contentId: input.contentId,
     authorId: input.authorId,
     authorName: input.authorName,
@@ -88,7 +90,9 @@ async function scoreAndPersist(input: {
     costUsd: verdict.costUsd,
     ts: Date.now(),
     features: verdict.featureScores,
-  });
+  };
+  await putVerdict(redis, record);
+  await recordDashboardVerdict(redis, context.subredditName, record, await currentFlagThreshold());
 
   logPersisted(input.contentId, verdict.stage, verdict.pAi, verdict.weightsVersion, input.started);
 }
@@ -135,6 +139,14 @@ function logPersisted(
       latencyMs: Number((now() - started).toFixed(3)),
     }),
   );
+}
+
+async function currentFlagThreshold(): Promise<number> {
+  if (!context.subredditName) {
+    return 0.75;
+  }
+
+  return (await getEffectiveSettings(redis, settings, context.subredditName)).flagThreshold;
 }
 
 function firstString(

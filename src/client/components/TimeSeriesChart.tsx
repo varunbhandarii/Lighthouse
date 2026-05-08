@@ -1,0 +1,77 @@
+import type { DailyFlagCountView } from '../../shared/api';
+import { colors, confidenceColors, radii, spacing, typography } from '../theme';
+
+export function TimeSeriesChart({
+  rows,
+  threshold,
+}: {
+  rows: DailyFlagCountView[];
+  threshold: number;
+}) {
+  const max = Math.max(1, ...rows.map((row) => row.confirmedAi + row.awaitingFeedback));
+  const lineY = Math.max(8, Math.min(92, 100 - threshold * 100));
+
+  return (
+    <section style={sectionStyle} aria-labelledby="lh-chart-title">
+      <div className="lh-section-heading">
+        <div>
+          <h2 id="lh-chart-title" style={{ ...typography.heading, color: colors.ink }}>
+            Daily flags
+          </h2>
+          <p style={{ ...typography.compact, color: colors.muted }}>Last 30 days</p>
+        </div>
+        <p style={{ ...typography.compact, color: colors.muted }}>
+          Current threshold {threshold.toFixed(2)}
+        </p>
+      </div>
+      <div className="lh-chart" role="img" aria-label="30 day stacked bar chart of flags">
+        <div
+          className="lh-chart-threshold"
+          style={{
+            top: `${lineY}%`,
+          }}
+        >
+          <span>threshold</span>
+        </div>
+        {rows.map((row) => {
+          const total = row.confirmedAi + row.awaitingFeedback;
+          const confirmedHeight = (row.confirmedAi / max) * 100;
+          const awaitingHeight = (row.awaitingFeedback / max) * 100;
+          return (
+            <div className="lh-chart-column" key={row.date} title={`${row.date}: ${total} flags`}>
+              <div className="lh-chart-bar">
+                <span
+                  style={{
+                    height: `${awaitingHeight}%`,
+                    background: confidenceColors.orange_65_85,
+                  }}
+                />
+                <span
+                  style={{
+                    height: `${confirmedHeight}%`,
+                    background: confidenceColors.red_85_plus,
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="lh-chart-legend" style={{ ...typography.compact, color: colors.muted }}>
+        <span>
+          <i style={{ background: confidenceColors.red_85_plus }} /> confirmed AI
+        </span>
+        <span>
+          <i style={{ background: confidenceColors.orange_65_85 }} /> awaiting feedback
+        </span>
+      </div>
+    </section>
+  );
+}
+
+const sectionStyle = {
+  background: colors.surface,
+  border: `1px solid ${colors.line}`,
+  borderRadius: radii.md,
+  padding: spacing.lg,
+};
