@@ -1,0 +1,68 @@
+# Calibration
+
+Lighthouse keeps calibration local to each subreddit. Moderator feedback changes a small Beta-Bernoulli posterior for each candidate flag threshold.
+
+## Candidate Thresholds
+
+The tracked thresholds are `0.65`, `0.75`, `0.85`, and `0.95`.
+
+For each `(subreddit, threshold)` pair, Redis stores:
+
+- `alpha`: confirmed AI count plus the `+1` prior
+- `beta`: false-positive count plus the `+1` prior
+- `updatedAt`: last update timestamp in milliseconds
+
+The Redis key is `lh:cal:{sub}:{threshold}`.
+
+## Feedback Updates
+
+`YES` means the moderator agrees that the flagged item was AI-like enough to count as a true positive. `NO` means it was a false positive. `UNSURE` is retained in the feedback log but does not move calibration.
+
+A single feedback event updates every threshold that the verdict crossed:
+
+| Verdict score | Feedback | Updated thresholds             |
+| ------------: | -------- | ------------------------------ |
+|        `0.66` | `NO`     | `0.65`                         |
+|        `0.92` | `YES`    | `0.65`, `0.75`, `0.85`         |
+|        `0.96` | `YES`    | `0.65`, `0.75`, `0.85`, `0.95` |
+|        `0.92` | `UNSURE` | none                           |
+
+This lets the later recommender ask, "At this threshold, how often did mods agree?"
+
+## Worked Example
+
+Start with the prior:
+
+```text
+Beta(alpha=1, beta=1)
+```
+
+Suppose `r/LighthouseLab` receives:
+
+- five `YES` feedback events on items with `p(AI) >= 0.75`
+- two `NO` feedback events on items with `p(AI) >= 0.75`
+
+The posterior at threshold `0.75` becomes:
+
+```text
+alpha = 1 + 5 = 6
+beta  = 1 + 2 = 3
+mean precision = 6 / (6 + 3) = 0.667
+```
+
+The `+1/+1` prior prevents tiny samples from producing overconfident recommendations.
+
+## Credible Bound
+
+For ranking candidate thresholds, Lighthouse computes the lower 95% bound of the Beta posterior. The implementation uses a regularized incomplete beta CDF and bisection:
+
+```text
+lower = inverseBetaCdf(0.025, alpha, beta)
+```
+
+Known checks:
+
+- `Beta(8, 2)` lower bound is around `0.49`
+- `Beta(80, 20)` lower bound is around `0.71`
+
+Small samples still remain too uncertain, so the recommender should require enough feedback before surfacing a threshold change.

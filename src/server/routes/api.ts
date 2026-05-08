@@ -19,6 +19,7 @@ import {
   isThingId,
   normalizeRemovalReasons,
 } from '../actions/panelActions';
+import { bumpPosteriorsForFeedback } from '../calibration/posterior';
 import type {
   DecrementResponse,
   IncrementResponse,
@@ -219,6 +220,7 @@ api.post('/lighthouse/actions/feedback', async (c) => {
       member: JSON.stringify(entry),
       score: entry.ts,
     });
+    await bumpPosteriorsForFeedback(redis, subredditName, verdict.pAi, body.feedback, ts);
 
     return c.json<PanelActionResponse>({
       status: 'ok',

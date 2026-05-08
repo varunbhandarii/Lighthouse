@@ -33,7 +33,7 @@ All Lighthouse Redis keys are reserved under the `lh:` prefix.
 | `lh:metrics:{sub}:{yyyymmdd}:stage2_provider_failure` | Counter     | Daily Stage 2 provider call failures; TTL 36 hours.         |
 | `lh:budget:{sub}:{yyyymmdd}`                          | Counter     | Daily Stage 2 USD spend multiplied by 1,000,000.            |
 | `lh:breaker:{providerId}`                             | String/JSON | Stage 2 provider circuit-breaker state; TTL cooldown.       |
-| `lh:cal:{sub}:{thr}`                                  | Hash        | Beta posterior `(alpha, beta)` per threshold.               |
+| `lh:cal:{sub}:{thr}`                                  | Hash        | Beta posterior `alpha`, `beta`, `updatedAt` per threshold.  |
 | `lh:fb:{sub}`                                         | Sorted Set  | Feedback events, with timestamp as score.                   |
 | `lh:fb_seen:{sub}`                                    | Hash        | Per-moderator feedback dedupe fields.                       |
 | `lh:flagged:{sub}`                                    | Sorted Set  | Flagged content IDs, with `p(AI)` as score.                 |
