@@ -220,6 +220,13 @@ textarea {
   padding: 8px 0;
 }
 
+.lh-offender-user,
+.lh-offender-count,
+.lh-offender-age {
+  min-width: 0;
+  white-space: nowrap;
+}
+
 .lh-row-actions,
 .lh-inline-feedback,
 .lh-feed-meta {
@@ -227,6 +234,30 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.lh-dashboard-pair .lh-offender-row {
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lh-dashboard-pair .lh-offender-user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lh-dashboard-pair .lh-offender-count {
+  justify-self: end;
+}
+
+.lh-dashboard-pair .lh-offender-age {
+  color: var(--lh-muted);
+  grid-column: 1;
+}
+
+.lh-dashboard-pair .lh-row-actions {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .lh-row-status {

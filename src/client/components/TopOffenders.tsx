@@ -73,13 +73,14 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
     <div className="lh-offender-row">
       <button
         type="button"
+        className="lh-offender-user"
         onClick={() => navigateTo(offender.profileUrl)}
         style={{ ...linkButtonStyle, color: colors.ink, paddingLeft: 0 }}
       >
         u/{offender.username}
       </button>
-      <span>{offender.count} in 30d</span>
-      <span>{relativeTime(offender.lastFlagAt)}</span>
+      <span className="lh-offender-count">{offender.count} in 30d</span>
+      <span className="lh-offender-age">{relativeTime(offender.lastFlagAt)}</span>
       <div className="lh-row-actions">
         <button
           type="button"
