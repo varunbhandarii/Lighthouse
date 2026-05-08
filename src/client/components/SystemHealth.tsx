@@ -82,7 +82,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: `${spacing.sm}px ${spacing.md}px`,
+  padding: `${spacing.xs}px ${spacing.sm}px`,
 };
 
 const linkStyle = {

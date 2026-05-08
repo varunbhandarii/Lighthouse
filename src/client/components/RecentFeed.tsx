@@ -129,7 +129,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: `${spacing.sm}px ${spacing.md}px`,
+  padding: `${spacing.xs}px ${spacing.sm}px`,
 };
 
 const excerptButtonStyle = {
@@ -145,8 +145,8 @@ const smallButtonStyle = {
   border: `1px solid ${colors.line}`,
   borderRadius: radii.pill,
   color: colors.ink,
-  minHeight: 32,
-  padding: `${spacing.xs}px ${spacing.sm}px`,
+  minHeight: 28,
+  padding: `2px ${spacing.sm}px`,
 };
 
 const linkStyle = {

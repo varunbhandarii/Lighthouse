@@ -113,7 +113,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: `${spacing.sm}px ${spacing.md}px`,
+  padding: `${spacing.xs}px ${spacing.sm}px`,
 };
 
 const smallButtonStyle = {
@@ -121,7 +121,7 @@ const smallButtonStyle = {
   border: `1px solid ${colors.line}`,
   borderRadius: radii.pill,
   color: colors.ink,
-  minHeight: 32,
+  minHeight: 28,
   padding: `${spacing.xs}px ${spacing.sm}px`,
 };
 
