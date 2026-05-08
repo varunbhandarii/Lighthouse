@@ -57,7 +57,7 @@ textarea {
 .lh-shell {
   min-width: 0;
   overflow-x: hidden;
-  padding: clamp(14px, 3vw, 22px);
+  padding: 10px 12px 14px;
 }
 
 .lh-panel {
@@ -112,12 +112,12 @@ textarea {
 
 .lh-dashboard-stack {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .lh-headline-grid {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -126,7 +126,7 @@ textarea {
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .lh-chart {
@@ -134,7 +134,7 @@ textarea {
   display: grid;
   gap: 4px;
   grid-template-columns: repeat(30, minmax(0, 1fr));
-  height: 140px;
+  height: 92px;
   min-width: 0;
   overflow: hidden;
   position: relative;
@@ -187,7 +187,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .lh-chart-legend i {
@@ -210,7 +210,7 @@ textarea {
   display: grid;
   gap: 8px 12px;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
-  padding: 12px 0;
+  padding: 10px 0;
 }
 
 .lh-row-actions,
@@ -235,7 +235,7 @@ textarea {
 
 .lh-feed-excerpt {
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   display: -webkit-box;
   overflow: hidden;
 }
@@ -291,7 +291,7 @@ textarea {
 
 @media (max-width: 480px) {
   .lh-shell {
-    padding: 16px 12px 24px;
+    padding: 10px 10px 16px;
   }
 
   .lh-panel {
@@ -378,7 +378,7 @@ textarea {
 
   .lh-chart {
     gap: 2px;
-    height: 120px;
+    height: 96px;
   }
 
   .lh-offender-row {

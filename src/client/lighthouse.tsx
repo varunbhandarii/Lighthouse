@@ -75,7 +75,7 @@ function DashboardPlaceholder() {
   const { data, status, error, refresh } = useDashboardData();
 
   return (
-    <Shell title="Lighthouse Dashboard" eyebrow="Moderator workspace">
+    <Shell title="Lighthouse Dashboard" eyebrow="Moderator workspace" showHeader={false}>
       {status === 'loading' ? (
         <EmptyState title="Loading dashboard" body="Gathering the latest subreddit signals." />
       ) : null}
@@ -220,33 +220,37 @@ function Shell({
   title,
   eyebrow,
   children,
+  showHeader = true,
 }: {
   title: string;
   eyebrow?: string;
   children: ReactNode;
+  showHeader?: boolean;
 }) {
   return (
     <main
-      className="lh-shell min-h-screen"
+      className="lh-shell"
       style={{
         background: 'var(--lh-shell)',
         color: colors.ink,
       }}
     >
-      <div className="mx-auto w-full" style={{ maxWidth: 1040 }}>
-        <header
-          className="flex flex-wrap items-center justify-between"
-          style={{ gap: spacing.md, marginBottom: spacing.xl }}
-        >
-          <div>
-            {eyebrow ? (
-              <p style={{ ...typography.compact, color: colors.muted, marginBottom: spacing.xs }}>
-                {eyebrow}
-              </p>
-            ) : null}
-            <h1 style={{ ...typography.heading, color: colors.ink }}>{title}</h1>
-          </div>
-        </header>
+      <div className="mx-auto w-full" style={{ maxWidth: 980 }}>
+        {showHeader ? (
+          <header
+            className="flex flex-wrap items-center justify-between"
+            style={{ gap: spacing.md, marginBottom: spacing.md }}
+          >
+            <div>
+              {eyebrow ? (
+                <p style={{ ...typography.compact, color: colors.muted, marginBottom: spacing.xs }}>
+                  {eyebrow}
+                </p>
+              ) : null}
+              <h1 style={{ ...typography.heading, color: colors.ink }}>{title}</h1>
+            </div>
+          </header>
+        ) : null}
         {children}
       </div>
     </main>

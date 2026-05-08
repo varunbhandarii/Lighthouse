@@ -12,11 +12,11 @@ export function HeadlineCards({ cards }: { cards: HeadlineCardView[] }) {
             border: `1px solid ${colors.line}`,
             borderRadius: radii.md,
             minWidth: 0,
-            padding: spacing.md,
+            padding: `${spacing.sm}px ${spacing.md}px`,
           }}
         >
           <p style={{ ...typography.compact, color: colors.muted }}>{card.label}</p>
-          <p style={{ fontSize: 26, fontWeight: 800, lineHeight: '30px', marginTop: spacing.xs }}>
+          <p style={{ fontSize: 24, fontWeight: 800, lineHeight: '28px', marginTop: 2 }}>
             {formatValue(card)}
           </p>
           <Delta current={card.value} previous={card.prevValue} />
@@ -44,7 +44,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
       style={{
         ...typography.compact,
         color: tone,
-        marginTop: spacing.xs,
+        marginTop: 2,
       }}
     >
       <span aria-hidden="true">{arrow === 'up' ? '+' : arrow === 'down' ? '-' : '-'}</span> {label}

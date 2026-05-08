@@ -129,7 +129,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: spacing.md,
+  padding: `${spacing.sm}px ${spacing.md}px`,
 };
 
 const excerptButtonStyle = {
