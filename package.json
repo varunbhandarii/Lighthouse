@@ -33,6 +33,8 @@
     "cache:metrics": "tsx scripts/cache-metrics.ts",
     "dashboard:seed-content": "node scripts/dashboard-seed-content.mjs",
     "validation:seed-feedback": "tsx scripts/seed-feedback.ts",
+    "loadtest:build-corpus": "tsx scripts/build-replay-corpus.ts",
+    "loadtest:replay": "tsx scripts/loadtest-replay.ts",
     "live:prepare": "tsx scripts/live-test.ts prepare",
     "live:report": "tsx scripts/live-test.ts report"
   },

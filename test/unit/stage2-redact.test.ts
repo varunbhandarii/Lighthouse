@@ -7,8 +7,18 @@ describe('stage2 PII redaction', () => {
     ['url', 'Read https://example.com/path?q=1 now', 'Read [URL] now'],
     ['http url', 'Old link http://example.org/test.', 'Old link [URL]'],
     ['subreddit', 'Crosspost this to r/AskHistorians today', 'Crosspost this to [SUB] today'],
+    [
+      'short subreddit fragment',
+      'The sentence was cut after r/h',
+      'The sentence was cut after [SUB]',
+    ],
     ['slash subreddit', 'I saw it in /r/changemyview yesterday', 'I saw it in [SUB] yesterday'],
     ['username', 'Thanks u/Helpful_User for the context', 'Thanks [USER] for the context'],
+    [
+      'short username fragment',
+      'The sentence was cut after u/ab',
+      'The sentence was cut after [USER]',
+    ],
     ['slash username', 'Ask /u/name-with-dash about it', 'Ask [USER] about it'],
     ['email', 'Reach me at person.name+tag@example.co.uk', 'Reach me at [EMAIL]'],
     [
@@ -27,7 +37,7 @@ describe('stage2 PII redaction', () => {
   });
 
   it('throws if a future redaction gap leaves outbound markers behind', () => {
-    expect(() => assertNoOutboundPii('still has u/ab')).toThrow(
+    expect(() => assertNoOutboundPii('still has u/')).toThrow(
       'Redacted Stage 2 body still contains outbound PII markers',
     );
   });
