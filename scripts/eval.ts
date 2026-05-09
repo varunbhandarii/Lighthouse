@@ -706,7 +706,7 @@ function uniqueSortedThresholds(values: readonly number[]): number[] {
 
 function reportBasename(extension: 'csv' | 'md'): string {
   if (runStage2 && TARGET_THRESHOLD === 0.75) {
-    return `phase4-default-threshold.${extension}`;
+    return `default-threshold.${extension}`;
   }
 
   return `phase2-eval.${extension}`;
