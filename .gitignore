@@ -16,6 +16,7 @@ test/reports/phase2-eval.csv
 test/reports/live-test*.log
 test/reports/live-test-report.json
 test/reports/loadtest-cache.json
+test/reports/edge-test-cache.json
 
 # Local Phase 0 helper binaries; regenerate with scripts/install-local-tools.ps1.
 tools/bin/

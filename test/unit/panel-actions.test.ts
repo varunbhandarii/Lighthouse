@@ -3,6 +3,7 @@ import {
   buildFeedbackEntry,
   buildRemovalModNote,
   buildUserModNote,
+  classifyModeratorActionError,
   defaultRemovalReasonId,
   feedbackSeenField,
   isModeratorFeedback,
@@ -86,5 +87,27 @@ describe('panel actions', () => {
     expect(removalReasonPreview({ message: 'Your {kind} was removed.' }, 'comment')).toBe(
       'Your comment was removed.',
     );
+  });
+
+  it('maps known Reddit action errors to moderator-friendly messages', () => {
+    expect(classifyModeratorActionError(new Error('ITEM_REMOVED'), 'remove')).toEqual({
+      status: 'ok',
+      message: 'This item was already removed.',
+    });
+
+    expect(classifyModeratorActionError(new Error('INVALID_ARGUMENT'), 'mod-note')).toEqual({
+      status: 'error',
+      message: 'Reddit could not find a valid target for that action.',
+    });
+
+    expect(classifyModeratorActionError(new Error('thread locked'), 'remove')).toEqual({
+      status: 'error',
+      message: 'This thread is locked. The item may need to be handled from Reddit mod tools.',
+    });
+
+    expect(classifyModeratorActionError(new Error('opaque upstream failure'), 'approve')).toEqual({
+      status: 'error',
+      message: 'Reddit returned an error. This may have already been moderated.',
+    });
   });
 });

@@ -1,0 +1,254 @@
+{
+  "rows": [
+    {
+      "id": "edge_001",
+      "case": "very-long",
+      "stage": "STAGE_1_2",
+      "pAi": 0.7705145548936905,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 8192,
+      "latencyMs": 14.19539999999995,
+      "passed": true
+    },
+    {
+      "id": "edge_002",
+      "case": "empty-body",
+      "stage": "SKIPPED_TOO_SHORT",
+      "pAi": 0.23734528738849187,
+      "stored": true,
+      "stage2Calls": 0,
+      "maxLlmContentChars": 0,
+      "latencyMs": 0.47200000000003683,
+      "passed": true
+    },
+    {
+      "id": "edge_003",
+      "case": "whitespace-only",
+      "stage": "SKIPPED_TOO_SHORT",
+      "pAi": 0.23734528738849187,
+      "stored": true,
+      "stage2Calls": 0,
+      "maxLlmContentChars": 0,
+      "latencyMs": 0.22500000000002274,
+      "passed": true
+    },
+    {
+      "id": "edge_004",
+      "case": "single-emoji",
+      "stage": "SKIPPED_TOO_SHORT",
+      "pAi": 0.24301515422520095,
+      "stored": true,
+      "stage2Calls": 0,
+      "maxLlmContentChars": 0,
+      "latencyMs": 0.4853999999999701,
+      "passed": true
+    },
+    {
+      "id": "edge_005",
+      "case": "code-block",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5253240381057535,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 2153,
+      "latencyMs": 0.8103000000000407,
+      "passed": true
+    },
+    {
+      "id": "edge_006",
+      "case": "markdown-table",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5253240381057535,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 188,
+      "latencyMs": 0.5353999999999814,
+      "passed": true
+    },
+    {
+      "id": "edge_007",
+      "case": "quoted-reply",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5067647454452432,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 217,
+      "latencyMs": 0.4678000000000111,
+      "passed": true
+    },
+    {
+      "id": "edge_008",
+      "case": "url-heavy",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5101665740427529,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 90,
+      "latencyMs": 0.6344999999999459,
+      "passed": true
+    },
+    {
+      "id": "edge_009",
+      "case": "spoiler-tags",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5812609451070061,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 144,
+      "latencyMs": 0.7437000000000467,
+      "passed": true
+    },
+    {
+      "id": "edge_010",
+      "case": "japanese",
+      "stage": "STAGE_1_2",
+      "pAi": 0.44343224812061377,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 200,
+      "latencyMs": 0.5774000000000115,
+      "passed": true
+    },
+    {
+      "id": "edge_011",
+      "case": "russian",
+      "stage": "STAGE_1_2",
+      "pAi": 0.44343224812061377,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 200,
+      "latencyMs": 0.3499999999999659,
+      "passed": true
+    },
+    {
+      "id": "edge_012",
+      "case": "arabic",
+      "stage": "STAGE_1_2",
+      "pAi": 0.44343224812061377,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 200,
+      "latencyMs": 0.39850000000001273,
+      "passed": true
+    },
+    {
+      "id": "edge_013",
+      "case": "mixed-script",
+      "stage": "STAGE_1_2",
+      "pAi": 0.44582678160455214,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 129,
+      "latencyMs": 0.7586999999999762,
+      "passed": true
+    },
+    {
+      "id": "edge_014",
+      "case": "deleted-author",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5269162755557959,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 170,
+      "latencyMs": 0.5755000000000337,
+      "passed": true
+    },
+    {
+      "id": "edge_015",
+      "case": "locked-thread",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5101665740427529,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 168,
+      "latencyMs": 0.35019999999997253,
+      "passed": true
+    },
+    {
+      "id": "edge_016",
+      "case": "banned-user-content",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5287220750454529,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 159,
+      "latencyMs": 0.3066000000000031,
+      "passed": true
+    },
+    {
+      "id": "edge_017",
+      "case": "many-edits",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5269162755557959,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 173,
+      "latencyMs": 0.2869999999999777,
+      "passed": true
+    },
+    {
+      "id": "edge_018",
+      "case": "self-quote",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5238607598257978,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 214,
+      "latencyMs": 0.3059000000000083,
+      "passed": true
+    },
+    {
+      "id": "edge_019",
+      "case": "removed-by-automod",
+      "stage": "STAGE_1_2",
+      "pAi": 0.5312322429046069,
+      "stored": true,
+      "stage2Calls": 1,
+      "maxLlmContentChars": 153,
+      "latencyMs": 0.24049999999999727,
+      "passed": true
+    },
+    {
+      "id": "edge_020",
+      "case": "crosspost-short-selftext",
+      "stage": "SKIPPED_TOO_SHORT",
+      "pAi": 0.25204520983503437,
+      "stored": true,
+      "stage2Calls": 0,
+      "maxLlmContentChars": 0,
+      "latencyMs": 0.20300000000003138,
+      "passed": true
+    }
+  ],
+  "actionDrill": [
+    {
+      "id": "removed-comment",
+      "behavior": "Apply removal reason after AutoMod already removed a comment",
+      "expected": "ok toast",
+      "actual": "ok: This item was already removed.",
+      "passed": true
+    },
+    {
+      "id": "deleted-post-note",
+      "behavior": "Add mod note after original author deletes the post",
+      "expected": "note added",
+      "actual": "1 note",
+      "passed": true
+    },
+    {
+      "id": "locked-thread-remove",
+      "behavior": "Apply removal reason after another mod locks the thread",
+      "expected": "removal still works",
+      "actual": "1 remove call",
+      "passed": true
+    },
+    {
+      "id": "duplicate-manual-note",
+      "behavior": "Manual mod note after Lighthouse auto-added one",
+      "expected": "second note added",
+      "actual": "2 notes",
+      "passed": true
+    }
+  ]
+}

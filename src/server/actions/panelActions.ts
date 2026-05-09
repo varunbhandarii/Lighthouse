@@ -20,6 +20,13 @@ export interface RemovalReasonView {
   aiRelated: boolean;
 }
 
+export type ModeratorActionKind = 'remove' | 'approve' | 'mod-note';
+
+export interface FriendlyActionError {
+  status: 'ok' | 'error';
+  message: string;
+}
+
 export function buildFeedbackEntry(input: {
   verdict: VerdictRecord;
   moderator: string;
@@ -93,6 +100,42 @@ export function isThingId(input: unknown): input is `t1_${string}` | `t3_${strin
   return typeof input === 'string' && (input.startsWith('t1_') || input.startsWith('t3_'));
 }
 
+export function classifyModeratorActionError(
+  error: unknown,
+  action: ModeratorActionKind,
+): FriendlyActionError {
+  const text = errorText(error);
+
+  if (/ITEM_REMOVED|already\s+removed|removed\s+already|previously\s+removed/i.test(text)) {
+    return {
+      status: action === 'remove' ? 'ok' : 'error',
+      message:
+        action === 'remove'
+          ? 'This item was already removed.'
+          : 'This item was already removed. The note may need to be added from Reddit mod tools.',
+    };
+  }
+
+  if (/LOCKED|thread\s+locked/i.test(text)) {
+    return {
+      status: 'error',
+      message: 'This thread is locked. The item may need to be handled from Reddit mod tools.',
+    };
+  }
+
+  if (/INVALID_ARGUMENT|NOT_FOUND|404|deleted/i.test(text)) {
+    return {
+      status: 'error',
+      message: 'Reddit could not find a valid target for that action.',
+    };
+  }
+
+  return {
+    status: 'error',
+    message: 'Reddit returned an error. This may have already been moderated.',
+  };
+}
+
 function isAiRelatedRemovalReason(reason: { title: string; message: string }): boolean {
   return /\b(ai|llm|bot|automated|generated|synthetic)\b/i.test(
     `${reason.title} ${reason.message}`,
@@ -101,4 +144,20 @@ function isAiRelatedRemovalReason(reason: { title: string; message: string }): b
 
 function truncateForRemovalNote(input: string): string {
   return input.length > 100 ? input.slice(0, 97).trimEnd() + '...' : input;
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof Error) {
+    return `${error.name} ${error.message}`;
+  }
+
+  if (typeof error === 'object' && error !== null) {
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return String(error);
+    }
+  }
+
+  return String(error);
 }

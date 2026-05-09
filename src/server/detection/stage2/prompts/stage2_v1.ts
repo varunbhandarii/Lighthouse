@@ -1,4 +1,5 @@
 import { DEFAULT_DETECTION_SETTINGS } from '../../../settings/defaults';
+import { NORMALIZE_MAX_CHARS } from '../cache/normalize';
 import { assertNoOutboundPii, redact } from '../redact';
 
 export const PROMPT_VERSION = 'stage2_v1';
@@ -16,6 +17,7 @@ Decision standard:
 - Treat abrupt truncation, polished fragments that end mid-clause, and completion-like artifacts as AI evidence when the surrounding language is generic or neatly expository.
 - For relationship advice, do not over-credit first-person pain. AI often simulates conflict using therapy-coded abstractions such as boundaries, sanctuary, insecurity, communication, and validation.
 - For historical answers, formal register is normal, but AI evidence includes compressed textbook cadence, tidy causal framing, grand abstractions, and phrases that sound generated rather than sourced.
+- The input may be in any language or script. Evaluate language-agnostic signals without treating non-English text as suspicious by itself.
 - Evidence phrases must be copied verbatim from the input content. Do not paraphrase evidence.
 - Evidence must be short fragments, not full sentences or full questions. Prefer 3 to 12 words and stay under 120 characters per item.
 - Do not penalize ESL writing, neurodivergent style, autistic literalness, formal academic register, careful grammar, or topic expertise.
@@ -82,7 +84,7 @@ export function buildPrompt(
   const shareSubreddit =
     options.shareSubredditWithLlm ?? DEFAULT_DETECTION_SETTINGS.shareSubredditWithLlm;
   const subreddit = shareSubreddit ? normalizeSubreddit(sub) : '[REDACTED]';
-  const redactedBody = redact(body);
+  const redactedBody = redact(body).slice(0, NORMALIZE_MAX_CHARS);
   assertNoOutboundPii(redactedBody);
 
   return `${SYSTEM_PROMPT}

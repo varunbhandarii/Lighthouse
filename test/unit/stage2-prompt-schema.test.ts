@@ -6,6 +6,7 @@ import {
   PROMPT_VERSION,
   SYSTEM_PROMPT,
 } from '../../src/server/detection/stage2/prompts';
+import { NORMALIZE_MAX_CHARS } from '../../src/server/detection/stage2/cache/normalize';
 import {
   extractJsonObject,
   parseStage2ResponseText,
@@ -35,6 +36,14 @@ describe('stage2 prompt v1', () => {
     expect(prompt).not.toContain('u/Example');
     expect(prompt).not.toContain('https://example.com');
     expect(prompt).toContain('Reply with JSON only.');
+  });
+
+  it('limits prompt content to the cache-normalized maximum', () => {
+    const prompt = buildPrompt('a'.repeat(NORMALIZE_MAX_CHARS + 500), 'post', 'testsub');
+    const matches = [...prompt.matchAll(/content: <<<([\s\S]*?)>>>/g)];
+    const content = matches.at(-1)?.[1] ?? '';
+
+    expect(content).toHaveLength(NORMALIZE_MAX_CHARS);
   });
 
   it('can hide subreddit context for later settings support', () => {

@@ -14,6 +14,7 @@ import {
   buildFeedbackEntry,
   buildRemovalModNote,
   buildUserModNote,
+  classifyModeratorActionError,
   defaultRemovalReasonId,
   feedbackSeenField,
   isModeratorFeedback,
@@ -668,10 +669,12 @@ api.post('/lighthouse/actions/remove', async (c) => {
       return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
     }
 
-    return c.json<PanelActionResponse>(
-      { status: 'error', message: safeMessage(error, 'Could not remove this item.') },
-      400,
-    );
+    const friendly = classifyModeratorActionError(error, 'remove');
+    if (friendly.status === 'ok') {
+      return c.json<PanelActionResponse>(friendly);
+    }
+
+    return c.json<PanelActionResponse>(friendly, 400);
   }
 });
 
@@ -703,10 +706,7 @@ api.post('/lighthouse/actions/approve', async (c) => {
       return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
     }
 
-    return c.json<PanelActionResponse>(
-      { status: 'error', message: safeMessage(error, 'Could not undo removal.') },
-      400,
-    );
+    return c.json<PanelActionResponse>(classifyModeratorActionError(error, 'approve'), 400);
   }
 });
 
@@ -761,10 +761,7 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
       return c.json<PanelActionResponse>({ status: 'error', message: error.message }, 403);
     }
 
-    return c.json<PanelActionResponse>(
-      { status: 'error', message: safeMessage(error, 'Could not add a mod note.') },
-      400,
-    );
+    return c.json<PanelActionResponse>(classifyModeratorActionError(error, 'mod-note'), 400);
   }
 });
 
