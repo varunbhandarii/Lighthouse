@@ -60,6 +60,13 @@
         "endpoint": "/internal/menu/recompute-threshold"
       },
       {
+        "label": "Lighthouse: Install removal reasons",
+        "description": "Install Lighthouse's suggested removal-reason templates.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/install-removal-reasons"
+      },
+      {
         "label": "Seed Lighthouse Live Test",
         "description": "Submit the curated live-test packet.",
         "location": "subreddit",

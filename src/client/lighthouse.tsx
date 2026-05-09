@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import './index.css';
 
+import { navigateTo } from '@devvit/web/client';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -102,6 +103,12 @@ function DashboardPlaceholder() {
       ) : null}
       {data ? (
         <div className="lh-dashboard-stack">
+          <RemovalReasonSetup
+            manageUrl={data.removalReasonManageUrl}
+            prompt={data.removalReasonPrompt}
+            subredditName={data.subredditName}
+            onChanged={refresh}
+          />
           <HeadlineCards cards={data.cards} />
           <div className="lh-dashboard-pair">
             <TimeSeriesChart rows={data.chart} threshold={data.activeThreshold} />
@@ -112,6 +119,74 @@ function DashboardPlaceholder() {
         </div>
       ) : null}
     </Shell>
+  );
+}
+
+function RemovalReasonSetup({
+  manageUrl,
+  prompt,
+  subredditName,
+  onChanged,
+}: {
+  manageUrl: string;
+  prompt: RemovalReasonPromptView | null;
+  subredditName: string;
+  onChanged: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function install() {
+    setPending(true);
+    const response = await fetch('/api/lighthouse/dashboard/removal-reasons/install', {
+      method: 'POST',
+    });
+    const body = (await response.json()) as DashboardActionResponse;
+    setPending(false);
+    setMessage(body.message);
+    if (body.status === 'ok') {
+      onChanged();
+    }
+  }
+
+  return (
+    <section
+      style={{
+        background: colors.surface,
+        border: `1px solid ${colors.line}`,
+        borderRadius: radii.md,
+        padding: `${spacing.xs}px ${spacing.sm}px`,
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between" style={{ gap: spacing.sm }}>
+        <div>
+          <h2 style={{ ...typography.heading, color: colors.ink }}>Removal reasons</h2>
+          <p style={{ ...typography.compact, color: colors.muted }}>
+            {prompt
+              ? `Install Lighthouse's two suggested templates for r/${subredditName}.`
+              : 'Lighthouse templates are installed or the prompt was dismissed. You can retry anytime.'}
+          </p>
+          {message ? (
+            <p role="status" style={{ ...typography.compact, color: colors.muted, marginTop: 4 }}>
+              {message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap" style={{ gap: spacing.sm }}>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => void install()}
+            style={primaryButtonStyle}
+          >
+            {pending ? 'Installing...' : 'Install'}
+          </button>
+          <button type="button" onClick={() => navigateTo(manageUrl)} style={secondaryButtonStyle}>
+            Manage
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 

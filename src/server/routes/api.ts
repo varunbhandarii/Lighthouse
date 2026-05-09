@@ -204,6 +204,7 @@ api.get('/lighthouse/dashboard', async (c) => {
       activeThreshold: cfg.flagThreshold,
       recommendation,
       removalReasonPrompt,
+      removalReasonManageUrl: `https://www.reddit.com/r/${subredditName}/about/removal`,
       cards,
       chart,
       offenders,

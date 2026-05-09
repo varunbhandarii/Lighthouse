@@ -8,6 +8,7 @@ import { recordDashboardVerdict } from '../dashboard/metrics';
 import { DASHBOARD_SEED_COMMENTS, DASHBOARD_SEED_POSTS } from '../dashboard/seedContent';
 import { score } from '../detection/stage1/pipeline';
 import { openDashboardFromMenu, openInspectionFromMenu } from '../menu/actions';
+import { installSuggestedRemovalReasons } from '../actions/removalReasons';
 import { apiKeyForSettings, providerForSetting } from '../settings';
 import { getEffectiveSettings } from '../settings/effective';
 import { keys } from '../storage/keys';
@@ -188,6 +189,38 @@ menu.post('/recompute-threshold', async (c) => {
     },
     200,
   );
+});
+
+menu.post('/install-removal-reasons', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = context.subredditName;
+    if (!subredditName) {
+      return c.json<UiResponse>({ showToast: 'Could not find subreddit context.' }, 400);
+    }
+
+    const result = await installSuggestedRemovalReasons({
+      redis,
+      reddit,
+      subredditName,
+      actor: `u/${moderator.username}`,
+    });
+    const text =
+      result.installed.length > 0
+        ? `Installed ${result.installed.length} Lighthouse removal reason${result.installed.length === 1 ? '' : 's'}.`
+        : 'Lighthouse removal reasons are already installed.';
+
+    return c.json<UiResponse>({ showToast: { text, appearance: 'success' } }, 200);
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    return c.json<UiResponse>(
+      { showToast: `Could not install removal reasons: ${safeErrorMessage(error)}` },
+      400,
+    );
+  }
 });
 
 menu.post('/seed-live-test', async (c) => {

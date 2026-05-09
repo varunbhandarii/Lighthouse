@@ -98,6 +98,7 @@ export type DashboardResponse =
       activeThreshold: number;
       recommendation: DashboardRecommendationView | null;
       removalReasonPrompt: RemovalReasonPromptView | null;
+      removalReasonManageUrl: string;
       cards: HeadlineCardView[];
       chart: DailyFlagCountView[];
       offenders: OffenderView[];
