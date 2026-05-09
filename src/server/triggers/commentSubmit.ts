@@ -1,4 +1,5 @@
-import { context, redis, settings } from '@devvit/web/server';
+import { context, reddit, redis, settings } from '@devvit/web/server';
+import { maybeCreateAutoModNote } from '../actions/autoModNotes';
 import { score } from '../detection/stage1/pipeline';
 import { DEFAULT_STAGE1_WEIGHTS } from '../detection/stage1/weights';
 import { recordDashboardVerdict } from '../dashboard/metrics';
@@ -92,7 +93,23 @@ async function scoreAndPersist(input: {
     features: verdict.featureScores,
   };
   await putVerdict(redis, record);
-  await recordDashboardVerdict(redis, context.subredditName, record, await currentFlagThreshold());
+  const cfg = await currentSettings();
+  await recordDashboardVerdict(redis, context.subredditName, record, cfg.flagThreshold);
+  await maybeCreateAutoModNote({
+    redis,
+    reddit,
+    subredditName: context.subredditName,
+    verdict: record,
+    threshold: cfg.autoModNoteAt,
+  })
+    .then((result) => {
+      if (result.status === 'created') {
+        console.log('[Lighthouse] auto mod note added', JSON.stringify({ id: input.contentId }));
+      }
+    })
+    .catch((error) => {
+      console.warn('[Lighthouse] auto mod note failed', safeErrorMessage(error));
+    });
 
   logPersisted(input.contentId, verdict.stage, verdict.pAi, verdict.weightsVersion, input.started);
 }
@@ -141,12 +158,13 @@ function logPersisted(
   );
 }
 
-async function currentFlagThreshold(): Promise<number> {
+async function currentSettings(): Promise<{ flagThreshold: number; autoModNoteAt: number }> {
   if (!context.subredditName) {
-    return 0.75;
+    return { flagThreshold: 0.75, autoModNoteAt: 1 };
   }
 
-  return (await getEffectiveSettings(redis, settings, context.subredditName)).flagThreshold;
+  const cfg = await getEffectiveSettings(redis, settings, context.subredditName);
+  return { flagThreshold: cfg.flagThreshold, autoModNoteAt: cfg.autoModNoteAt };
 }
 
 function firstString(
@@ -187,4 +205,8 @@ function isRecord(input: unknown): input is Record<string, unknown> {
 
 function now(): number {
   return performance.now();
+}
+
+function safeErrorMessage(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 200);
 }

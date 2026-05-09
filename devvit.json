@@ -156,7 +156,7 @@
       "autoModNoteAt": {
         "type": "number",
         "label": "Detection thresholds - Mod-note threshold",
-        "helpText": "Create a native Reddit mod note at or above this score when that action is enabled.",
+        "helpText": "Create a native Reddit mod note at or above this score when that action is enabled. Set to 1.0 to disable. The note is always private to the mod team.",
         "defaultValue": 0.95,
         "validationEndpoint": "/internal/settings/validate"
       },

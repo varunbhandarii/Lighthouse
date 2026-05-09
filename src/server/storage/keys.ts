@@ -2,6 +2,7 @@ export const keys = {
   cfg: (sub: string) => `lh:cfg:${sub}`,
   cfgWeights: (sub: string) => `lh:cfg:${sub}:weights`,
   verdict: (id: string) => `lh:verdict:${id}`,
+  autoModNote: (id: string) => `lh:auto_modnote:${id}`,
   cache: (sha: string) => `lh:cache:${sha}`,
   cacheMetric: (sub: string, day: string, metric: 'cache_hit' | 'cache_miss') =>
     `lh:metrics:${sub}:${day}:${metric}`,
