@@ -74,6 +74,13 @@
         "endpoint": "/internal/menu/send-weekly-digest"
       },
       {
+        "label": "Lighthouse: Seed feedback",
+        "description": "Populate validation feedback, calibration, and dashboard metrics.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/seed-feedback"
+      },
+      {
         "label": "Seed Lighthouse Live Test",
         "description": "Submit the curated live-test packet.",
         "location": "subreddit",

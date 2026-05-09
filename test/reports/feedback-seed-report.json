@@ -1,0 +1,30 @@
+{
+  "summary": {
+    "subredditName": "LighthouseLab",
+    "generated": 80,
+    "feedbackEvents": 80,
+    "verdicts": 80,
+    "posteriorUpdates": 197,
+    "flaggedCount": 80,
+    "highConfidenceCount": 52,
+    "borderlineCount": 28,
+    "yesCount": 60,
+    "noCount": 15,
+    "unsureCount": 5,
+    "topAuthors": [
+      {
+        "authorName": "lighthouse-seed-1",
+        "count": 10
+      },
+      {
+        "authorName": "lighthouse-seed-2",
+        "count": 10
+      },
+      {
+        "authorName": "lighthouse-seed-3",
+        "count": 10
+      }
+    ]
+  },
+  "note": "Local dry run. Use the subreddit menu item \"Lighthouse: Seed feedback\" to write the same shape of data into Devvit Redis."
+}

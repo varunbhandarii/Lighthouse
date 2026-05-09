@@ -14,6 +14,7 @@ import { runWeeklyDigest } from '../scheduler/weeklyDigest';
 import { getEffectiveSettings } from '../settings/effective';
 import { keys } from '../storage/keys';
 import { putVerdict } from '../storage/verdicts';
+import { seedValidationFeedback } from '../validation/feedbackSeed';
 import type { VerdictRecord } from '../storage/verdicts';
 import liveTestRecords from '../liveTest/records.json';
 import type { LighthouseSettingsValues } from '../settings';
@@ -267,6 +268,41 @@ menu.post('/send-weekly-digest', async (c) => {
 
     return c.json<UiResponse>(
       { showToast: `Could not send weekly digest: ${safeErrorMessage(error)}` },
+      400,
+    );
+  }
+});
+
+menu.post('/seed-feedback', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = context.subredditName;
+    if (!subredditName) {
+      return c.json<UiResponse>({ showToast: 'Could not find subreddit context.' }, 400);
+    }
+
+    const cfg = await getEffectiveSettings(redis, devvitSettings, subredditName);
+    const summary = await seedValidationFeedback(redis, subredditName, {
+      flagThreshold: cfg.flagThreshold,
+      moderator: moderator.username,
+    });
+
+    return c.json<UiResponse>(
+      {
+        showToast: {
+          text: `Seeded ${summary.feedbackEvents} feedback events and ${summary.posteriorUpdates} posterior updates.`,
+          appearance: 'success',
+        },
+      },
+      200,
+    );
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    return c.json<UiResponse>(
+      { showToast: `Could not seed feedback: ${safeErrorMessage(error)}` },
       400,
     );
   }
