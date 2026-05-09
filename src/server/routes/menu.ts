@@ -10,6 +10,7 @@ import { score } from '../detection/stage1/pipeline';
 import { openDashboardFromMenu, openInspectionFromMenu } from '../menu/actions';
 import { installSuggestedRemovalReasons } from '../actions/removalReasons';
 import { apiKeyForSettings, providerForSetting } from '../settings';
+import { runWeeklyDigest } from '../scheduler/weeklyDigest';
 import { getEffectiveSettings } from '../settings/effective';
 import { keys } from '../storage/keys';
 import { putVerdict } from '../storage/verdicts';
@@ -218,6 +219,54 @@ menu.post('/install-removal-reasons', async (c) => {
 
     return c.json<UiResponse>(
       { showToast: `Could not install removal reasons: ${safeErrorMessage(error)}` },
+      400,
+    );
+  }
+});
+
+menu.post('/send-weekly-digest', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = context.subredditName;
+    const subredditId = context.subredditId;
+    if (!subredditName || !subredditId) {
+      return c.json<UiResponse>({ showToast: 'Could not find subreddit context.' }, 400);
+    }
+
+    const result = await runWeeklyDigest({
+      redis,
+      reddit,
+      settings: devvitSettings,
+      subredditName,
+      subredditId,
+      actor: `u/${moderator.username}`,
+    });
+
+    if (result.status === 'sent') {
+      return c.json<UiResponse>(
+        {
+          showToast: {
+            text: 'Weekly digest sent to modmail.',
+            appearance: 'success',
+          },
+        },
+        200,
+      );
+    }
+
+    const text =
+      result.reason === 'disabled'
+        ? 'Weekly digest is disabled in settings.'
+        : 'Weekly digest was already sent recently.';
+
+    return c.json<UiResponse>({ showToast: { text, appearance: 'neutral' } }, 200);
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<UiResponse>({ showToast: error.message }, 403);
+    }
+
+    return c.json<UiResponse>(
+      { showToast: `Could not send weekly digest: ${safeErrorMessage(error)}` },
       400,
     );
   }

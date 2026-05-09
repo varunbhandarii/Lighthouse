@@ -18,6 +18,7 @@ export interface LighthouseSettingsValues {
   ignoreModerators?: boolean;
   ignoreContributors?: boolean;
   calibrationAuto?: boolean;
+  weeklyDigestEnabled?: boolean;
   stage2ThresholdLow?: number;
   stage2ThresholdHigh?: number;
   dailyBudgetUsd?: number;
@@ -41,6 +42,7 @@ export const LIGHTHOUSE_SETTING_NAMES = [
   'ignoreModerators',
   'ignoreContributors',
   'calibrationAuto',
+  'weeklyDigestEnabled',
 ] as const;
 
 export const LIGHTHOUSE_SETTING_GROUPS = [
@@ -64,6 +66,10 @@ export const LIGHTHOUSE_SETTING_GROUPS = [
     label: 'Calibration',
     names: ['calibrationAuto'],
   },
+  {
+    label: 'Digest',
+    names: ['weeklyDigestEnabled'],
+  },
 ] as const;
 
 export const LIGHTHOUSE_SETTINGS_DEFAULTS = {
@@ -80,6 +86,7 @@ export const LIGHTHOUSE_SETTINGS_DEFAULTS = {
   ignoreModerators: true,
   ignoreContributors: false,
   calibrationAuto: false,
+  weeklyDigestEnabled: true,
 } as const;
 
 export const LLM_PROVIDER_OPTIONS: Array<{ label: string; value: LlmProviderId }> = [
@@ -127,6 +134,10 @@ export function normalizeLighthouseSettings(
     calibrationAuto: booleanValue(
       raw.calibrationAuto,
       LIGHTHOUSE_SETTINGS_DEFAULTS.calibrationAuto,
+    ),
+    weeklyDigestEnabled: booleanValue(
+      raw.weeklyDigestEnabled,
+      LIGHTHOUSE_SETTINGS_DEFAULTS.weeklyDigestEnabled,
     ),
     stage2ThresholdLow: numberValue(
       raw.thresholdLow ?? raw.stage2ThresholdLow,

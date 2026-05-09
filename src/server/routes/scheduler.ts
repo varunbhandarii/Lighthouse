@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
 import type { TaskRequest } from '@devvit/scheduler';
-import { context, redis, scheduler as devvitScheduler, settings } from '@devvit/web/server';
+import { context, redis, reddit, scheduler as devvitScheduler, settings } from '@devvit/web/server';
 import { recommendThreshold } from '../calibration/recommend';
 import {
   applyRecommendation,
   saveStoredRecommendation,
   type StoredRecommendation,
 } from '../calibration/storedRecommendation';
+import { runWeeklyDigest, type WeeklyDigestResult } from '../scheduler/weeklyDigest';
 import { getEffectiveSettings } from '../settings/effective';
 import { keys } from '../storage/keys';
 
@@ -14,6 +15,7 @@ type SchedulerResponse = {
   status: 'success';
   message: string;
   recommendation?: StoredRecommendation;
+  digest?: WeeklyDigestResult;
 };
 
 export const scheduler = new Hono();
@@ -32,6 +34,35 @@ scheduler.post('/nightly-calibration', async (c) => {
       status: 'success',
       message: 'Lighthouse nightly calibration completed.',
       recommendation: stored,
+    },
+    200,
+  );
+});
+
+scheduler.post('/weekly-digest', async (c) => {
+  const input = await c.req.json<TaskRequest | undefined>().catch(() => undefined);
+  const subredditName = context.subredditName ?? stringData(input?.data, 'subredditName');
+  const subredditId = context.subredditId ?? stringData(input?.data, 'subredditId');
+  if (!subredditName || !subredditId) {
+    throw new Error('Weekly digest requires subreddit context.');
+  }
+
+  const digest = await runWeeklyDigest({
+    redis,
+    reddit,
+    settings,
+    subredditName,
+    subredditId,
+  });
+
+  return c.json<SchedulerResponse>(
+    {
+      status: 'success',
+      message:
+        digest.status === 'sent'
+          ? 'Lighthouse weekly digest sent.'
+          : `Lighthouse weekly digest skipped: ${digest.reason}.`,
+      digest,
     },
     200,
   );
@@ -110,6 +141,40 @@ export async function ensureNightlyCalibrationSchedule(): Promise<string | undef
     data: { subredditName },
   });
   await redis.set(keys.nightlySchedule(subredditName), jobId);
+
+  return jobId;
+}
+
+export async function ensureWeeklyDigestSchedule(): Promise<string | undefined> {
+  const subredditName = context.subredditName;
+  const subredditId = context.subredditId;
+  if (!subredditName || !subredditId) {
+    console.warn('[Lighthouse] weekly digest schedule skipped: subreddit missing');
+    return undefined;
+  }
+
+  const existing = await devvitScheduler
+    .listJobs()
+    .then((jobs) =>
+      jobs.find((job) => job.name === 'weeklyDigest' && 'cron' in job && job.cron === '0 14 * * 1'),
+    )
+    .catch(() => undefined);
+  if (existing) {
+    await redis.set(keys.weeklyDigestSchedule(subredditName), existing.id);
+    return existing.id;
+  }
+
+  const previousJobId = await redis.get(keys.weeklyDigestSchedule(subredditName));
+  if (previousJobId) {
+    await devvitScheduler.cancelJob(previousJobId).catch(() => undefined);
+  }
+
+  const jobId = await devvitScheduler.runJob({
+    name: 'weeklyDigest',
+    cron: '0 14 * * 1',
+    data: { subredditName, subredditId },
+  });
+  await redis.set(keys.weeklyDigestSchedule(subredditName), jobId);
 
   return jobId;
 }

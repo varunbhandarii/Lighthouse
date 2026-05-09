@@ -13,6 +13,7 @@ export const DEFAULT_DETECTION_SETTINGS = {
   ignoreModerators: true,
   ignoreContributors: false,
   calibrationAuto: false,
+  weeklyDigestEnabled: true,
   llmProvider: 'gemini_flash',
   shareSubredditWithLlm: true,
   fusionWeightLlm: 0.8,

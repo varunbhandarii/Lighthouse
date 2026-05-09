@@ -67,6 +67,13 @@
         "endpoint": "/internal/menu/install-removal-reasons"
       },
       {
+        "label": "Lighthouse: Send weekly digest",
+        "description": "Send this week's moderator summary if one has not been sent recently.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/send-weekly-digest"
+      },
+      {
         "label": "Seed Lighthouse Live Test",
         "description": "Submit the curated live-test packet.",
         "location": "subreddit",
@@ -93,7 +100,8 @@
   },
   "scheduler": {
     "tasks": {
-      "nightlyCalibration": "/internal/scheduler/nightly-calibration"
+      "nightlyCalibration": "/internal/scheduler/nightly-calibration",
+      "weeklyDigest": "/internal/scheduler/weekly-digest"
     }
   },
   "settings": {
@@ -210,6 +218,12 @@
         "label": "Calibration - Apply recommendations automatically",
         "helpText": "When later calibration jobs recommend threshold changes, apply them without prompting.",
         "defaultValue": false
+      },
+      "weeklyDigestEnabled": {
+        "type": "boolean",
+        "label": "Digest - Weekly modmail",
+        "helpText": "We'll send a brief modmail every Monday with last-week's stats.",
+        "defaultValue": true
       }
     }
   },

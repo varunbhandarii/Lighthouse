@@ -15,7 +15,7 @@ import {
 } from '../../src/server/settings';
 
 describe('settings schema', () => {
-  it('declares the 14 Lighthouse settings in devvit.json', () => {
+  it('declares the 15 Lighthouse settings in devvit.json', () => {
     const devvit = JSON.parse(fs.readFileSync(path.resolve('devvit.json'), 'utf8')) as {
       settings: {
         global: Record<string, unknown>;
@@ -27,7 +27,7 @@ describe('settings schema', () => {
       ...Object.keys(devvit.settings.subreddit),
     ];
 
-    expect(configuredNames).toHaveLength(14);
+    expect(configuredNames).toHaveLength(15);
     expect(new Set(configuredNames)).toEqual(new Set(LIGHTHOUSE_SETTING_NAMES));
     expect(devvit.settings.global.llmApiKey).toMatchObject({
       type: 'string',
@@ -43,6 +43,10 @@ describe('settings schema', () => {
       defaultValue: LIGHTHOUSE_SETTINGS_DEFAULTS.autoModNoteAt,
       helpText:
         'Create a native Reddit mod note at or above this score when that action is enabled. Set to 1.0 to disable. The note is always private to the mod team.',
+    });
+    expect(devvit.settings.subreddit.weeklyDigestEnabled).toMatchObject({
+      defaultValue: LIGHTHOUSE_SETTINGS_DEFAULTS.weeklyDigestEnabled,
+      helpText: "We'll send a brief modmail every Monday with last-week's stats.",
     });
   });
 
