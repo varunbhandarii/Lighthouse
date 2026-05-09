@@ -20,6 +20,11 @@ import {
   normalizeRemovalReasons,
 } from '../actions/panelActions';
 import {
+  dismissRemovalReasonPrompt,
+  getRemovalReasonPrompt,
+  installSuggestedRemovalReasons,
+} from '../actions/removalReasons';
+import {
   betaUpperBound95,
   bumpPosteriorsForFeedback,
   thresholdKey,
@@ -184,12 +189,13 @@ api.get('/lighthouse/dashboard', async (c) => {
       : null;
     const moderator = await requireCurrentModerator();
     const now = Date.now();
-    const [cards, chart, offenders, recent, health] = await Promise.all([
+    const [cards, chart, offenders, recent, health, removalReasonPrompt] = await Promise.all([
       loadHeadlineCards(subredditName, now),
       loadChart(subredditName, now),
       loadTopOffenders(subredditName),
       loadRecentDetections(subredditName, moderator.username, now),
       loadSystemHealth(subredditName, cfg, stored?.computedAt, recommendation),
+      getRemovalReasonPrompt({ redis, reddit, subredditName }),
     ]);
 
     return c.json<DashboardResponse>({
@@ -197,6 +203,7 @@ api.get('/lighthouse/dashboard', async (c) => {
       subredditName,
       activeThreshold: cfg.flagThreshold,
       recommendation,
+      removalReasonPrompt,
       cards,
       chart,
       offenders,
@@ -210,6 +217,56 @@ api.get('/lighthouse/dashboard', async (c) => {
 
     return c.json<DashboardResponse>(
       { status: 'error', message: safeMessage(error, 'Could not load dashboard data.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/removal-reasons/install', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = requireSubredditName();
+    const result = await installSuggestedRemovalReasons({
+      redis,
+      reddit,
+      subredditName,
+      actor: `u/${moderator.username}`,
+    });
+
+    const message =
+      result.installed.length > 0
+        ? `Installed ${result.installed.length} removal reason${result.installed.length === 1 ? '' : 's'}.`
+        : 'Lighthouse removal reasons are already installed.';
+
+    return c.json<DashboardActionResponse>({ status: 'ok', message });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not install removal reasons.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/dashboard/removal-reasons/dismiss', async (c) => {
+  try {
+    await requireCurrentModerator();
+    await dismissRemovalReasonPrompt(redis, requireSubredditName());
+
+    return c.json<DashboardActionResponse>({
+      status: 'ok',
+      message: 'Lighthouse will ask again later.',
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<DashboardActionResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<DashboardActionResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not dismiss this prompt.') },
       400,
     );
   }

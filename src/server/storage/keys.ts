@@ -13,6 +13,7 @@ export const keys = {
   calibration: (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
   recommendation: (sub: string) => `lh:rec:${sub}`,
   recommendationDismissed: (sub: string) => `lh:rec_dismissed:${sub}`,
+  removalReasonDismissed: (sub: string) => `lh:removal_reasons_dismissed:${sub}`,
   nightlySchedule: (sub: string) => `lh:schedule:${sub}:nightly`,
   scored: (sub: string) => `lh:scored:${sub}`,
   feedback: (sub: string) => `lh:fb:${sub}`,

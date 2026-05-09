@@ -97,6 +97,7 @@ export type DashboardResponse =
       subredditName: string;
       activeThreshold: number;
       recommendation: DashboardRecommendationView | null;
+      removalReasonPrompt: RemovalReasonPromptView | null;
       cards: HeadlineCardView[];
       chart: DailyFlagCountView[];
       offenders: OffenderView[];
@@ -140,6 +141,13 @@ export type DashboardActionResponse =
       status: 'error';
       message: string;
     };
+
+export type RemovalReasonPromptView = {
+  templates: Array<{
+    title: string;
+    message: string;
+  }>;
+};
 
 export type HeadlineCardView = {
   id: 'scored30d' | 'flagged30d' | 'confirmedAi' | 'budgetToday';

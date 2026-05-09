@@ -476,7 +476,7 @@ function RemovalDialog({
                     className="line-clamp-2"
                     style={{ ...typography.compact, color: colors.muted, display: 'block' }}
                   >
-                    {reason.message}
+                    {reason.message.replaceAll('{kind}', targetKind)}
                   </span>
                 </span>
               </label>

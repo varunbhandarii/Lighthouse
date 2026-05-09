@@ -10,6 +10,7 @@ import type {
   DashboardResponse,
   LighthouseInitResponse,
   LighthouseRoute,
+  RemovalReasonPromptView,
 } from '../shared/api';
 import { colors, radii, spacing, typography } from './theme';
 import { EvidencePanel } from './components/EvidencePanel';
@@ -92,6 +93,13 @@ function DashboardPlaceholder() {
           onChanged={refresh}
         />
       ) : null}
+      {data?.removalReasonPrompt ? (
+        <RemovalReasonConsent
+          prompt={data.removalReasonPrompt}
+          subredditName={data.subredditName}
+          onChanged={refresh}
+        />
+      ) : null}
       {data ? (
         <div className="lh-dashboard-stack">
           <HeadlineCards cards={data.cards} />
@@ -104,6 +112,95 @@ function DashboardPlaceholder() {
         </div>
       ) : null}
     </Shell>
+  );
+}
+
+function RemovalReasonConsent({
+  prompt,
+  subredditName,
+  onChanged,
+}: {
+  prompt: RemovalReasonPromptView;
+  subredditName: string;
+  onChanged: () => void;
+}) {
+  const [pending, setPending] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function postAction(path: string) {
+    setPending(path);
+    const response = await fetch(path, { method: 'POST' });
+    const body = (await response.json()) as DashboardActionResponse;
+    setPending(null);
+    setMessage(body.message);
+    if (body.status === 'ok') {
+      onChanged();
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lh-removal-consent-title"
+      className="fixed inset-0 z-20 flex items-end justify-center p-4 sm:items-center"
+      style={{ background: 'rgba(17, 18, 23, 0.58)' }}
+    >
+      <section
+        className="w-full max-w-xl"
+        style={{
+          background: colors.surface,
+          border: `1px solid ${colors.line}`,
+          borderRadius: radii.md,
+          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.35)',
+          padding: spacing.lg,
+        }}
+      >
+        <p style={{ ...typography.compact, color: colors.muted }}>r/{subredditName}</p>
+        <h2 id="lh-removal-consent-title" style={{ ...typography.heading, color: colors.ink }}>
+          Install suggested removal reasons?
+        </h2>
+        <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
+          Lighthouse can install two suggested removal reasons on this sub:
+        </p>
+        <ul style={{ ...typography.standard, color: colors.ink, margin: `${spacing.md}px 0 0` }}>
+          {prompt.templates.map((template) => (
+            <li key={template.title}>{template.title}</li>
+          ))}
+        </ul>
+        <p style={{ ...typography.compact, color: colors.muted, marginTop: spacing.md }}>
+          These will appear in your sub&apos;s removal reasons list and can be edited or removed at
+          any time.
+        </p>
+        {message ? (
+          <p role="status" style={{ ...typography.compact, color: colors.muted, marginTop: 8 }}>
+            {message}
+          </p>
+        ) : null}
+        <div
+          className="flex flex-wrap justify-end"
+          style={{ gap: spacing.sm, marginTop: spacing.lg }}
+        >
+          <button
+            type="button"
+            disabled={pending !== null}
+            onClick={() => void postAction('/api/lighthouse/dashboard/removal-reasons/dismiss')}
+            style={secondaryButtonStyle}
+          >
+            {pending?.includes('dismiss') ? 'Saving...' : 'Not now'}
+          </button>
+          <button
+            type="button"
+            autoFocus
+            disabled={pending !== null}
+            onClick={() => void postAction('/api/lighthouse/dashboard/removal-reasons/install')}
+            style={primaryButtonStyle}
+          >
+            {pending?.includes('install') ? 'Installing...' : 'Install'}
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 

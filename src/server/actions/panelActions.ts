@@ -1,4 +1,5 @@
 import type { VerdictRecord } from '../storage/verdicts';
+import { renderRemovalReasonMessage } from '../copy/removal-reasons';
 
 export type ModeratorFeedback = 'YES' | 'NO' | 'UNSURE';
 
@@ -74,6 +75,13 @@ export function buildRemovalModNote(verdict: VerdictRecord): string {
   return truncateForRemovalNote(
     `Lighthouse pAI ${Math.round(verdict.pAi * 100)}%, ${verdict.stage}, ${verdict.contentId}`,
   );
+}
+
+export function removalReasonPreview(
+  reason: { message: string },
+  kind: 'post' | 'comment',
+): string {
+  return renderRemovalReasonMessage(reason.message, kind);
 }
 
 export function buildUserModNote(verdict: VerdictRecord): string {

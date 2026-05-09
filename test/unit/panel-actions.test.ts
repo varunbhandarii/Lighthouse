@@ -8,6 +8,7 @@ import {
   isModeratorFeedback,
   isThingId,
   normalizeRemovalReasons,
+  removalReasonPreview,
 } from '../../src/server/actions/panelActions';
 import type { VerdictRecord } from '../../src/server/storage/verdicts';
 
@@ -78,6 +79,12 @@ describe('panel actions', () => {
     ).toBeLessThanOrEqual(100);
     expect(buildUserModNote(verdict)).toBe(
       'Lighthouse: p(AI)=0.87 on t3_post (weights w1.0, model gemini-2.5-flash)',
+    );
+  });
+
+  it('renders the removal reason kind placeholder', () => {
+    expect(removalReasonPreview({ message: 'Your {kind} was removed.' }, 'comment')).toBe(
+      'Your comment was removed.',
     );
   });
 });
