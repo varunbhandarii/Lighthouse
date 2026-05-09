@@ -1,4 +1,5 @@
 import { keys } from '../storage/keys';
+import { appendAudit } from '../storage/audit';
 import { saveFlagThresholdOverride } from '../settings/effective';
 import { shouldShowRecommendation } from './recommend';
 import { thresholdKey } from './posterior';
@@ -27,6 +28,8 @@ interface RecommendationRedis {
   set(key: string, value: string, options?: { expiration?: Date }): Promise<unknown>;
   hSet(key: string, fieldValues: Record<string, string>): Promise<unknown>;
   zAdd(key: string, member: { member: string; score: number }): Promise<unknown>;
+  zCard(key: string): Promise<number>;
+  zRemRangeByRank(key: string, start: number, stop: number): Promise<unknown>;
 }
 
 export async function getStoredRecommendation(
@@ -76,7 +79,7 @@ export async function isRecommendationDismissed(
 }
 
 export async function applyRecommendation(
-  redis: Pick<RecommendationRedis, 'hSet' | 'zAdd'>,
+  redis: Pick<RecommendationRedis, 'hSet' | 'zAdd' | 'zCard' | 'zRemRangeByRank'>,
   subredditName: string,
   recommendation: Recommendation,
   actor: 'auto' | `u/${string}`,
@@ -87,40 +90,38 @@ export async function applyRecommendation(
   }
 
   await saveFlagThresholdOverride(redis, subredditName, recommendation.recommended, now);
-  await redis.zAdd(keys.audit(subredditName), {
-    score: now,
-    member: JSON.stringify({
-      type: actor === 'auto' ? 'CALIBRATION_AUTO_APPLIED' : 'CALIBRATION_APPLIED',
-      actor,
+  await appendAudit(redis, subredditName, {
+    type: actor === 'auto' ? 'CALIBRATION_AUTO_APPLIED' : 'CALIBRATION_APPLIED',
+    actor,
+    ts: now,
+    meta: {
       from: recommendation.current,
       to: recommendation.recommended,
       evidenceCount: recommendation.evidenceCount,
       thresholdKey: thresholdKey(recommendation.recommended),
-      ts: now,
-    }),
+    },
   });
 
   return { from: recommendation.current, to: recommendation.recommended };
 }
 
 export async function undoRecommendationApplication(
-  redis: Pick<RecommendationRedis, 'hSet' | 'zAdd'>,
+  redis: Pick<RecommendationRedis, 'hSet' | 'zAdd' | 'zCard' | 'zRemRangeByRank'>,
   subredditName: string,
   applied: { from: number; to: number; appliedAt: number },
   actor: `u/${string}`,
   now = Date.now(),
 ): Promise<void> {
   await saveFlagThresholdOverride(redis, subredditName, applied.from, now);
-  await redis.zAdd(keys.audit(subredditName), {
-    score: now,
-    member: JSON.stringify({
-      type: 'CALIBRATION_UNDONE',
-      actor,
+  await appendAudit(redis, subredditName, {
+    type: 'CALIBRATION_UNDONE',
+    actor,
+    ts: now,
+    meta: {
       from: applied.to,
       to: applied.from,
       originalAppliedAt: applied.appliedAt,
-      ts: now,
-    }),
+    },
   });
 }
 

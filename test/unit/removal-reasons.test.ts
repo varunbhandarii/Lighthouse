@@ -84,6 +84,7 @@ describe('removal reason templates', () => {
       score: 1234,
       member: expect.stringContaining('"type":"REASON_INSTALLED"'),
     });
+    expect(redis.zCard).toHaveBeenCalledWith('lh:audit:LighthouseLab');
   });
 
   it('does not reinstall existing suggested reasons', async () => {
@@ -128,6 +129,8 @@ function fakeRedis(options: { dismissed?: string } = {}) {
     get: vi.fn().mockResolvedValue(options.dismissed),
     set: vi.fn().mockResolvedValue('OK'),
     zAdd: vi.fn().mockResolvedValue(undefined),
+    zCard: vi.fn().mockResolvedValue(1),
+    zRemRangeByRank: vi.fn().mockResolvedValue(undefined),
   };
 }
 

@@ -1,5 +1,6 @@
 import { SUGGESTED_REASONS } from '../copy/removal-reasons';
 import { keys } from '../storage/keys';
+import { appendAudit } from '../storage/audit';
 
 const DISMISS_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -13,6 +14,8 @@ export interface RemovalReasonRedis {
   get(key: string): Promise<string | undefined | null>;
   set(key: string, value: string, options?: { expiration?: Date }): Promise<unknown>;
   zAdd(key: string, member: { member: string; score: number }): Promise<unknown>;
+  zCard(key: string): Promise<number>;
+  zRemRangeByRank(key: string, start: number, stop: number): Promise<unknown>;
 }
 
 export interface RemovalReasonReddit {
@@ -52,7 +55,7 @@ export async function dismissRemovalReasonPrompt(
 }
 
 export async function installSuggestedRemovalReasons(input: {
-  redis: Pick<RemovalReasonRedis, 'zAdd'>;
+  redis: Pick<RemovalReasonRedis, 'zAdd' | 'zCard' | 'zRemRangeByRank'>;
   reddit: RemovalReasonReddit;
   subredditName: string;
   actor: string;
@@ -76,15 +79,14 @@ export async function installSuggestedRemovalReasons(input: {
   }
 
   if (installed.length > 0) {
-    await input.redis.zAdd(keys.audit(input.subredditName), {
-      score: now,
-      member: JSON.stringify({
-        type: 'REASON_INSTALLED',
-        actor: input.actor,
+    await appendAudit(input.redis, input.subredditName, {
+      type: 'REASON_INSTALLED',
+      actor: input.actor,
+      ts: now,
+      meta: {
         titles: installed.map((reason) => reason.title),
         ids: installed.map((reason) => reason.id),
-        ts: now,
-      }),
+      },
     });
   }
 

@@ -15,6 +15,7 @@ import { settleBudget, todayUtc, tryReserveBudget } from './stage2/budget';
 import { DEFAULT_DETECTION_SETTINGS } from '../settings/defaults';
 import { providerForSetting } from '../settings';
 import { keys } from '../storage/keys';
+import { appendAudit } from '../storage/audit';
 import type { BreakerOptions } from './stage2/breaker';
 import type { FusionMode } from '../settings/defaults';
 import type { LLMProvider, LLMRequest, LLMResponse } from './stage2/providers';
@@ -40,12 +41,20 @@ interface PipelineRedis {
   set?(key: string, value: string): Promise<unknown>;
   expire?(key: string, seconds: number): Promise<unknown>;
   incrBy?(key: string, increment: number): Promise<number>;
+  zCard?(key: string): Promise<number>;
+  zRemRangeByRank?(key: string, start: number, stop: number): Promise<unknown>;
 }
 
 interface Stage2Redis extends PipelineRedis {
   set(key: string, value: string): Promise<unknown>;
   expire(key: string, seconds: number): Promise<unknown>;
   incrBy(key: string, increment: number): Promise<number>;
+}
+
+interface AuditCapableRedis extends Stage2Redis {
+  zAdd(key: string, member: { member: string; score: number }): Promise<unknown>;
+  zCard(key: string): Promise<number>;
+  zRemRangeByRank(key: string, start: number, stop: number): Promise<unknown>;
 }
 
 interface PipelineSettingsSource {
@@ -197,7 +206,7 @@ export async function score(
   const stage2 = await runStage2(stage2Redis, text, ctx.subredditName, settings, providers, {
     kind: ctx.kind,
     subredditName: ctx.subredditName,
-    breakerOptions: ctx.breakerOptions,
+    breakerOptions: withAuditBreakerOptions(stage2Redis, ctx.subredditName, ctx.breakerOptions),
     now: ctx.now,
   });
 
@@ -540,6 +549,40 @@ function hasStage2Redis(redis: PipelineRedis): redis is Stage2Redis {
     typeof redis.expire === 'function' &&
     typeof redis.incrBy === 'function'
   );
+}
+
+function hasAuditRedis(redis: Stage2Redis): redis is AuditCapableRedis {
+  return typeof redis.zCard === 'function' && typeof redis.zRemRangeByRank === 'function';
+}
+
+function withAuditBreakerOptions(
+  redis: Stage2Redis,
+  subredditName: string,
+  options: BreakerOptions = {},
+): BreakerOptions {
+  if (!hasAuditRedis(redis)) {
+    return options;
+  }
+
+  return {
+    ...options,
+    onStateChange: async (event) => {
+      await options.onStateChange?.(event);
+      if (event.to !== 'OPEN' && event.to !== 'CLOSED') {
+        return;
+      }
+
+      await appendAudit(redis, subredditName, {
+        type: event.to === 'OPEN' ? 'CIRCUIT_OPEN' : 'CIRCUIT_CLOSED',
+        ts: event.ts,
+        meta: {
+          providerId: event.providerId,
+          from: event.from,
+          failures: event.failures,
+        },
+      });
+    },
+  };
 }
 
 function summarizeFeatureScores(

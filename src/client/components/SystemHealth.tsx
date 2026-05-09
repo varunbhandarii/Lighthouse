@@ -4,7 +4,9 @@ import { colors, confidenceColors, radii, spacing, typography } from '../theme';
 
 export function SystemHealth({ health }: { health: SystemHealthView }) {
   const [showBreaker, setShowBreaker] = useState(false);
+  const [showAudit, setShowAudit] = useState(false);
   const [now] = useState(() => Date.now());
+  const auditEntries = showAudit ? health.auditTail : health.auditTail.slice(0, 5);
 
   return (
     <section style={sectionStyle} aria-labelledby="lh-health-title">
@@ -48,6 +50,23 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
             : 'scheduled'}
         </p>
         <p>App: {health.appVersion}</p>
+        <div style={activityStyle}>
+          <button type="button" onClick={() => setShowAudit((value) => !value)} style={linkStyle}>
+            Recent activity
+          </button>
+          {auditEntries.length === 0 ? (
+            <p style={{ marginTop: 4 }}>No audit entries yet.</p>
+          ) : (
+            <ul style={activityListStyle}>
+              {auditEntries.map((entry, index) => (
+                <li key={`${entry.ts}:${entry.type}:${entry.contentId ?? index}`}>
+                  {utcDateTime(entry.ts)} {entry.actor ?? 'system'} {humanAuditType(entry.type)}
+                  {entry.contentId ? ` ${entry.contentId}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -78,6 +97,18 @@ function utcTime(ts: number): string {
   return new Date(ts).toISOString().slice(11, 16) + ' UTC';
 }
 
+function utcDateTime(ts: number): string {
+  return new Date(ts).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+}
+
+function humanAuditType(type: string): string {
+  return type
+    .toLowerCase()
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
@@ -89,4 +120,15 @@ const linkStyle = {
   ...typography.compact,
   color: colors.ink,
   textDecoration: 'underline',
+};
+
+const activityStyle = {
+  gridColumn: '1 / -1',
+};
+
+const activityListStyle = {
+  ...typography.compact,
+  color: colors.muted,
+  margin: '6px 0 0',
+  paddingLeft: 18,
 };

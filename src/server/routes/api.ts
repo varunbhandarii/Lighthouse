@@ -9,6 +9,7 @@ import {
   requireCurrentModerator,
 } from '../auth/moderator';
 import { keys } from '../storage/keys';
+import { appendAudit, tailAudit } from '../storage/audit';
 import {
   buildFeedbackEntry,
   buildRemovalModNote,
@@ -254,8 +255,16 @@ api.post('/lighthouse/dashboard/removal-reasons/install', async (c) => {
 
 api.post('/lighthouse/dashboard/removal-reasons/dismiss', async (c) => {
   try {
-    await requireCurrentModerator();
-    await dismissRemovalReasonPrompt(redis, requireSubredditName());
+    const moderator = await requireCurrentModerator();
+    const subredditName = requireSubredditName();
+    const ts = Date.now();
+    await dismissRemovalReasonPrompt(redis, subredditName, ts);
+    await appendAudit(redis, subredditName, {
+      type: 'RECOMMENDATION_DISMISSED',
+      actor: `u/${moderator.username}`,
+      ts,
+      meta: { prompt: 'removal_reasons' },
+    });
 
     return c.json<DashboardActionResponse>({
       status: 'ok',
@@ -305,7 +314,7 @@ api.post('/lighthouse/dashboard/open-panel', async (c) => {
 
 api.post('/lighthouse/dashboard/offenders/mod-note', async (c) => {
   try {
-    await requireCurrentModerator();
+    const moderator = await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as {
       authorName?: unknown;
@@ -318,11 +327,20 @@ api.post('/lighthouse/dashboard/offenders/mod-note', async (c) => {
       );
     }
 
+    const subredditName = requireSubredditName();
+    const ts = Date.now();
     await reddit.addModNote({
-      subreddit: requireSubredditName(),
+      subreddit: subredditName,
       user: body.authorName,
       note: `Lighthouse: repeated high-confidence flags; latest item ${body.contentId}.`,
       redditId: body.contentId,
+    });
+    await appendAudit(redis, subredditName, {
+      type: 'MOD_NOTE_CREATED',
+      actor: `u/${moderator.username}`,
+      contentId: body.contentId,
+      ts,
+      meta: { targetUser: body.authorName, source: 'dashboard_offender' },
     });
 
     return c.json<DashboardActionResponse>({
@@ -391,12 +409,23 @@ api.post('/lighthouse/dashboard/recommendation/apply', async (c) => {
 
 api.post('/lighthouse/dashboard/recommendation/dismiss', async (c) => {
   try {
-    await requireCurrentModerator();
+    const moderator = await requireCurrentModerator();
 
     const subredditName = requireSubredditName();
     const stored = await getStoredRecommendation(redis, subredditName);
     if (stored) {
-      await dismissRecommendation(redis, subredditName, stored.recommendation);
+      const ts = Date.now();
+      await dismissRecommendation(redis, subredditName, stored.recommendation, ts);
+      await appendAudit(redis, subredditName, {
+        type: 'RECOMMENDATION_DISMISSED',
+        actor: `u/${moderator.username}`,
+        ts,
+        meta: {
+          prompt: 'threshold_recommendation',
+          recommended: stored.recommendation.recommended,
+          reason: stored.recommendation.reason,
+        },
+      });
     }
 
     return c.json<DashboardActionResponse>({
@@ -539,6 +568,17 @@ api.post('/lighthouse/actions/feedback', async (c) => {
       score: entry.ts,
     });
     await bumpPosteriorsForFeedback(redis, subredditName, verdict.pAi, body.feedback, ts);
+    await appendAudit(redis, subredditName, {
+      type: 'FEEDBACK',
+      actor: `u/${moderator.username}`,
+      contentId: verdict.contentId,
+      ts,
+      meta: {
+        feedback: body.feedback,
+        pAi: verdict.pAi,
+        stage: verdict.stage,
+      },
+    });
 
     return c.json<PanelActionResponse>({
       status: 'ok',
@@ -584,7 +624,7 @@ api.get('/lighthouse/actions/removal-reasons', async (c) => {
 
 api.post('/lighthouse/actions/remove', async (c) => {
   try {
-    await requireCurrentModerator();
+    const moderator = await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as {
       contentId?: unknown;
@@ -598,12 +638,25 @@ api.post('/lighthouse/actions/remove', async (c) => {
     }
 
     const verdict = await requireVerdict(body.contentId);
+    const subredditName = requireSubredditName();
+    const ts = Date.now();
     const reasonId = typeof body.reasonId === 'string' ? body.reasonId : '';
     await reddit.remove(body.contentId, false);
     await reddit.addRemovalNote({
       itemIds: [body.contentId],
       reasonId,
       modNote: buildRemovalModNote(verdict),
+    });
+    await appendAudit(redis, subredditName, {
+      type: 'REMOVAL_APPLIED',
+      actor: `u/${moderator.username}`,
+      contentId: body.contentId,
+      ts,
+      meta: {
+        reasonId,
+        pAi: verdict.pAi,
+        stage: verdict.stage,
+      },
     });
 
     return c.json<PanelActionResponse>({
@@ -624,7 +677,7 @@ api.post('/lighthouse/actions/remove', async (c) => {
 
 api.post('/lighthouse/actions/approve', async (c) => {
   try {
-    await requireCurrentModerator();
+    const moderator = await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
     if (!isThingId(body?.contentId)) {
@@ -635,6 +688,12 @@ api.post('/lighthouse/actions/approve', async (c) => {
     }
 
     await reddit.approve(body.contentId);
+    await appendAudit(redis, requireSubredditName(), {
+      type: 'REMOVAL_UNDONE',
+      actor: `u/${moderator.username}`,
+      contentId: body.contentId,
+      ts: Date.now(),
+    });
     return c.json<PanelActionResponse>({
       status: 'ok',
       message: 'Removal undone. The item is approved again.',
@@ -653,7 +712,7 @@ api.post('/lighthouse/actions/approve', async (c) => {
 
 api.post('/lighthouse/actions/mod-note', async (c) => {
   try {
-    await requireCurrentModerator();
+    const moderator = await requireCurrentModerator();
 
     const body = (await c.req.json().catch(() => null)) as { contentId?: unknown } | null;
     if (!isThingId(body?.contentId)) {
@@ -667,6 +726,7 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
     const subredditName = requireSubredditName();
     const authorName = verdict.authorName ?? (await loadContentMetadata(body.contentId)).authorName;
     const note = buildUserModNote(verdict);
+    const ts = Date.now();
 
     try {
       await reddit.addModNote({
@@ -684,6 +744,13 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
         redditId: body.contentId,
       });
     }
+    await appendAudit(redis, subredditName, {
+      type: 'MOD_NOTE_CREATED',
+      actor: `u/${moderator.username}`,
+      contentId: body.contentId,
+      ts,
+      meta: { targetUser: authorName, source: 'evidence_panel' },
+    });
 
     return c.json<PanelActionResponse>({
       status: 'ok',
@@ -863,6 +930,7 @@ async function loadSystemHealth(
   const provider = providerForSetting(cfg.llmProvider);
   const breaker = await getBreakerState(redis, provider.id);
   const calibrationEvents = await totalCalibrationEvents(subredditName);
+  const auditTail = await tailAudit(redis, subredditName, 50);
 
   return {
     provider: provider.model ?? provider.id,
@@ -880,6 +948,12 @@ async function loadSystemHealth(
     lastNightlyAt,
     nextNightlyAt: nextNightlyUtc(Date.now()),
     appVersion: APP_VERSION,
+    auditTail: auditTail.map((entry) => ({
+      type: entry.type,
+      ts: entry.ts,
+      actor: entry.actor,
+      contentId: entry.contentId,
+    })),
   };
 }
 

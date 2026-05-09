@@ -1,5 +1,6 @@
 import { isThingId } from './panelActions';
 import { keys } from '../storage/keys';
+import { appendAudit } from '../storage/audit';
 
 import type { VerdictRecord } from '../storage/verdicts';
 
@@ -9,6 +10,8 @@ interface AutoModNoteRedis {
   set(key: string, value: string, options?: { nx?: boolean; expiration?: Date }): Promise<unknown>;
   del(key: string): Promise<unknown>;
   zAdd(key: string, member: { member: string; score: number }): Promise<unknown>;
+  zCard(key: string): Promise<number>;
+  zRemRangeByRank(key: string, start: number, stop: number): Promise<unknown>;
 }
 
 interface AutoModNoteReddit {
@@ -66,18 +69,17 @@ export async function maybeCreateAutoModNote(input: {
     throw error;
   }
 
-  await input.redis.zAdd(keys.audit(input.subredditName), {
-    score: now,
-    member: JSON.stringify({
-      type: 'AUTO_MOD_NOTE',
-      contentId: input.verdict.contentId,
+  await appendAudit(input.redis, input.subredditName, {
+    type: 'AUTO_MOD_NOTE',
+    contentId: input.verdict.contentId,
+    ts: now,
+    meta: {
       authorName: input.verdict.authorName,
       pAi: input.verdict.pAi,
       threshold: input.threshold,
       model: input.verdict.model ?? 'stage1-only',
       calibrationVersion: input.calibrationVersion ?? 'v1',
-      ts: now,
-    }),
+    },
   });
 
   return { status: 'created', key };

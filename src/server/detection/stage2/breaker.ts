@@ -29,6 +29,13 @@ export interface BreakerOptions {
   failureThreshold?: number;
   cooldownMs?: number;
   nowMs?: number;
+  onStateChange?: (event: {
+    providerId: string;
+    from: BreakerState;
+    to: BreakerState;
+    failures: number;
+    ts: number;
+  }) => Promise<void> | void;
 }
 
 export interface BreakerRecord {
@@ -48,6 +55,7 @@ export async function callWithBreaker<T>(
   const key = keys.breaker(providerId);
   const record = await readBreaker(redis, key);
   const effectiveState = getEffectiveState(record, options.nowMs, options.cooldownMs);
+  await notifyStateChange(providerId, record, effectiveState, options);
 
   if (effectiveState.state === 'OPEN') {
     await writeBreaker(redis, key, effectiveState, options.cooldownMs);
@@ -56,38 +64,32 @@ export async function callWithBreaker<T>(
 
   try {
     const result = await fn();
-    await writeBreaker(
-      redis,
-      key,
-      {
-        state: 'CLOSED',
-        failures: 0,
-        updatedAt: options.nowMs,
-      },
-      options.cooldownMs,
-    );
+    const next = {
+      state: 'CLOSED' as const,
+      failures: 0,
+      updatedAt: options.nowMs,
+    };
+    await writeBreaker(redis, key, next, options.cooldownMs);
+    await notifyStateChange(providerId, effectiveState, next, options);
     return result;
   } catch (error) {
     const failures =
       effectiveState.state === 'HALF_OPEN' ? options.failureThreshold : effectiveState.failures + 1;
     const opened = effectiveState.state === 'HALF_OPEN' || failures >= options.failureThreshold;
-    await writeBreaker(
-      redis,
-      key,
-      opened
-        ? {
-            state: 'OPEN',
-            failures,
-            openedAt: options.nowMs,
-            updatedAt: options.nowMs,
-          }
-        : {
-            state: 'CLOSED',
-            failures,
-            updatedAt: options.nowMs,
-          },
-      options.cooldownMs,
-    );
+    const next = opened
+      ? {
+          state: 'OPEN' as const,
+          failures,
+          openedAt: options.nowMs,
+          updatedAt: options.nowMs,
+        }
+      : {
+          state: 'CLOSED' as const,
+          failures,
+          updatedAt: options.nowMs,
+        };
+    await writeBreaker(redis, key, next, options.cooldownMs);
+    await notifyStateChange(providerId, effectiveState, next, options);
     throw error;
   }
 }
@@ -171,7 +173,9 @@ async function writeBreaker(
   await redis.expire(key, Math.ceil((cooldownMs * 2) / 1000));
 }
 
-function normalizeOptions(opts: BreakerOptions): Required<BreakerOptions> {
+function normalizeOptions(
+  opts: BreakerOptions,
+): Required<Omit<BreakerOptions, 'onStateChange'>> & Pick<BreakerOptions, 'onStateChange'> {
   const failureThreshold = opts.failureThreshold ?? DEFAULT_BREAKER_OPTIONS.failureThreshold;
   const cooldownMs = opts.cooldownMs ?? DEFAULT_BREAKER_OPTIONS.cooldownMs;
   const nowMs = opts.nowMs ?? Date.now();
@@ -184,4 +188,23 @@ function normalizeOptions(opts: BreakerOptions): Required<BreakerOptions> {
   }
 
   return { failureThreshold, cooldownMs, nowMs };
+}
+
+async function notifyStateChange(
+  providerId: string,
+  previous: BreakerRecord,
+  next: BreakerRecord,
+  options: Pick<BreakerOptions, 'onStateChange'> & { nowMs: number },
+): Promise<void> {
+  if (previous.state === next.state) {
+    return;
+  }
+
+  await options.onStateChange?.({
+    providerId,
+    from: previous.state,
+    to: next.state,
+    failures: next.failures,
+    ts: next.updatedAt ?? options.nowMs,
+  });
 }

@@ -196,6 +196,14 @@ export type SystemHealthView = {
   lastNightlyAt?: number;
   nextNightlyAt?: number;
   appVersion: string;
+  auditTail: AuditEntryView[];
+};
+
+export type AuditEntryView = {
+  type: string;
+  ts: number;
+  actor?: string;
+  contentId?: string;
 };
 
 export type RemovalReasonView = {

@@ -47,6 +47,7 @@ describe('auto mod notes', () => {
       score: 1000,
       member: expect.stringContaining('"type":"AUTO_MOD_NOTE"'),
     });
+    expect(redis.zCard).toHaveBeenCalledWith('lh:audit:LighthouseLab');
   });
 
   it('does not add duplicates when the idempotency key already exists', async () => {
@@ -113,6 +114,8 @@ function fakeRedis(options: { claimed?: boolean } = {}) {
     set: vi.fn().mockResolvedValue(options.claimed === false ? '' : 'OK'),
     del: vi.fn().mockResolvedValue(1),
     zAdd: vi.fn().mockResolvedValue(undefined),
+    zCard: vi.fn().mockResolvedValue(1),
+    zRemRangeByRank: vi.fn().mockResolvedValue(undefined),
   };
 }
 
