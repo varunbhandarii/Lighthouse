@@ -27,7 +27,9 @@ export function RecentFeed({
         </div>
       </div>
       {rows.length === 0 ? (
-        <p style={{ ...typography.standard, color: colors.muted }}>No flagged items yet.</p>
+        <p style={{ ...typography.standard, color: colors.muted }}>
+          Lighthouse has not seen anything to flag yet.
+        </p>
       ) : (
         <div className="lh-feed-list">
           {rows.map((row) => (

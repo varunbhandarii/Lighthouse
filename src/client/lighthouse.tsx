@@ -55,7 +55,11 @@ function LighthouseApp() {
   }, []);
 
   if (state.status === 'loading') {
-    return <Shell title="Lighthouse">Loading custom post...</Shell>;
+    return (
+      <Shell title="Lighthouse">
+        <LoadingState title="Opening Lighthouse" body="Preparing the moderator view." />
+      </Shell>
+    );
   }
 
   if (state.status === 'error') {
@@ -78,14 +82,13 @@ function DashboardPlaceholder() {
 
   return (
     <Shell title="Lighthouse Dashboard" eyebrow="Moderator workspace" showHeader={false}>
-      {status === 'loading' ? (
-        <EmptyState title="Loading dashboard" body="Gathering the latest subreddit signals." />
-      ) : null}
+      {status === 'loading' ? <DashboardSkeleton /> : null}
       {status === 'error' ? (
-        <EmptyState
-          title="Could not load dashboard data"
-          body={error ?? 'Try again in a moment.'}
-        />
+        <EmptyState title="Could not load dashboard" body={error ?? 'Try again in a moment.'}>
+          <button type="button" onClick={refresh} style={primaryButtonStyle}>
+            Try again
+          </button>
+        </EmptyState>
       ) : null}
       {data?.recommendation && !data.recommendation.dismissed ? (
         <CalibrationBanner
@@ -164,7 +167,7 @@ function RemovalReasonSetup({
           <p style={{ ...typography.compact, color: colors.muted }}>
             {prompt
               ? `Install Lighthouse's two suggested templates for r/${subredditName}.`
-              : 'Lighthouse templates are installed or the prompt was dismissed. You can retry anytime.'}
+              : 'Templates are installed or were skipped. You can retry anytime.'}
           </p>
           {message ? (
             <p role="status" style={{ ...typography.compact, color: colors.muted, marginTop: 4 }}>
@@ -374,19 +377,87 @@ function CalibrationBanner({
   );
 }
 
-function EmptyState({ title, body }: { title: string; body: string }) {
+function DashboardSkeleton() {
+  return (
+    <div className="lh-dashboard-stack" aria-busy="true" aria-label="Loading dashboard">
+      <div className="lh-headline-grid" aria-hidden="true">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <SkeletonCard key={index} height={92} />
+        ))}
+      </div>
+      <div className="lh-dashboard-pair" aria-hidden="true">
+        <SkeletonCard height={180} />
+        <SkeletonCard height={180} />
+      </div>
+      <SkeletonCard height={168} />
+      <p style={{ ...typography.compact, color: colors.muted }}>Loading the latest mod signals.</p>
+    </div>
+  );
+}
+
+function LoadingState({ title, body }: { title: string; body: string }) {
+  return (
+    <div style={stateCardStyle} aria-busy="true">
+      <SkeletonLine width="130px" height={16} />
+      <p style={{ ...typography.heading, color: colors.ink, marginTop: spacing.sm }}>{title}</p>
+      <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.xs }}>{body}</p>
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  body,
+  children,
+}: {
+  title: string;
+  body: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div style={stateCardStyle}>
+      <p style={{ ...typography.heading, color: colors.ink }}>{title}</p>
+      <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>{body}</p>
+      {children ? (
+        <div className="flex flex-wrap" style={{ gap: spacing.sm, marginTop: spacing.md }}>
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SkeletonCard({ height }: { height: number }) {
   return (
     <div
       style={{
+        background: colors.surface,
         border: `1px solid ${colors.line}`,
         borderRadius: radii.md,
-        padding: spacing.lg,
-        background: colors.surfaceSubtle,
+        height,
+        minWidth: 0,
+        padding: spacing.md,
       }}
     >
-      <p style={{ ...typography.heading, color: colors.ink }}>{title}</p>
-      <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>{body}</p>
+      <SkeletonLine width="58%" />
+      <SkeletonLine width="35%" height={28} />
+      <SkeletonLine width="42%" />
     </div>
+  );
+}
+
+function SkeletonLine({ width, height = 14 }: { width: string; height?: number }) {
+  return (
+    <span
+      style={{
+        background: colors.surfaceSubtle,
+        borderRadius: radii.pill,
+        display: 'block',
+        height,
+        marginBottom: spacing.sm,
+        width,
+      }}
+    />
   );
 }
 
@@ -480,6 +551,13 @@ const primaryButtonStyle = {
   background: colors.ink,
   border: `1px solid ${colors.ink}`,
   color: colors.surface,
+};
+
+const stateCardStyle = {
+  background: colors.surfaceSubtle,
+  border: `1px solid ${colors.line}`,
+  borderRadius: radii.md,
+  padding: spacing.lg,
 };
 
 createRoot(document.getElementById('root')!).render(

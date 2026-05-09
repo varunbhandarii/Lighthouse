@@ -116,7 +116,7 @@
       "llmApiKey": {
         "type": "string",
         "label": "LLM Provider - API key",
-        "helpText": "Encrypted app secret used for Stage 2 LLM calls. Devvit Web exposes secrets as global settings, so set this with the CLI after install.",
+        "helpText": "Encrypted app secret used for LLM review. Devvit Web exposes secrets as global settings, so set this with the CLI after install.",
         "placeholder": "Set with devvit settings set llmApiKey",
         "isSecret": true
       }
@@ -125,7 +125,7 @@
       "llmProvider": {
         "type": "select",
         "label": "LLM Provider - Provider",
-        "helpText": "Primary provider for gray-zone content. Gemini Flash is the default low-cost option.",
+        "helpText": "Primary provider for borderline content. Gemini Flash is the default low-cost option.",
         "options": [
           {
             "label": "Gemini Flash",
@@ -149,22 +149,22 @@
       },
       "enableStage2": {
         "type": "boolean",
-        "label": "LLM Provider - Enable Stage 2",
-        "helpText": "Routes borderline content through the LLM classifier. Leave off for Sample Mode; Stage 1 still scores content at no LLM cost.",
+        "label": "LLM Provider - Enable LLM review",
+        "helpText": "Routes borderline content through the LLM review. Leave off for Sample Mode; Lighthouse still scores content at no LLM cost.",
         "defaultValue": false,
         "validationEndpoint": "/internal/settings/validate"
       },
       "thresholdLow": {
         "type": "number",
-        "label": "Detection thresholds - Gray-zone low",
-        "helpText": "Stage 1 scores below this value stay Stage 1 only.",
+        "label": "Detection thresholds - Borderline low",
+        "helpText": "Scores below this value stay local-only.",
         "defaultValue": 0.35,
         "validationEndpoint": "/internal/settings/validate"
       },
       "thresholdHigh": {
         "type": "number",
-        "label": "Detection thresholds - Gray-zone high",
-        "helpText": "Stage 1 scores above this value skip Stage 2 and use the deterministic verdict.",
+        "label": "Detection thresholds - Borderline high",
+        "helpText": "Scores above this value skip LLM review and use the local score.",
         "defaultValue": 0.75,
         "validationEndpoint": "/internal/settings/validate"
       },
@@ -192,7 +192,7 @@
       "dailyBudgetUSD": {
         "type": "number",
         "label": "Cost - Daily LLM budget",
-        "helpText": "Maximum Stage 2 spend in USD per subreddit per UTC day.",
+        "helpText": "Maximum LLM review spend in USD per subreddit per UTC day.",
         "defaultValue": 1,
         "validationEndpoint": "/internal/settings/validate"
       },

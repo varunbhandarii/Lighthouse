@@ -29,7 +29,7 @@ export function EvidencePanel({ route }: { route: Extract<LighthouseRoute, { kin
     return (
       <PanelState
         title="Could not score this item"
-        body={error}
+        body={friendlyPanelError(error)}
         actionLabel="Try again"
         onAction={retry}
       />
@@ -39,8 +39,8 @@ export function EvidencePanel({ route }: { route: Extract<LighthouseRoute, { kin
   if (!verdict) {
     return (
       <PanelState
-        title="No verdict visible"
-        body="This content either predates Lighthouse or the current user is not authorized to view moderator verdict data."
+        title="No score yet"
+        body="Score this item now, or open the original if it was already removed."
         actionLabel="Score now"
         onAction={retry}
       />
@@ -119,13 +119,13 @@ function EvidencePanelBody({
       </section>
 
       <section className="lh-score-section">
-        <p style={{ ...typography.compact, color: colors.muted }}>p(AI)</p>
+        <p style={{ ...typography.compact, color: colors.muted }}>AI likelihood</p>
         <div className="lh-score-grid grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:items-end">
           <p className="lh-score-value" style={{ color: colors.ink }}>
             {Math.round(verdict.pAi * 100)}%
           </p>
           <p style={{ ...typography.standard, color: colors.muted, maxWidth: 620 }}>
-            {summaryForVerdict(verdict)}
+            {summaryForScore(verdict)}
           </p>
         </div>
       </section>
@@ -141,11 +141,11 @@ function EvidencePanelBody({
 
       <section className="lh-detail-sections grid min-w-0 gap-6">
         <div className="flex flex-col" style={{ gap: spacing.md }}>
-          <SectionTitle title="Stage 1 features" />
+          <SectionTitle title="Local signals" />
           <FeatureBars features={verdict.features} color={accent} />
         </div>
         <div className="flex flex-col" style={{ gap: spacing.md }}>
-          <SectionTitle title="Stage 2 evidence" />
+          <SectionTitle title="LLM review" />
           <Stage2Evidence verdict={verdict} color={accent} />
         </div>
       </section>
@@ -165,7 +165,7 @@ function Stage2Evidence({ verdict, color }: { verdict: VerdictView; color: strin
   if (!verdict.stage.includes('STAGE_1_2')) {
     return (
       <p style={{ ...typography.standard, color: colors.muted }}>
-        Stage 2 not run: {stageReason(verdict.stage)}.
+        LLM review skipped: {reviewReason(verdict.stage)}.
       </p>
     );
   }
@@ -173,7 +173,7 @@ function Stage2Evidence({ verdict, color }: { verdict: VerdictView; color: strin
   if (verdict.evidence.length === 0) {
     return (
       <p style={{ ...typography.standard, color: colors.muted }}>
-        Stage 2 returned no evidence phrases.
+        The LLM review did not return short evidence phrases.
       </p>
     );
   }
@@ -600,37 +600,37 @@ function accentForBand(band: string): string {
   return confidenceColors.green_below_20;
 }
 
-function summaryForVerdict(verdict: VerdictView): string {
+function summaryForScore(verdict: VerdictView): string {
   if (verdict.stage === 'STAGE_1_2' || verdict.stage === 'STAGE_1_2_CACHED') {
-    return 'Stage 2 reviewed the borderline signal and was fused with Stage 1.';
+    return 'A second review checked the borderline local score.';
   }
   if (verdict.stage === 'BUDGET_EXHAUSTED') {
-    return 'Stage 1 scored this item; Stage 2 was skipped because the daily budget is exhausted.';
+    return 'The local score is shown because the daily LLM budget is exhausted.';
   }
   if (verdict.stage === 'STAGE_2_DEGRADED') {
-    return 'Stage 1 scored this item; Stage 2 was unavailable and the result fell back safely.';
+    return 'The local score is shown because the LLM provider was unavailable.';
   }
   if (verdict.stage.startsWith('SKIPPED')) {
-    return 'This item was skipped by the scoring gate.';
+    return 'This item was skipped by the scoring rules.';
   }
 
-  return 'Stage 1 scored this item without an LLM call.';
+  return 'The local detector scored this item without an LLM call.';
 }
 
 function mobileEvidenceSummary(verdict: VerdictView): string {
   if (verdict.stage.includes('STAGE_1_2') && verdict.evidence.length > 0) {
-    return `Stage 2 evidence: ${verdict.evidence.slice(0, 2).join(' | ')}`;
+    return `LLM evidence: ${verdict.evidence.slice(0, 2).join(' | ')}`;
   }
 
   const topFeature = verdict.features?.[0];
   if (topFeature) {
-    return `Top Stage 1 signal: ${topFeature.label} (${topFeature.score.toFixed(2)}).`;
+    return `Top local signal: ${topFeature.label} (${topFeature.score.toFixed(2)}).`;
   }
 
-  return 'Detailed feature values are not available for this cached verdict.';
+  return 'Detailed signal values are not available for this cached score.';
 }
 
-function stageReason(stage: string): string {
+function reviewReason(stage: string): string {
   if (stage === 'BUDGET_EXHAUSTED') {
     return 'budget exhausted';
   }
@@ -649,12 +649,18 @@ function stageReason(stage: string): string {
 
 function provenanceParts(verdict: VerdictView): Array<{ label: string; value: string }> {
   return [
-    { label: 'Model', value: verdict.model ?? 'stage1-only' },
-    { label: 'Prompt', value: verdict.promptVersion ?? 'none' },
-    { label: 'Weights', value: verdict.weightsVersion },
+    { label: 'Model', value: verdict.model ?? 'local detector' },
+    { label: 'Prompt', value: verdict.promptVersion ?? 'not used' },
+    { label: 'Version', value: verdict.weightsVersion },
     { label: 'Cost', value: `${((verdict.costUsd ?? 0) * 100).toFixed(3)} cents` },
-    { label: 'Verdict', value: relativeTime(verdict.ts) },
+    { label: 'Scored', value: relativeTime(verdict.ts) },
   ];
+}
+
+function friendlyPanelError(error: string): string {
+  return error.toLowerCase().includes('removed')
+    ? 'This item may already have been removed. Open the original to confirm.'
+    : error;
 }
 
 async function postPanelAction(path: string, body: unknown): Promise<PanelActionResponse> {

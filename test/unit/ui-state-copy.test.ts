@@ -1,0 +1,58 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+describe('moderator UI state copy', () => {
+  it('keeps dashboard empty states helpful', () => {
+    const recentFeed = read('src/client/components/RecentFeed.tsx');
+    const topOffenders = read('src/client/components/TopOffenders.tsx');
+    const headlines = read('src/client/components/HeadlineCards.tsx');
+
+    expect(recentFeed).toContain('Lighthouse has not seen anything to flag yet.');
+    expect(topOffenders).toContain('No high-confidence repeats this week. Nice work.');
+    expect(headlines).toContain('previous === 0 && current === 0');
+  });
+
+  it('uses moderator-facing score language in panel states', () => {
+    const evidencePanel = read('src/client/components/EvidencePanel.tsx');
+    const featureBars = read('src/client/components/FeatureBars.tsx');
+    const visibleCopy = [
+      'No score yet',
+      'Score this item now',
+      'Local signals',
+      'LLM review',
+      'The local detector scored this item without an LLM call.',
+      'Signal details are unavailable for this older cached score.',
+    ];
+
+    for (const copy of visibleCopy) {
+      expect(`${evidencePanel}\n${featureBars}`).toContain(copy);
+    }
+    expect(evidencePanel).not.toContain('No verdict visible');
+    expect(featureBars).not.toContain('cached verdict');
+  });
+
+  it('documents the checked empty, loading, and error states', () => {
+    const audit = read('docs/state-audit.md');
+
+    for (const surface of [
+      'Settings',
+      'Evidence panel',
+      'Dashboard',
+      'Headline cards',
+      'Top offenders',
+      'Recent feed',
+    ]) {
+      expect(audit).toMatch(new RegExp(`\\|\\s*${escapeRegExp(surface)}\\s*\\|`));
+    }
+    expect(audit).toContain('Fresh Install Walkthrough Notes');
+  });
+});
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function read(filePath: string): string {
+  return fs.readFileSync(path.resolve(filePath), 'utf8');
+}

@@ -42,7 +42,7 @@ export function useVerdict(contentId: string | undefined): UseVerdictState {
       .then(async (response) => {
         const body = (await response.json()) as VerdictResponse;
         if (!response.ok || body.status !== 'ok') {
-          throw new Error(body.status === 'error' ? body.message : 'Could not load verdict.');
+          throw new Error(body.status === 'error' ? body.message : 'Could not load score.');
         }
 
         verdictCache.set(contentId, body.verdict);

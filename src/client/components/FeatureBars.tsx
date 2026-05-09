@@ -13,7 +13,7 @@ export function FeatureBars({ features, color }: FeatureBarsProps) {
   if (!features || features.length === 0) {
     return (
       <p style={{ ...typography.standard, color: colors.muted }}>
-        Feature details are unavailable for this older cached verdict.
+        Signal details are unavailable for this older cached score.
       </p>
     );
   }

@@ -27,6 +27,10 @@ export function HeadlineCards({ cards }: { cards: HeadlineCardView[] }) {
 }
 
 function Delta({ current, previous }: { current: number; previous: number }) {
+  if (previous === 0 && current === 0) {
+    return null;
+  }
+
   const delta = previous === 0 ? (current > 0 ? 1 : 0) : (current - previous) / previous;
   const tone =
     delta > 0 ? confidenceColors.orange_65_85 : delta < 0 ? colors.successText : colors.muted;

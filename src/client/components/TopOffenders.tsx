@@ -40,7 +40,7 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
       </div>
       {offenders.length === 0 ? (
         <p style={{ ...typography.standard, color: colors.muted }}>
-          No high-confidence repeat flags yet.
+          No high-confidence repeats this week. Nice work.
         </p>
       ) : (
         <div className="lh-offender-list">

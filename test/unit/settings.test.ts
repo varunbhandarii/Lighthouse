@@ -104,6 +104,26 @@ describe('settings validation', () => {
     expect(isStage2Active(normalized)).toBe(true);
   });
 
+  it('uses plain setup copy in the Devvit settings surface', () => {
+    const devvit = JSON.parse(fs.readFileSync(path.resolve('devvit.json'), 'utf8')) as {
+      settings: {
+        global: Record<string, { helpText?: string; label?: string }>;
+        subreddit: Record<string, { helpText?: string; label?: string }>;
+      };
+    };
+    const settingsCopy = [
+      ...Object.values(devvit.settings.global),
+      ...Object.values(devvit.settings.subreddit),
+    ]
+      .flatMap((setting) => [setting.label, setting.helpText])
+      .filter((value): value is string => typeof value === 'string')
+      .join('\n');
+
+    expect(settingsCopy).not.toMatch(/Stage 1|Stage 2|verdict|gray-zone/i);
+    expect(settingsCopy).toContain('Enable LLM review');
+    expect(settingsCopy).toContain('Borderline low');
+  });
+
   it('validates the default settings as a complete set', () => {
     expect(validateAllSettings({})).toEqual([]);
     expect(normalizeLighthouseSettings({})).toMatchObject({

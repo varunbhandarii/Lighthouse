@@ -4,7 +4,7 @@ export function welcomeModmailBody(subredditName: string): string {
   return [
     'Thanks for installing Lighthouse.',
     '',
-    'To finish setup, open the app settings for this community, choose your LLM provider, and set the encrypted llmApiKey secret from the CLI. Leave Stage 2 off for Sample Mode; Lighthouse will still score content with the local detector.',
+    'To finish setup, open the app settings for this community, choose your LLM provider, and set the encrypted llmApiKey secret from the CLI. Leave LLM review off for Sample Mode; Lighthouse will still score content with the local detector.',
     '',
     `Settings: https://developers.reddit.com/r/${encodedSubreddit}/apps/lighthouse-lh`,
     'Gemini key: https://aistudio.google.com/app/apikey',
