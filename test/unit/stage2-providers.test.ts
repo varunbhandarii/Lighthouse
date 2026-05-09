@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   LLMProviderError,
+  GEMINI_TIMEOUT_MS,
+  GROQ_TIMEOUT_MS,
   createAnthropicProvider,
   createGeminiProvider,
   createGroqProvider,
@@ -48,6 +50,11 @@ describe('stage2 provider interface', () => {
     expect(select('gemini').primary.id).toBe('gemini');
     expect(select('gemini').fallback.id).toBe('groq');
     expect(select('openai', 'anthropic').fallback.id).toBe('anthropic');
+  });
+
+  it('keeps provider timeouts tight for primary and fallback calls', () => {
+    expect(GEMINI_TIMEOUT_MS).toBe(5_000);
+    expect(GROQ_TIMEOUT_MS).toBe(3_000);
   });
 });
 

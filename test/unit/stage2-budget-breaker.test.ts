@@ -8,6 +8,7 @@ import {
 } from '../../src/server/detection/stage2/budget';
 import {
   CircuitBreakerOpenError,
+  DEFAULT_BREAKER_OPTIONS,
   callWithBreaker,
   getBreakerState,
 } from '../../src/server/detection/stage2/breaker';
@@ -18,6 +19,7 @@ import {
 } from '../../src/server/detection/stage2/cost/estimate';
 import { callWithFailover } from '../../src/server/detection/stage2/failover';
 import { keys } from '../../src/server/storage/keys';
+import { LLMProviderError } from '../../src/server/detection/stage2/providers';
 import type { LLMProvider, LLMRequest } from '../../src/server/detection/stage2/providers';
 
 describe('stage2 budget guard', () => {
@@ -83,6 +85,13 @@ describe('stage2 cost estimation', () => {
 });
 
 describe('stage2 circuit breaker', () => {
+  it('uses tuned defaults for a short demo-day cooldown', () => {
+    expect(DEFAULT_BREAKER_OPTIONS).toEqual({
+      failureThreshold: 8,
+      cooldownMs: 5 * 60 * 1000,
+    });
+  });
+
   it('opens after repeated failures and short-circuits until cooldown', async () => {
     const redis = createRedis();
     let calls = 0;
@@ -218,6 +227,82 @@ describe('stage2 sequential failover', () => {
       degraded: false,
       response: { model: 'fallback-model' },
       errors: [{ providerId: 'gemini', message: 'gemini outage' }],
+    });
+  });
+
+  it('backs off once on a rate limit and keeps the breaker closed after recovery', async () => {
+    const redis = createRedis();
+    const sleeps: number[] = [];
+    let calls = 0;
+    const primary = fakeProvider('gemini', 0, 0, async () => {
+      calls += 1;
+      if (calls === 1) {
+        throw new LLMProviderError('gemini', 'Provider returned HTTP 429', { status: 429 });
+      }
+
+      return {
+        text: '{"p_ai":0.8}',
+        promptTokens: 10,
+        completionTokens: 5,
+        costUsd: 0.001,
+        latencyMs: 100,
+        model: 'gemini-test',
+      };
+    });
+
+    await expect(
+      callWithFailover(redis, { provider: primary, apiKey: 'primary-key' }, undefined, request, {
+        nowMs: 0,
+        backoff: {
+          delaysMs: [250, 500, 1_000],
+          sleep: async (delay) => {
+            sleeps.push(delay);
+          },
+        },
+      }),
+    ).resolves.toMatchObject({
+      providerId: 'gemini',
+      degraded: false,
+      errors: [],
+    });
+
+    expect(calls).toBe(2);
+    expect(sleeps).toEqual([250]);
+    await expect(getBreakerState(redis, 'gemini', { nowMs: 1 })).resolves.toMatchObject({
+      state: 'CLOSED',
+      failures: 0,
+    });
+  });
+
+  it('records one breaker failure after exhausted rate-limit retries', async () => {
+    const redis = createRedis();
+    let calls = 0;
+    const primary = fakeProvider('gemini', 0, 0, async () => {
+      calls += 1;
+      throw new LLMProviderError('gemini', 'Provider returned HTTP 429', { status: 429 });
+    });
+
+    await expect(
+      callWithFailover(redis, { provider: primary, apiKey: 'primary-key' }, undefined, request, {
+        failureThreshold: 8,
+        cooldownMs: 1_000,
+        nowMs: 0,
+        backoff: {
+          delaysMs: [0, 0, 0],
+          sleep: async () => undefined,
+        },
+      }),
+    ).resolves.toMatchObject({
+      degraded: true,
+      errors: [{ providerId: 'gemini', message: 'Provider returned HTTP 429' }],
+    });
+
+    expect(calls).toBe(4);
+    await expect(
+      getBreakerState(redis, 'gemini', { cooldownMs: 1_000, nowMs: 1 }),
+    ).resolves.toMatchObject({
+      state: 'CLOSED',
+      failures: 1,
     });
   });
 

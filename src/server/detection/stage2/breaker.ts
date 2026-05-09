@@ -3,8 +3,8 @@ import { keys } from '../../storage/keys';
 export type BreakerState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
 
 export const DEFAULT_BREAKER_OPTIONS = {
-  failureThreshold: 5,
-  cooldownMs: 10 * 60 * 1000,
+  failureThreshold: 8,
+  cooldownMs: 5 * 60 * 1000,
 } as const;
 
 export class CircuitBreakerOpenError extends Error {

@@ -1,4 +1,6 @@
+import { callWithBackoff, isRateLimitError } from './backoff';
 import { callWithBreaker } from './breaker';
+import type { BackoffOptions } from './backoff';
 import type { BreakerOptions } from './breaker';
 import type { LLMProvider, LLMRequest, LLMResponse } from './providers';
 
@@ -20,15 +22,19 @@ export interface FailoverResult {
   errors: Array<{ providerId: string; message: string }>;
 }
 
+export interface FailoverOptions extends BreakerOptions {
+  backoff?: BackoffOptions;
+}
+
 export async function callWithFailover(
   redis: FailoverRedis,
   primary: ProviderCredential,
   fallback: ProviderCredential | undefined,
   req: LLMRequest,
-  breakerOptions: BreakerOptions = {},
+  options: FailoverOptions = {},
 ): Promise<FailoverResult> {
   const errors: Array<{ providerId: string; message: string }> = [];
-  const primaryResponse = await tryProvider(redis, primary, req, breakerOptions, errors);
+  const primaryResponse = await tryProvider(redis, primary, req, options, errors);
   if (primaryResponse) {
     return {
       response: primaryResponse,
@@ -39,7 +45,7 @@ export async function callWithFailover(
   }
 
   if (fallback) {
-    const fallbackResponse = await tryProvider(redis, fallback, req, breakerOptions, errors);
+    const fallbackResponse = await tryProvider(redis, fallback, req, options, errors);
     if (fallbackResponse) {
       return {
         response: fallbackResponse,
@@ -60,15 +66,20 @@ async function tryProvider(
   redis: FailoverRedis,
   credential: ProviderCredential,
   req: LLMRequest,
-  breakerOptions: BreakerOptions,
+  options: FailoverOptions,
   errors: Array<{ providerId: string; message: string }>,
 ): Promise<LLMResponse | undefined> {
   try {
     return await callWithBreaker(
       redis,
       credential.provider.id,
-      () => credential.provider.call(req, credential.apiKey),
-      breakerOptions,
+      () =>
+        callWithBackoff(
+          () => credential.provider.call(req, credential.apiKey),
+          isRateLimitError,
+          options.backoff,
+        ),
+      options,
     );
   } catch (error) {
     errors.push({

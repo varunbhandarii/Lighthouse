@@ -57,7 +57,7 @@ async function providerOutageDrill(): Promise<DrillResult> {
   });
 
   const fallbackVerdicts = [];
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 9; i += 1) {
     fallbackVerdicts.push(
       await score(body(`provider outage ${i}`), {
         redis,
@@ -67,7 +67,7 @@ async function providerOutageDrill(): Promise<DrillResult> {
         primaryProvider: geminiDown,
         fallbackProvider: groqFallback,
         breakerOptions: {
-          failureThreshold: 5,
+          failureThreshold: 8,
           cooldownMs: BREAKER_COOLDOWN_MS,
           nowMs: 0,
         },
@@ -81,9 +81,9 @@ async function providerOutageDrill(): Promise<DrillResult> {
     nowMs: 10,
   });
   assert(openState.state === 'OPEN', 'Gemini breaker did not open');
-  assert(openState.failures === 5, 'Gemini breaker did not record 5 failures');
-  assert(geminiAttempts === 5, 'Gemini calls were not short-circuited after opening');
-  assert(groqAttempts === 6, 'Groq fallback did not receive every outage call');
+  assert(openState.failures === 8, 'Gemini breaker did not record 8 failures');
+  assert(geminiAttempts === 8, 'Gemini calls were not short-circuited after opening');
+  assert(groqAttempts === 9, 'Groq fallback did not receive every outage call');
   assert(
     fallbackVerdicts.every(
       (verdict) => verdict.stage === 'STAGE_1_2' && verdict.model === GROQ_MODEL,
@@ -104,7 +104,7 @@ async function providerOutageDrill(): Promise<DrillResult> {
     primaryProvider: geminiRecovered,
     fallbackProvider: groqFallback,
     breakerOptions: {
-      failureThreshold: 5,
+      failureThreshold: 8,
       cooldownMs: BREAKER_COOLDOWN_MS,
       nowMs: 2_000,
     },
@@ -122,8 +122,8 @@ async function providerOutageDrill(): Promise<DrillResult> {
   return {
     name: 'Provider outage',
     checks: [
-      'Gemini breaker opens after 5 failures',
-      'Sixth call short-circuits Gemini and uses Groq',
+      'Gemini breaker opens after 8 failures',
+      'Ninth call short-circuits Gemini and uses Groq',
       `Fallback verdicts are persisted with model=${GROQ_MODEL}`,
       'Breaker closes after a successful half-open Gemini call',
     ],

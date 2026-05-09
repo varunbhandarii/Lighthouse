@@ -24,7 +24,7 @@ import type { FeatureScoreRecord } from '../storage/verdicts';
 
 const MAX_SCORE_CHARS = 8_000;
 const STAGE2_MAX_TOKENS = 512;
-const STAGE2_TIMEOUT_MS = 10_000;
+const STAGE2_TIMEOUT_MS = 8_000;
 const RETRY_SUFFIX = 'Reply with valid JSON only. No prose, no Markdown.';
 const METRIC_TTL_SECONDS = 36 * 60 * 60;
 

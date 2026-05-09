@@ -61,6 +61,23 @@ describe('calibration posterior storage', () => {
     });
   });
 
+  it('does not double-bump the same feedback event', async () => {
+    const redis = createRedis();
+
+    await expect(
+      bumpPosteriorsForFeedback(redis, 'LighthouseLab', 0.92, 'YES', 10, 't3_item:mod:YES'),
+    ).resolves.toEqual([0.65, 0.75, 0.85]);
+    await expect(
+      bumpPosteriorsForFeedback(redis, 'LighthouseLab', 0.92, 'YES', 11, 't3_item:mod:YES'),
+    ).resolves.toEqual([]);
+
+    await expect(getPosterior(redis, 'LighthouseLab', 0.85)).resolves.toMatchObject({
+      alpha: 2,
+      beta: 1,
+      updatedAt: 10,
+    });
+  });
+
   it('uses stable candidate threshold keys', () => {
     expect(CANDIDATE_THRESHOLDS.map(thresholdKey)).toEqual(['0.65', '0.75', '0.85', '0.95']);
   });
@@ -84,6 +101,7 @@ function createRedis(): {
   hashes: Map<string, Record<string, string>>;
   hGetAll(key: string): Promise<Record<string, string> | undefined>;
   hSet(key: string, fieldValues: Record<string, string>): Promise<void>;
+  hSetNX(key: string, field: string, value: string): Promise<number>;
   hIncrBy(key: string, field: string, increment: number): Promise<number>;
 } {
   const hashes = new Map<string, Record<string, string>>();
@@ -98,6 +116,18 @@ function createRedis(): {
         ...(hashes.get(key) ?? {}),
         ...fieldValues,
       });
+    },
+    async hSetNX(key: string, field: string, value: string) {
+      const current = hashes.get(key) ?? {};
+      if (current[field] !== undefined) {
+        return 0;
+      }
+
+      hashes.set(key, {
+        ...current,
+        [field]: value,
+      });
+      return 1;
     },
     async hIncrBy(key: string, field: string, increment: number) {
       const current = Number.parseInt(hashes.get(key)?.[field] ?? '0', 10);

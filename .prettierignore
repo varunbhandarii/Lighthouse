@@ -1,1 +1,3 @@
 test/reports/edge-cases.md
+test/reports/fault-injection-drill.md
+test/reports/loadtest-replay.md

@@ -11,6 +11,7 @@ export const keys = {
   budget: (sub: string, day: string) => `lh:budget:${sub}:${day}`,
   breaker: (providerId: string) => `lh:breaker:${providerId}`,
   calibration: (sub: string, thr: string) => `lh:cal:${sub}:${thr}`,
+  calibrationSeen: (sub: string) => `lh:cal_seen:${sub}`,
   recommendation: (sub: string) => `lh:rec:${sub}`,
   recommendationDismissed: (sub: string) => `lh:rec_dismissed:${sub}`,
   removalReasonDismissed: (sub: string) => `lh:removal_reasons_dismissed:${sub}`,

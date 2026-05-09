@@ -568,7 +568,14 @@ api.post('/lighthouse/actions/feedback', async (c) => {
       member: JSON.stringify(entry),
       score: entry.ts,
     });
-    await bumpPosteriorsForFeedback(redis, subredditName, verdict.pAi, body.feedback, ts);
+    await bumpPosteriorsForFeedback(
+      redis,
+      subredditName,
+      verdict.pAi,
+      body.feedback,
+      ts,
+      seenField,
+    );
     await appendAudit(redis, subredditName, {
       type: 'FEEDBACK',
       actor: `u/${moderator.username}`,

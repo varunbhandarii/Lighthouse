@@ -5,6 +5,7 @@ import type { FetchLike } from './http';
 import type { LLMProvider, LLMRequest, LLMResponse } from './types';
 
 export const GROQ_MODEL = 'llama-3.3-70b-versatile';
+export const GROQ_TIMEOUT_MS = 3_000;
 const PROVIDER_ID = 'groq';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -30,7 +31,7 @@ export function createGroqProvider(fetchImpl?: FetchLike): LLMProvider {
             temperature: req.temperature,
           },
         },
-        req.timeoutMs,
+        Math.min(req.timeoutMs, GROQ_TIMEOUT_MS),
         fetchImpl,
       );
       const parsed = parseOpenAiCompatibleResponse(PROVIDER_ID, data);

@@ -15,6 +15,7 @@ export interface CalibrationRedis {
   hGetAll(key: string): Promise<Record<string, string> | undefined>;
   hSet(key: string, fieldValues: Record<string, string>): Promise<unknown>;
   hIncrBy(key: string, field: string, increment: number): Promise<number>;
+  hSetNX?(key: string, field: string, value: string): Promise<number>;
 }
 
 export function thresholdKey(threshold: CalibrationThreshold): string {
@@ -57,9 +58,21 @@ export async function bumpPosteriorsForFeedback(
   pAi: number,
   feedback: 'YES' | 'NO' | 'UNSURE',
   now = Date.now(),
+  feedbackEventId?: string,
 ): Promise<CalibrationThreshold[]> {
   if (feedback === 'UNSURE') {
     return [];
+  }
+
+  if (feedbackEventId && redis.hSetNX) {
+    const added = await redis.hSetNX(
+      keys.calibrationSeen(subredditName),
+      feedbackEventId,
+      String(now),
+    );
+    if (added === 0) {
+      return [];
+    }
   }
 
   const crossed = CANDIDATE_THRESHOLDS.filter((threshold) => pAi >= threshold);

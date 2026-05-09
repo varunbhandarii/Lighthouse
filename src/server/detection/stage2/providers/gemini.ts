@@ -5,6 +5,7 @@ import type { FetchLike } from './http';
 import type { LLMProvider, LLMRequest, LLMResponse } from './types';
 
 export const GEMINI_MODEL = 'gemini-2.5-flash';
+export const GEMINI_TIMEOUT_MS = 5_000;
 const PROVIDER_ID = 'gemini';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
@@ -34,7 +35,7 @@ export function createGeminiProvider(fetchImpl?: FetchLike): LLMProvider {
             },
           },
         },
-        req.timeoutMs,
+        Math.min(req.timeoutMs, GEMINI_TIMEOUT_MS),
         fetchImpl,
       );
       const parsed = parseGeminiResponse(data);

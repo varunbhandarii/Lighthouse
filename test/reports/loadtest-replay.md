@@ -2,17 +2,17 @@
 
 corpus=C:\Projects\Hackathon\Reddit\Lighthouse\test\fixtures\replay-1k.jsonl
 records=1000 threshold=0.75
-totalTime=0.413s itemsPerSecond=2422.09
+totalTime=0.386s itemsPerSecond=2593.47
 
 ## Metrics
 
-| Precision | Recall |    F1 |  TP |  FP |  TN |  FN |
-| --------: | -----: | ----: | --: | --: | --: | --: |
-|     0.970 |  0.960 | 0.965 | 192 |   6 | 794 |   8 |
+| Precision | Recall | F1 | TP | FP | TN | FN |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.970 | 0.960 | 0.965 | 192 | 6 | 794 | 8 |
 
-Latency: P50=0.224ms P95=1.088ms P99=1.631ms max=4.896ms
+Latency: P50=0.208ms P95=1.015ms P99=1.500ms max=4.689ms
 Cost: $0.000000
-Cache: hits=405 misses=387 hitRate=0.511
+Cache: hits=801 misses=387 hitRate=0.674
 Stages: {"SKIPPED_TOO_SHORT":50,"STAGE_1_2_CACHED":396,"STAGE_1":554}
 
 ## Corpus
