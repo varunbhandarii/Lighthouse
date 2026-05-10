@@ -55,6 +55,7 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
 
 function OffenderRow({ offender }: { offender: OffenderView }) {
   const [status, setStatus] = useState<string | null>(null);
+  const shortName = truncateUsername(offender.username);
 
   async function addNote() {
     const response = await fetch('/api/lighthouse/dashboard/offenders/mod-note', {
@@ -76,8 +77,10 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
         className="lh-offender-user"
         onClick={() => navigateTo(offender.profileUrl)}
         style={{ ...linkButtonStyle, color: colors.ink, paddingLeft: 0 }}
+        title={`u/${offender.username}`}
       >
-        u/{offender.username}
+        <span className="lh-offender-user-full">u/{offender.username}</span>
+        <span className="lh-offender-user-short">u/{shortName}</span>
       </button>
       <span className="lh-offender-count">{offender.count} in 30d</span>
       <span className="lh-offender-age">{relativeTime(offender.lastFlagAt)}</span>
@@ -98,6 +101,10 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
   );
 }
 
+function truncateUsername(username: string): string {
+  return username.length > 16 ? `${username.slice(0, 15)}...` : username;
+}
+
 function relativeTime(ts: number): string {
   if (!ts) {
     return 'unknown';
@@ -114,7 +121,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: `${spacing.xs}px ${spacing.sm}px`,
+  padding: `${spacing.md}px ${spacing.lg}px`,
 };
 
 const smallButtonStyle = {
@@ -122,8 +129,9 @@ const smallButtonStyle = {
   border: `1px solid ${colors.line}`,
   borderRadius: radii.pill,
   color: colors.ink,
-  minHeight: 28,
-  padding: `${spacing.xs}px ${spacing.sm}px`,
+  minHeight: 36,
+  minWidth: 104,
+  padding: `${spacing.xs}px ${spacing.md}px`,
 };
 
 const linkButtonStyle = {

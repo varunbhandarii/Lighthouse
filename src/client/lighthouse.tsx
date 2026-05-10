@@ -300,79 +300,84 @@ function CalibrationBanner({
     const response = await fetch(path, { method: 'POST' });
     const body = (await response.json()) as DashboardActionResponse;
     setPending(null);
-    setMessage(body.message);
+    const isApply = path.includes('/apply');
+    setMessage(
+      body.status === 'ok' && isApply
+        ? "Threshold updated. Lighthouse will continue learning from your team's feedback."
+        : body.message,
+    );
     if (body.status === 'ok') {
       onChanged();
     }
   }
 
   return (
-    <section
-      style={{
-        background: colors.surfaceSubtle,
-        border: `1px solid ${colors.line}`,
-        borderRadius: radii.md,
-        marginBottom: spacing.lg,
-        padding: spacing.lg,
-      }}
-    >
-      <p style={{ ...typography.heading, color: colors.ink }}>
-        {recommendation.autoApplied
-          ? `Threshold auto-tuned to ${recommendation.autoApplied.to.toFixed(2)}.`
-          : `Lighthouse recommends ${action} your flag threshold to ${recommendation.recommended.toFixed(2)}.`}
-      </p>
-      <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
-        Based on {recommendation.evidenceCount} mod confirmations on r/{subredditName}, this
-        threshold has {Math.round(recommendation.precision * 100)}% precision (95% CI:{' '}
-        {Math.round(recommendation.lowerBound95 * 100)}%-
-        {Math.round(recommendation.upperBound95 * 100)}
-        %).
-      </p>
-      {recommendation.manuallyApplied ? (
-        <p style={{ ...typography.compact, color: colors.muted, marginTop: spacing.sm }}>
-          Applied by u/{recommendation.manuallyApplied.moderator}.
+    <section className="lh-calibration-banner">
+      <div className="lh-calibration-icon" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="lh-calibration-copy">
+        <p className="lh-calibration-title" style={{ color: colors.ink }}>
+          {recommendation.autoApplied
+            ? `Threshold auto-tuned to ${recommendation.autoApplied.to.toFixed(2)}.`
+            : `Lighthouse recommends ${action} your flag threshold to ${recommendation.recommended.toFixed(2)}.`}
         </p>
-      ) : null}
-      {message ? (
-        <p
-          role="status"
-          style={{ ...typography.compact, color: colors.muted, marginTop: spacing.sm }}
-        >
-          {message}
+        <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
+          Based on {recommendation.evidenceCount} mod confirmations on r/{subredditName}, this
+          threshold has {Math.round(recommendation.precision * 100)}% precision (95% CI:{' '}
+          {Math.round(recommendation.lowerBound95 * 100)}%-
+          {Math.round(recommendation.upperBound95 * 100)}
+          %).
         </p>
-      ) : null}
-      {!recommendation.autoApplied && !recommendation.manuallyApplied ? (
-        <div className="flex flex-wrap" style={{ gap: spacing.sm, marginTop: spacing.md }}>
-          <button
-            type="button"
-            disabled={pending !== null}
-            onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/apply')}
-            style={primaryButtonStyle}
+        {recommendation.manuallyApplied ? (
+          <p style={{ ...typography.compact, color: colors.muted, marginTop: spacing.sm }}>
+            Applied by u/{recommendation.manuallyApplied.moderator}.
+          </p>
+        ) : null}
+        {message ? (
+          <p
+            role="status"
+            className="lh-calibration-toast"
+            style={{ ...typography.compact, color: colors.ink }}
           >
-            {pending?.includes('apply') ? 'Applying...' : 'Apply'}
-          </button>
-          <button
-            type="button"
-            disabled={pending !== null}
-            onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/dismiss')}
-            style={secondaryButtonStyle}
-          >
-            Not now
-          </button>
-        </div>
-      ) : null}
-      {recommendation.autoApplied ? (
-        <div className="flex flex-wrap" style={{ gap: spacing.sm, marginTop: spacing.md }}>
-          <button
-            type="button"
-            disabled={pending !== null}
-            onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/undo')}
-            style={secondaryButtonStyle}
-          >
-            {pending?.includes('undo') ? 'Undoing...' : 'Undo'}
-          </button>
-        </div>
-      ) : null}
+            {message}
+          </p>
+        ) : null}
+        {!recommendation.autoApplied && !recommendation.manuallyApplied ? (
+          <div className="lh-calibration-actions">
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/apply')}
+              style={accentButtonStyle}
+            >
+              {pending?.includes('apply') ? 'Applying...' : 'Apply'}
+            </button>
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/dismiss')}
+              style={textButtonStyle}
+            >
+              Not now
+            </button>
+          </div>
+        ) : null}
+        {recommendation.autoApplied ? (
+          <div className="lh-calibration-actions">
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/undo')}
+              style={secondaryButtonStyle}
+            >
+              {pending?.includes('undo') ? 'Undoing...' : 'Undo'}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -551,6 +556,21 @@ const primaryButtonStyle = {
   background: colors.ink,
   border: `1px solid ${colors.ink}`,
   color: colors.surface,
+};
+
+const accentButtonStyle = {
+  ...secondaryButtonStyle,
+  background: colors.redditOrange,
+  border: `1px solid ${colors.redditOrange}`,
+  color: colors.badgeOnSolid,
+};
+
+const textButtonStyle = {
+  ...typography.compact,
+  color: colors.ink,
+  minHeight: 40,
+  padding: `${spacing.sm}px ${spacing.md}px`,
+  textDecoration: 'underline',
 };
 
 const stateCardStyle = {

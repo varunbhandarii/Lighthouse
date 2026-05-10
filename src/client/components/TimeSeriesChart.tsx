@@ -57,6 +57,16 @@ export function TimeSeriesChart({
           );
         })}
       </div>
+      <div className="lh-chart-axis" aria-hidden="true">
+        {rows.map((row, index) => (
+          <span
+            key={row.date}
+            className={index % 5 === 0 || index === rows.length - 1 ? 'is-major' : undefined}
+          >
+            {formatDay(row.date)}
+          </span>
+        ))}
+      </div>
       <div className="lh-chart-legend" style={{ ...typography.compact, color: colors.muted }}>
         <span>
           <i style={{ background: confidenceColors.red_85_plus }} /> confirmed AI
@@ -69,9 +79,17 @@ export function TimeSeriesChart({
   );
 }
 
+function formatDay(date: string): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return '';
+  }
+  return String(parsed.getUTCDate());
+}
+
 const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: `${spacing.xs}px ${spacing.sm}px`,
+  padding: `${spacing.md}px ${spacing.lg}px`,
 };

@@ -12,7 +12,7 @@ export function HeadlineCards({ cards }: { cards: HeadlineCardView[] }) {
             border: `1px solid ${colors.line}`,
             borderRadius: radii.md,
             minWidth: 0,
-            padding: `${spacing.xs}px ${spacing.sm}px`,
+            padding: `${spacing.md}px ${spacing.lg}px`,
           }}
         >
           <p style={{ ...typography.compact, color: colors.muted }}>{card.label}</p>

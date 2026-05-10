@@ -47,6 +47,24 @@ describe('moderator UI state copy', () => {
     }
     expect(audit).toContain('Fresh Install Walkthrough Notes');
   });
+
+  it('keeps dashboard polish hooks in place', () => {
+    const css = read('src/client/index.css');
+    const topOffenders = read('src/client/components/TopOffenders.tsx');
+    const chart = read('src/client/components/TimeSeriesChart.tsx');
+    const dashboard = read('src/client/lighthouse.tsx');
+
+    expect(css).toContain('.lh-offender-row + .lh-offender-row');
+    expect(css).toContain('@media (max-width: 540px)');
+    expect(css).toContain('.lh-chart-axis span:not(.is-major)');
+    expect(css).toContain('.lh-calibration-banner');
+    expect(css).toContain('animation: lh-fade-in 200ms ease-out both');
+    expect(topOffenders).toContain('truncateUsername');
+    expect(chart).toContain('index % 5 === 0');
+    expect(dashboard).toContain(
+      "Threshold updated. Lighthouse will continue learning from your team's feedback.",
+    );
+  });
 });
 
 function escapeRegExp(value: string): string {

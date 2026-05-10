@@ -112,7 +112,7 @@ textarea {
 
 .lh-dashboard-stack {
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
 
 .lh-dashboard-stack h2,
@@ -123,13 +123,13 @@ textarea {
 .lh-dashboard-pair {
   align-items: stretch;
   display: grid;
-  gap: 8px;
+  gap: 12px;
   grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
 }
 
 .lh-headline-grid {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
@@ -138,7 +138,7 @@ textarea {
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
 .lh-chart {
@@ -150,6 +150,23 @@ textarea {
   min-width: 0;
   overflow: hidden;
   position: relative;
+}
+
+.lh-chart-axis {
+  color: var(--lh-muted);
+  display: grid;
+  font-size: 10px;
+  gap: 4px;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  line-height: 12px;
+  margin-top: 4px;
+  min-height: 12px;
+}
+
+.lh-chart-axis span {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: clip;
 }
 
 .lh-chart-column {
@@ -218,11 +235,16 @@ textarea {
 
 .lh-offender-row,
 .lh-feed-row {
-  border-top: 1px solid var(--lh-line);
+  border-top: 0;
   display: grid;
-  gap: 4px 10px;
+  gap: 6px 12px;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
-  padding: 6px 0;
+  padding: 12px 0;
+}
+
+.lh-offender-row + .lh-offender-row,
+.lh-feed-row + .lh-feed-row {
+  border-top: 1px solid var(--lh-line);
 }
 
 .lh-offender-user,
@@ -235,6 +257,12 @@ textarea {
 .lh-offender-user {
   display: block;
   max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lh-offender-user-short {
+  display: none;
 }
 
 .lh-row-actions,
@@ -246,10 +274,17 @@ textarea {
   gap: 8px;
 }
 
+.lh-row-actions button,
+.lh-inline-feedback button {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
 .lh-dashboard-pair .lh-offender-row {
   align-items: center;
   grid-template-columns: minmax(0, 1fr) auto;
-  padding-bottom: 0;
 }
 
 .lh-dashboard-pair .lh-offender-user {
@@ -263,23 +298,20 @@ textarea {
 
 .lh-dashboard-pair .lh-offender-age {
   color: var(--lh-muted);
-  grid-column: 1 / -1;
+  grid-column: 1;
   grid-row: 2;
 }
 
 .lh-dashboard-pair .lh-row-actions {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-row: 3;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 100%;
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: end;
 }
 
 .lh-dashboard-pair .lh-row-actions button {
   justify-content: center;
-  min-width: 0;
+  min-width: 104px;
   white-space: nowrap;
-  width: 100%;
 }
 
 .lh-row-status {
@@ -291,7 +323,7 @@ textarea {
 
 .lh-feed-row {
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
 }
 
 .lh-feed-excerpt {
@@ -316,16 +348,26 @@ textarea {
 .lh-health-grid {
   align-items: center;
   color: var(--lh-muted);
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   font-size: 12px;
   gap: 4px 14px;
+  grid-template-columns: auto minmax(0, 1fr);
   line-height: 15px;
 }
 
 .lh-health-grid h2 {
-  flex: 0 0 auto;
   margin-right: 6px;
+}
+
+.lh-health-primary {
+  min-width: 0;
+}
+
+.lh-health-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  grid-column: 1 / -1;
 }
 
 .lh-health-tooltip {
@@ -340,15 +382,85 @@ textarea {
   display: none;
 }
 
-@media (max-width: 640px) {
-  .lh-dashboard-pair {
-    grid-template-columns: minmax(0, 1fr);
+.lh-calibration-banner {
+  animation: lh-fade-in 200ms ease-out both;
+  background: var(--lh-surface-subtle);
+  border: 1px solid var(--lh-line);
+  border-radius: 8px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.lh-calibration-icon {
+  align-items: end;
+  background: var(--lh-surface);
+  border: 1px solid var(--lh-line);
+  border-radius: 8px;
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(3, 5px);
+  height: 36px;
+  justify-content: center;
+  padding: 7px;
+  width: 36px;
+}
+
+.lh-calibration-icon span {
+  background: var(--lh-accent);
+  border-radius: 999px;
+  display: block;
+  width: 5px;
+}
+
+.lh-calibration-icon span:nth-child(1) {
+  height: 10px;
+}
+
+.lh-calibration-icon span:nth-child(2) {
+  height: 16px;
+}
+
+.lh-calibration-icon span:nth-child(3) {
+  height: 22px;
+}
+
+.lh-calibration-title {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 26px;
+}
+
+.lh-calibration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lh-calibration-toast {
+  background: var(--lh-surface);
+  border: 1px solid var(--lh-line);
+  border-radius: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+}
+
+@keyframes lh-fade-in {
+  from {
+    opacity: 0.88;
+    transform: translateY(4px);
   }
 
-  .lh-headline-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
+}
 
+@media (max-width: 760px) {
   .lh-feed-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -363,6 +475,26 @@ textarea {
     grid-column: 1;
     grid-row: auto;
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 900px) {
+  .lh-dashboard-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .lh-headline-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lh-chart-axis span:not(.is-major) {
+    visibility: hidden;
+  }
+
+  .lh-health-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -444,11 +576,6 @@ textarea {
     padding-top: 12px;
   }
 
-  .lh-headline-grid {
-    gap: 8px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .lh-section-heading {
     display: grid;
   }
@@ -459,7 +586,27 @@ textarea {
   }
 
   .lh-offender-row {
-    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lh-offender-user-full {
+    display: none;
+  }
+
+  .lh-offender-user-short {
+    display: inline;
+  }
+
+  .lh-offender-age {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .lh-row-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: end;
   }
 
   .lh-row-actions {
@@ -467,8 +614,22 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .lh-row-actions button {
+    min-width: 92px;
+  }
+
+  .lh-calibration-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .lh-mobile-only {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 360px) {
+  .lh-headline-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

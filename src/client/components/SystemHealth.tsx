@@ -14,7 +14,7 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
         <h2 id="lh-health-title" style={{ ...typography.heading, color: colors.ink }}>
           System health
         </h2>
-        <p>
+        <p className="lh-health-primary">
           <button type="button" onClick={() => setShowBreaker((value) => !value)} style={linkStyle}>
             Provider
           </button>
@@ -24,32 +24,40 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
             <span className="lh-health-tooltip"> Breaker {health.breakerState}</span>
           ) : null}
         </p>
-        <p>
-          Last call:{' '}
-          {health.lastCallAgeMs === undefined ? 'not recorded' : relativeAge(health.lastCallAgeMs)}{' '}
-          | P95 latency 24h:{' '}
-          {health.p95LatencyMs === undefined
-            ? 'not enough samples'
-            : `${(health.p95LatencyMs / 1000).toFixed(1)}s`}
-        </p>
-        <p>
-          Calibration: {health.calibrationVersion} ({health.calibrationEvents} events
-          {health.recommendedThreshold
-            ? `, recommended ${health.recommendedThreshold.toFixed(2)}`
-            : ''}
-          ).
-        </p>
-        <p>
-          Last nightly:{' '}
-          {health.lastNightlyAt
-            ? `${utcTime(health.lastNightlyAt)}, ${relativeAge(now - health.lastNightlyAt)}`
-            : 'not run yet'}{' '}
-          | Next:{' '}
-          {health.nextNightlyAt
-            ? `in ${relativeAge(health.nextNightlyAt - now, true)}`
-            : 'scheduled'}
-        </p>
-        <p>App: {health.appVersion}</p>
+        <div className="lh-health-secondary">
+          <span>
+            Last call:{' '}
+            {health.lastCallAgeMs === undefined
+              ? 'not recorded'
+              : relativeAge(health.lastCallAgeMs)}
+          </span>
+          <span>
+            P95 latency 24h:{' '}
+            {health.p95LatencyMs === undefined
+              ? 'not enough samples'
+              : `${(health.p95LatencyMs / 1000).toFixed(1)}s`}
+          </span>
+          <span>
+            Calibration: {health.calibrationVersion} ({health.calibrationEvents} events
+            {health.recommendedThreshold
+              ? `, recommended ${health.recommendedThreshold.toFixed(2)}`
+              : ''}
+            ).
+          </span>
+          <span>
+            Last nightly:{' '}
+            {health.lastNightlyAt
+              ? `${utcTime(health.lastNightlyAt)}, ${relativeAge(now - health.lastNightlyAt)}`
+              : 'not run yet'}
+          </span>
+          <span>
+            Next:{' '}
+            {health.nextNightlyAt
+              ? `in ${relativeAge(health.nextNightlyAt - now, true)}`
+              : 'scheduled'}
+          </span>
+          <span>App: {health.appVersion}</span>
+        </div>
         <div style={activityStyle}>
           <button type="button" onClick={() => setShowAudit((value) => !value)} style={linkStyle}>
             Recent activity
@@ -113,7 +121,7 @@ const sectionStyle = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
   borderRadius: radii.md,
-  padding: `${spacing.xs}px ${spacing.sm}px`,
+  padding: `${spacing.md}px ${spacing.lg}px`,
 };
 
 const linkStyle = {
