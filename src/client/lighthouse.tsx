@@ -106,12 +106,14 @@ function DashboardPlaceholder() {
       ) : null}
       {data ? (
         <div className="lh-dashboard-stack">
-          <RemovalReasonSetup
-            manageUrl={data.removalReasonManageUrl}
-            prompt={data.removalReasonPrompt}
-            subredditName={data.subredditName}
-            onChanged={refresh}
-          />
+          {data.removalReasonPrompt ? (
+            <RemovalReasonSetup
+              manageUrl={data.removalReasonManageUrl}
+              prompt={data.removalReasonPrompt}
+              subredditName={data.subredditName}
+              onChanged={refresh}
+            />
+          ) : null}
           <HeadlineCards cards={data.cards} />
           <div className="lh-dashboard-pair">
             <TimeSeriesChart rows={data.chart} threshold={data.activeThreshold} />

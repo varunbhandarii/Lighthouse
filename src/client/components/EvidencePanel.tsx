@@ -64,7 +64,7 @@ function EvidencePanelBody({
 
   return (
     <div
-      className="lh-panel mx-auto flex w-full max-w-5xl flex-col overflow-hidden"
+      className="lh-panel mx-auto flex w-full max-w-5xl flex-col"
       style={{
         background: colors.surface,
         color: colors.ink,

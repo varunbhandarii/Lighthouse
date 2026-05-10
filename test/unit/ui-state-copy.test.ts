@@ -75,6 +75,8 @@ describe('moderator UI state copy', () => {
 
     expect(evidencePanel).toContain('Show full evidence');
     expect(evidencePanel).toContain('lh-detail-sections');
+    expect(evidencePanel).not.toContain('flex-col overflow-hidden');
+    expect(css).toContain('height: auto');
     expect(css).toContain('.lh-detail-sections:not(.is-expanded)');
     expect(css).toContain('.lh-detail-sections.is-expanded');
     expect(css).toContain('min-height: 44px');
