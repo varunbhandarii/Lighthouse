@@ -57,6 +57,7 @@ function EvidencePanelBody({
   route: Extract<LighthouseRoute, { kind: 'panel' }>;
   verdict: VerdictView;
 }) {
+  const [showFullEvidence, setShowFullEvidence] = useState(false);
   const band = bandForBadge({ pAi: verdict.pAi, stage: verdict.stage, forceVisible: true });
   const accent = accentForBand(band);
   const originalUrl = verdict.permalink ? `https://www.reddit.com${verdict.permalink}` : undefined;
@@ -137,9 +138,20 @@ function EvidencePanelBody({
         <p style={{ ...typography.standard, color: colors.ink }}>
           {mobileEvidenceSummary(verdict)}
         </p>
+        <button
+          type="button"
+          aria-expanded={showFullEvidence}
+          className="lh-evidence-expander"
+          onClick={() => setShowFullEvidence((value) => !value)}
+          style={secondaryButtonStyle}
+        >
+          {showFullEvidence ? 'Hide full evidence' : 'Show full evidence'}
+        </button>
       </section>
 
-      <section className="lh-detail-sections grid min-w-0 gap-6">
+      <section
+        className={`lh-detail-sections grid min-w-0 gap-6${showFullEvidence ? ' is-expanded' : ''}`}
+      >
         <div className="flex flex-col" style={{ gap: spacing.md }}>
           <SectionTitle title="Local signals" />
           <FeatureBars features={verdict.features} color={accent} />

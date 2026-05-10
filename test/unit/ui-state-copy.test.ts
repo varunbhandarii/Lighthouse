@@ -65,6 +65,23 @@ describe('moderator UI state copy', () => {
       "Threshold updated. Lighthouse will continue learning from your team's feedback.",
     );
   });
+
+  it('keeps mobile evidence and tap-target hooks in place', () => {
+    const css = read('src/client/index.css');
+    const evidencePanel = read('src/client/components/EvidencePanel.tsx');
+    const recentFeed = read('src/client/components/RecentFeed.tsx');
+    const topOffenders = read('src/client/components/TopOffenders.tsx');
+    const dashboard = read('src/client/lighthouse.tsx');
+
+    expect(evidencePanel).toContain('Show full evidence');
+    expect(evidencePanel).toContain('lh-detail-sections');
+    expect(css).toContain('.lh-detail-sections:not(.is-expanded)');
+    expect(css).toContain('.lh-detail-sections.is-expanded');
+    expect(css).toContain('min-height: 44px');
+    expect(recentFeed).toContain('minHeight: 44');
+    expect(topOffenders).toContain('minHeight: 44');
+    expect(dashboard).toContain('minHeight: 44');
+  });
 });
 
 function escapeRegExp(value: string): string {

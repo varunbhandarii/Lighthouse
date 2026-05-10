@@ -568,7 +568,7 @@ const accentButtonStyle = {
 const textButtonStyle = {
   ...typography.compact,
   color: colors.ink,
-  minHeight: 40,
+  minHeight: 44,
   padding: `${spacing.sm}px ${spacing.md}px`,
   textDecoration: 'underline',
 };

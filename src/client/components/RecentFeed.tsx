@@ -147,13 +147,15 @@ const smallButtonStyle = {
   border: `1px solid ${colors.line}`,
   borderRadius: radii.pill,
   color: colors.ink,
-  minHeight: 36,
+  minHeight: 44,
   minWidth: 72,
-  padding: `${spacing.xs}px ${spacing.md}px`,
+  padding: `${spacing.sm}px ${spacing.md}px`,
 };
 
 const linkStyle = {
   ...typography.compact,
   color: colors.muted,
+  minHeight: 44,
+  padding: `${spacing.sm}px ${spacing.xs}px`,
   textDecoration: 'underline',
 };
