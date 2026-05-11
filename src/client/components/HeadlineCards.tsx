@@ -7,6 +7,7 @@ export function HeadlineCards({ cards }: { cards: HeadlineCardView[] }) {
       {cards.map((card) => (
         <article
           key={card.id}
+          className="lh-headline-card"
           style={{
             background: colors.surface,
             border: `1px solid ${colors.line}`,
@@ -15,10 +16,10 @@ export function HeadlineCards({ cards }: { cards: HeadlineCardView[] }) {
             padding: `${spacing.md}px ${spacing.lg}px`,
           }}
         >
-          <p style={{ ...typography.compact, color: colors.muted }}>{card.label}</p>
-          <p style={{ fontSize: 22, fontWeight: 800, lineHeight: '26px', marginTop: 0 }}>
-            {formatValue(card)}
+          <p className="lh-headline-label" style={{ ...typography.compact, color: colors.muted }}>
+            {card.label}
           </p>
+          <p className="lh-headline-value">{formatValue(card)}</p>
           <Delta current={card.value} previous={card.prevValue} />
         </article>
       ))}
@@ -45,6 +46,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
   return (
     <p
       aria-label={label}
+      className="lh-headline-delta"
       style={{
         ...typography.compact,
         color: tone,

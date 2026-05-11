@@ -9,7 +9,7 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
   const auditEntries = showAudit ? health.auditTail : health.auditTail.slice(0, 5);
 
   return (
-    <section style={sectionStyle} aria-labelledby="lh-health-title">
+    <section className="lh-health-section" style={sectionStyle} aria-labelledby="lh-health-title">
       <div className="lh-health-grid">
         <h2 id="lh-health-title" style={{ ...typography.heading, color: colors.ink }}>
           System health

@@ -144,6 +144,13 @@ textarea {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.lh-headline-value {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 26px;
+  margin-top: 0;
+}
+
 .lh-section-heading {
   align-items: start;
   display: flex;
@@ -537,7 +544,78 @@ textarea {
 
 @media (max-width: 480px) {
   .lh-shell {
-    padding: 10px 10px 16px;
+    padding: 6px 6px 10px;
+  }
+
+  .lh-dashboard-stack {
+    gap: 8px;
+  }
+
+  .lh-headline-grid {
+    gap: 8px;
+  }
+
+  .lh-headline-card {
+    padding: 8px 10px !important;
+  }
+
+  .lh-headline-label,
+  .lh-headline-delta {
+    font-size: 11px !important;
+    line-height: 14px !important;
+  }
+
+  .lh-headline-value {
+    font-size: 18px;
+    line-height: 20px;
+  }
+
+  .lh-dashboard-pair {
+    gap: 8px;
+  }
+
+  .lh-chart-section,
+  .lh-top-offenders-section {
+    padding: 10px 12px !important;
+  }
+
+  .lh-chart-section .lh-section-heading,
+  .lh-top-offenders-section .lh-section-heading {
+    align-items: start;
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .lh-chart-section h2,
+  .lh-top-offenders-section h2 {
+    font-size: 18px !important;
+    line-height: 22px !important;
+  }
+
+  .lh-chart-section p,
+  .lh-top-offenders-section p {
+    font-size: 11px !important;
+    line-height: 14px !important;
+  }
+
+  .lh-chart-section .lh-section-heading > p {
+    max-width: 120px;
+    text-align: right;
+  }
+
+  .lh-chart-axis {
+    display: none;
+  }
+
+  .lh-chart-legend {
+    gap: 8px;
+    margin-top: 5px;
+  }
+
+  .lh-feed-section,
+  .lh-health-section {
+    display: none;
   }
 
   .lh-panel {
@@ -624,7 +702,7 @@ textarea {
 
   .lh-chart {
     gap: 2px;
-    height: 76px;
+    height: 48px;
   }
 
   .lh-offender-row {
@@ -658,6 +736,17 @@ textarea {
 
   .lh-row-actions button {
     min-width: 92px;
+  }
+
+  .lh-dashboard-pair .lh-offender-row {
+    gap: 4px 8px;
+    padding: 7px 0 0;
+  }
+
+  .lh-dashboard-pair .lh-row-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-content: start;
   }
 
   .lh-calibration-banner {

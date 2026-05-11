@@ -12,7 +12,7 @@ export function TimeSeriesChart({
   const lineY = Math.max(8, Math.min(92, 100 - threshold * 100));
 
   return (
-    <section style={sectionStyle} aria-labelledby="lh-chart-title">
+    <section className="lh-chart-section" style={sectionStyle} aria-labelledby="lh-chart-title">
       <div className="lh-section-heading">
         <div>
           <h2 id="lh-chart-title" style={{ ...typography.heading, color: colors.ink }}>

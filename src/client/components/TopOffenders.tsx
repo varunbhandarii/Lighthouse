@@ -4,12 +4,15 @@ import type { DashboardActionResponse, OffenderView } from '../../shared/api';
 import { colors, radii, spacing, typography } from '../theme';
 
 export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
+  const [compact, setCompact] = useState(() => window.innerWidth <= 480);
   const [expanded, setExpanded] = useState(() => window.innerWidth > 480);
-  const visible = expanded ? offenders : offenders.slice(0, 3);
+  const visible = expanded ? offenders : offenders.slice(0, compact ? 1 : 3);
 
   useEffect(() => {
     const sync = () => {
-      if (window.innerWidth > 480) {
+      const isCompact = window.innerWidth <= 480;
+      setCompact(isCompact);
+      if (!isCompact) {
         setExpanded(true);
       }
     };
@@ -19,7 +22,11 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
   }, []);
 
   return (
-    <section style={sectionStyle} aria-labelledby="lh-offenders-title">
+    <section
+      className="lh-top-offenders-section"
+      style={sectionStyle}
+      aria-labelledby="lh-offenders-title"
+    >
       <div className="lh-section-heading">
         <div>
           <h2 id="lh-offenders-title" style={{ ...typography.heading, color: colors.ink }}>

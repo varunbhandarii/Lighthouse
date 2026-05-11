@@ -17,7 +17,7 @@ export function RecentFeed({
   onFeedback: () => void;
 }) {
   return (
-    <section style={sectionStyle} aria-labelledby="lh-feed-title">
+    <section className="lh-feed-section" style={sectionStyle} aria-labelledby="lh-feed-title">
       <div className="lh-section-heading">
         <div>
           <h2 id="lh-feed-title" style={{ ...typography.heading, color: colors.ink }}>

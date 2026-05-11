@@ -11,6 +11,9 @@ export const createDashboardPost = async () => {
     title: 'Lighthouse Dashboard',
     entry: 'lighthouse',
     postData: dashboardPostData(),
+    styles: {
+      heightPixels: 512,
+    },
     textFallback: {
       text: 'Lighthouse dashboard custom post.',
     },
@@ -25,6 +28,9 @@ export const createPanelPost = async (targetId: string, targetKind: LighthouseTa
     title: `Lighthouse review: ${targetId}`,
     entry: 'lighthouse',
     postData: panelPostData(targetId, targetKind),
+    styles: {
+      heightPixels: 512,
+    },
     textFallback: {
       text: `Lighthouse evidence panel for ${targetId}.`,
     },

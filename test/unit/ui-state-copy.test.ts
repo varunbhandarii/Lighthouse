@@ -79,6 +79,8 @@ describe('moderator UI state copy', () => {
     expect(css).toContain('height: auto');
     expect(css).toContain('.lh-detail-sections:not(.is-expanded)');
     expect(css).toContain('.lh-detail-sections.is-expanded');
+    expect(css).toContain('.lh-feed-section');
+    expect(css).toContain('height: 48px');
     expect(css).toContain('min-height: 44px');
     expect(recentFeed).toContain('minHeight: 44');
     expect(topOffenders).toContain('minHeight: 44');
