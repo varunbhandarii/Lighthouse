@@ -6,7 +6,14 @@ import { colors, radii, spacing, typography } from '../theme';
 export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
   const [compact, setCompact] = useState(() => window.innerWidth <= 480);
   const [expanded, setExpanded] = useState(() => window.innerWidth > 480);
-  const visible = expanded ? offenders : offenders.slice(0, compact ? 1 : 3);
+  const [mobileIndex, setMobileIndex] = useState(0);
+  const topOffenders = offenders.slice(0, 10);
+  const mobileSafeIndex = Math.min(mobileIndex, Math.max(0, topOffenders.length - 1));
+  const visible = compact
+    ? topOffenders.slice(mobileSafeIndex, mobileSafeIndex + 1)
+    : expanded
+      ? topOffenders
+      : topOffenders.slice(0, 3);
 
   useEffect(() => {
     const sync = () => {
@@ -14,6 +21,7 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
       setCompact(isCompact);
       if (!isCompact) {
         setExpanded(true);
+        setMobileIndex(0);
       }
     };
     sync();
@@ -34,7 +42,31 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
           </h2>
           <p style={{ ...typography.compact, color: colors.muted }}>High-confidence flags, 30d</p>
         </div>
-        {offenders.length > 3 ? (
+        {compact && topOffenders.length > 1 ? (
+          <div className="lh-mobile-pager" aria-label="Top offenders pager">
+            <span>
+              {mobileSafeIndex + 1}/{topOffenders.length}
+            </span>
+            <button
+              type="button"
+              disabled={mobileSafeIndex === 0}
+              onClick={() => setMobileIndex((index) => Math.max(0, index - 1))}
+              style={pagerButtonStyle}
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={mobileSafeIndex >= topOffenders.length - 1}
+              onClick={() =>
+                setMobileIndex((index) => Math.min(topOffenders.length - 1, index + 1))
+              }
+              style={pagerButtonStyle}
+            >
+              Next
+            </button>
+          </div>
+        ) : offenders.length > 3 ? (
           <button
             type="button"
             className="lh-mobile-only"
@@ -139,6 +171,16 @@ const smallButtonStyle = {
   minHeight: 44,
   minWidth: 104,
   padding: `${spacing.sm}px ${spacing.md}px`,
+};
+
+const pagerButtonStyle = {
+  ...typography.compact,
+  border: `1px solid ${colors.line}`,
+  borderRadius: radii.pill,
+  color: colors.ink,
+  minHeight: 44,
+  minWidth: 56,
+  padding: `${spacing.xs}px ${spacing.sm}px`,
 };
 
 const linkButtonStyle = {

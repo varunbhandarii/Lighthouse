@@ -401,6 +401,23 @@ textarea {
   display: none;
 }
 
+.lh-mobile-pager {
+  align-items: center;
+  display: none;
+  gap: 6px;
+}
+
+.lh-mobile-pager span {
+  color: var(--lh-muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.lh-mobile-pager button:disabled {
+  opacity: 0.45;
+}
+
 .lh-calibration-banner {
   animation: lh-fade-in 200ms ease-out both;
   background: var(--lh-surface-subtle);
@@ -755,6 +772,10 @@ textarea {
 
   .lh-mobile-only {
     display: inline-flex;
+  }
+
+  .lh-mobile-pager {
+    display: flex;
   }
 }
 
