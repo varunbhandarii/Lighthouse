@@ -112,16 +112,14 @@
     }
   },
   "settings": {
-    "global": {
+    "global": {},
+    "subreddit": {
       "llmApiKey": {
         "type": "string",
         "label": "LLM Provider - API key",
-        "helpText": "Encrypted app secret used for LLM review. Devvit Web exposes secrets as global settings, so set this with the CLI after install.",
-        "placeholder": "Set with devvit settings set llmApiKey",
-        "isSecret": true
-      }
-    },
-    "subreddit": {
+        "helpText": "Paste the API key for the selected provider. This is stored as a normal subreddit app setting so moderators who can manage app settings may be able to view or replace it.",
+        "placeholder": "Paste a Gemini, Groq, OpenAI, or Anthropic API key"
+      },
       "llmProvider": {
         "type": "select",
         "label": "LLM Provider - Provider",

@@ -29,11 +29,13 @@ describe('settings schema', () => {
 
     expect(configuredNames).toHaveLength(15);
     expect(new Set(configuredNames)).toEqual(new Set(LIGHTHOUSE_SETTING_NAMES));
-    expect(devvit.settings.global.llmApiKey).toMatchObject({
+    expect(devvit.settings.global).toEqual({});
+    expect(devvit.settings.subreddit.llmApiKey).toMatchObject({
       type: 'string',
-      isSecret: true,
+      placeholder: 'Paste a Gemini, Groq, OpenAI, or Anthropic API key',
     });
-    expect(devvit.settings.global.llmApiKey).not.toHaveProperty('defaultValue');
+    expect(devvit.settings.subreddit.llmApiKey).not.toHaveProperty('isSecret');
+    expect(devvit.settings.subreddit.llmApiKey).not.toHaveProperty('defaultValue');
     expect(devvit.settings.subreddit.flagThreshold).toMatchObject({
       defaultValue: LIGHTHOUSE_SETTINGS_DEFAULTS.flagThreshold,
       helpText:
