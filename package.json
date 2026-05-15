@@ -38,7 +38,8 @@
     "loadtest:build-corpus": "tsx scripts/build-replay-corpus.ts",
     "loadtest:replay": "tsx scripts/loadtest-replay.ts",
     "live:prepare": "tsx scripts/live-test.ts prepare",
-    "live:report": "tsx scripts/live-test.ts report"
+    "live:report": "tsx scripts/live-test.ts report",
+    "screenshots": "tsx scripts/capture-screenshots.ts"
   },
   "engines": {
     "node": ">=22.2.0"
@@ -67,6 +68,7 @@
     "eslint-plugin-react-hooks": "7.0.1",
     "eslint-plugin-react-refresh": "0.4.26",
     "globals": "17.2.0",
+    "playwright": "^1.60.0",
     "prettier": "3.8.1",
     "prettier-plugin-tailwindcss": "0.7.2",
     "tailwindcss": "4.1.18",

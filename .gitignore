@@ -4,6 +4,7 @@ dist/
 .env*
 *.log
 coverage/
+.tmp/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
