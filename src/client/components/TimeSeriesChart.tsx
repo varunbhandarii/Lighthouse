@@ -10,6 +10,10 @@ export function TimeSeriesChart({
 }) {
   const max = Math.max(1, ...rows.map((row) => row.confirmedAi + row.awaitingFeedback));
   const lineY = Math.max(8, Math.min(92, 100 - threshold * 100));
+  const totalFlags = rows.reduce((sum, row) => sum + row.confirmedAi + row.awaitingFeedback, 0);
+  const confirmedFlags = rows.reduce((sum, row) => sum + row.confirmedAi, 0);
+  const awaitingFlags = rows.reduce((sum, row) => sum + row.awaitingFeedback, 0);
+  const chartDescription = `Daily flag counts over the last 30 days: ${totalFlags} total, ${confirmedFlags} confirmed AI, ${awaitingFlags} awaiting feedback. Current threshold ${threshold.toFixed(2)}.`;
 
   return (
     <section className="lh-chart-section" style={sectionStyle} aria-labelledby="lh-chart-title">
@@ -24,7 +28,16 @@ export function TimeSeriesChart({
           Current threshold {threshold.toFixed(2)}
         </p>
       </div>
-      <div className="lh-chart" role="img" aria-label="30 day stacked bar chart of flags">
+      <p id="lh-chart-description" className="lh-sr-only">
+        {chartDescription}
+      </p>
+      <div
+        aria-describedby="lh-chart-description"
+        aria-label="Daily flag counts over the last 30 days"
+        className="lh-chart"
+        role="img"
+        tabIndex={0}
+      >
         <div
           className="lh-chart-threshold"
           style={{

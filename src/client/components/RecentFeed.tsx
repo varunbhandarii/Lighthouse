@@ -74,7 +74,12 @@ function RecentRow({ row, onFeedback }: { row: RecentDetectionView; onFeedback: 
 
   return (
     <article className="lh-feed-row">
-      <button type="button" onClick={() => void openPanel()} style={excerptButtonStyle}>
+      <button
+        type="button"
+        aria-label={`Open Lighthouse review for ${row.kind}: ${row.excerpt}`}
+        onClick={() => void openPanel()}
+        style={excerptButtonStyle}
+      >
         <span className="lh-feed-excerpt">{row.excerpt}</span>
       </button>
       <div className="lh-feed-meta">
@@ -84,6 +89,7 @@ function RecentRow({ row, onFeedback }: { row: RecentDetectionView; onFeedback: 
         {row.permalink ? (
           <button
             type="button"
+            aria-label={`Open Reddit permalink for ${row.kind}: ${row.excerpt}`}
             onClick={() => navigateTo(`https://www.reddit.com${row.permalink}`)}
             style={linkStyle}
           >
@@ -97,25 +103,42 @@ function RecentRow({ row, onFeedback }: { row: RecentDetectionView; onFeedback: 
             <button
               type="button"
               key={feedback}
+              aria-label={`${feedbackLabel(feedback)}: mark ${row.contentId} as ${feedbackDescription(feedback)}`}
               disabled={pending !== null}
               onClick={() => void sendFeedback(feedback)}
               style={smallButtonStyle}
             >
-              {pending === feedback
-                ? 'Saving...'
-                : feedback === 'UNSURE'
-                  ? 'Unsure'
-                  : feedback === 'YES'
-                    ? 'Yes'
-                    : 'No'}
+              {pending === feedback ? 'Saving...' : feedbackLabel(feedback)}
             </button>
           ))}
         </div>
       ) : (
-        <p style={{ ...typography.compact, color: colors.muted }}>Feedback recorded</p>
+        <p role="status" style={{ ...typography.compact, color: colors.muted }}>
+          Feedback recorded
+        </p>
       )}
     </article>
   );
+}
+
+function feedbackLabel(feedback: ModeratorFeedback): string {
+  if (feedback === 'YES') {
+    return 'Yes';
+  }
+  if (feedback === 'NO') {
+    return 'No';
+  }
+  return 'Unsure';
+}
+
+function feedbackDescription(feedback: ModeratorFeedback): string {
+  if (feedback === 'YES') {
+    return 'AI-generated';
+  }
+  if (feedback === 'NO') {
+    return 'not AI-generated';
+  }
+  return 'uncertain';
 }
 
 function relativeAge(ms: number): string {

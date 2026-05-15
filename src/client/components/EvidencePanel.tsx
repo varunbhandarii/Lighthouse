@@ -98,6 +98,7 @@ function EvidencePanelBody({
           {originalUrl ? (
             <button
               type="button"
+              aria-label="Open the original Reddit item"
               onClick={() => navigateTo(originalUrl)}
               style={secondaryButtonStyle}
             >
@@ -141,6 +142,7 @@ function EvidencePanelBody({
         <button
           type="button"
           aria-expanded={showFullEvidence}
+          aria-controls="lh-full-evidence"
           className="lh-evidence-expander"
           onClick={() => setShowFullEvidence((value) => !value)}
           style={secondaryButtonStyle}
@@ -150,6 +152,7 @@ function EvidencePanelBody({
       </section>
 
       <section
+        id="lh-full-evidence"
         className={`lh-detail-sections grid min-w-0 gap-6${showFullEvidence ? ' is-expanded' : ''}`}
       >
         <div className="flex flex-col" style={{ gap: spacing.md }}>
@@ -358,6 +361,7 @@ function ActionRow({
             <button
               key={feedback}
               type="button"
+              aria-label={`${feedbackLabel(feedback)}: mark this score as ${feedbackDescription(feedback)}`}
               aria-pressed={feedbackRecorded[feedback] === true}
               disabled={pendingAction !== null || feedbackRecorded[feedback] === true}
               onClick={() => void recordFeedback(feedback)}
@@ -371,6 +375,7 @@ function ActionRow({
           <button
             className="lh-action-secondary"
             type="button"
+            aria-label="Apply a Reddit removal reason to this item"
             disabled={pendingAction !== null}
             onClick={() => void openRemovalDialog()}
             style={primaryButtonStyle}
@@ -380,6 +385,7 @@ function ActionRow({
           <button
             className="lh-action-secondary"
             type="button"
+            aria-label="Add a Reddit mod note for this item"
             disabled={pendingAction !== null}
             onClick={() => void addModNote()}
             style={secondaryButtonStyle}
@@ -389,6 +395,7 @@ function ActionRow({
           <button
             className="lh-action-dismiss"
             type="button"
+            aria-label="Dismiss this review and return to the original item"
             onClick={() => (originalUrl ? navigateTo(originalUrl) : history.back())}
             style={linkButtonStyle}
           >
@@ -406,6 +413,7 @@ function ActionRow({
             {status.undoable ? (
               <button
                 type="button"
+                aria-label="Undo the removal action"
                 disabled={pendingAction !== null}
                 onClick={() => void undoRemoval()}
                 style={{ ...linkButtonStyle, color: colors.ink, marginLeft: spacing.sm }}
@@ -439,6 +447,7 @@ function RemovalDialog({
     <div
       role="dialog"
       aria-modal="true"
+      aria-describedby="removal-description"
       aria-labelledby="removal-title"
       className="fixed inset-0 z-10 flex items-end justify-center p-4 sm:items-center"
       style={{ background: 'rgba(17, 24, 39, 0.42)' }}
@@ -456,7 +465,10 @@ function RemovalDialog({
         <h3 id="removal-title" style={{ ...typography.heading, color: colors.ink }}>
           Remove this {targetKind}?
         </h3>
-        <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
+        <p
+          id="removal-description"
+          style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}
+        >
           Choose an existing removal reason, then confirm. Cancel is the safe default.
         </p>
 
@@ -693,6 +705,16 @@ function feedbackLabel(feedback: ModeratorFeedback): string {
     return 'No';
   }
   return 'Unsure';
+}
+
+function feedbackDescription(feedback: ModeratorFeedback): string {
+  if (feedback === 'YES') {
+    return 'AI-generated';
+  }
+  if (feedback === 'NO') {
+    return 'not AI-generated';
+  }
+  return 'uncertain';
 }
 
 function statusColor(status: ActionStatus): string {

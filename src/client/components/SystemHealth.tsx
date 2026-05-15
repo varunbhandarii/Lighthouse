@@ -15,7 +15,12 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
           System health
         </h2>
         <p className="lh-health-primary">
-          <button type="button" onClick={() => setShowBreaker((value) => !value)} style={linkStyle}>
+          <button
+            type="button"
+            aria-expanded={showBreaker}
+            onClick={() => setShowBreaker((value) => !value)}
+            style={linkStyle}
+          >
             Provider
           </button>
           : <code>{health.provider}</code> | Status:{' '}
@@ -59,7 +64,12 @@ export function SystemHealth({ health }: { health: SystemHealthView }) {
           <span>App: {health.appVersion}</span>
         </div>
         <div style={activityStyle}>
-          <button type="button" onClick={() => setShowAudit((value) => !value)} style={linkStyle}>
+          <button
+            type="button"
+            aria-expanded={showAudit}
+            onClick={() => setShowAudit((value) => !value)}
+            style={linkStyle}
+          >
             Recent activity
           </button>
           {auditEntries.length === 0 ? (
@@ -127,6 +137,7 @@ const sectionStyle = {
 const linkStyle = {
   ...typography.compact,
   color: colors.ink,
+  minHeight: 44,
   textDecoration: 'underline',
 };
 

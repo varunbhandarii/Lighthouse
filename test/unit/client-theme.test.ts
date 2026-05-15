@@ -22,10 +22,60 @@ describe('client design tokens', () => {
   it('keeps critical text colors above the small-text contrast target', () => {
     expect(contrastRatio(confidenceColors.red_85_plus, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(confidenceColors.orange_65_85, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(confidenceColors.gray_uncertain, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(usesAdaptiveSystemColor(colors.ink)).toBe(true);
     expect(usesAdaptiveSystemColor(colors.muted)).toBe(true);
     expect(usesAdaptiveSystemColor(colors.surface)).toBe(true);
     expect(usesAdaptiveSystemColor(colors.successText)).toBe(true);
+  });
+
+  it('keeps light and dark theme variables above WCAG AA text contrast', () => {
+    const light = {
+      ink: '#111827',
+      muted: '#596273',
+      shell: '#F6F8FA',
+      success: '#047857',
+      surface: '#FFFFFF',
+      surfaceSubtle: '#F3F6F8',
+    };
+    const dark = {
+      ink: '#F6F7FB',
+      muted: '#AAA6B6',
+      shell: '#111217',
+      success: '#86EFAC',
+      surface: '#1B1A22',
+      surfaceSubtle: '#24232C',
+    };
+
+    expect(contrastRatio(light.ink, light.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(light.muted, light.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(light.muted, light.surfaceSubtle)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(light.success, light.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.ink, dark.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.muted, dark.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.muted, dark.surfaceSubtle)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.success, dark.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FF7A1A', dark.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps critical accessibility hooks in the dashboard and panel sources', () => {
+    const sources = [
+      readFileSync(
+        join(process.cwd(), 'src', 'client', 'components', 'TimeSeriesChart.tsx'),
+        'utf8',
+      ),
+      readFileSync(join(process.cwd(), 'src', 'client', 'components', 'FeatureBars.tsx'), 'utf8'),
+      readFileSync(join(process.cwd(), 'src', 'client', 'components', 'RecentFeed.tsx'), 'utf8'),
+      readFileSync(join(process.cwd(), 'src', 'client', 'components', 'TopOffenders.tsx'), 'utf8'),
+      readFileSync(join(process.cwd(), 'src', 'client', 'index.css'), 'utf8'),
+    ].join('\n');
+
+    expect(sources).toContain('role="img"');
+    expect(sources).toContain('tabIndex={0}');
+    expect(sources).toContain('role="meter"');
+    expect(sources).toContain('aria-label={`');
+    expect(sources).toContain('.lh-sr-only');
+    expect(sources).toContain(':focus-visible');
   });
 });
 

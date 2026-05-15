@@ -180,13 +180,19 @@ function RemovalReasonSetup({
         <div className="flex flex-wrap" style={{ gap: spacing.sm }}>
           <button
             type="button"
+            aria-label="Install the suggested Lighthouse removal reasons"
             disabled={pending}
             onClick={() => void install()}
             style={primaryButtonStyle}
           >
             {pending ? 'Installing...' : 'Install'}
           </button>
-          <button type="button" onClick={() => navigateTo(manageUrl)} style={secondaryButtonStyle}>
+          <button
+            type="button"
+            aria-label={`Open removal reasons for r/${subredditName}`}
+            onClick={() => navigateTo(manageUrl)}
+            style={secondaryButtonStyle}
+          >
             Manage
           </button>
         </div>
@@ -222,6 +228,7 @@ function RemovalReasonConsent({
     <div
       role="dialog"
       aria-modal="true"
+      aria-describedby="lh-removal-consent-description"
       aria-labelledby="lh-removal-consent-title"
       className="fixed inset-0 z-20 flex items-end justify-center p-4 sm:items-center"
       style={{ background: 'rgba(17, 18, 23, 0.58)' }}
@@ -240,7 +247,10 @@ function RemovalReasonConsent({
         <h2 id="lh-removal-consent-title" style={{ ...typography.heading, color: colors.ink }}>
           Install suggested removal reasons?
         </h2>
-        <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>
+        <p
+          id="lh-removal-consent-description"
+          style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}
+        >
           Lighthouse can install two suggested removal reasons on this sub:
         </p>
         <ul style={{ ...typography.standard, color: colors.ink, margin: `${spacing.md}px 0 0` }}>
@@ -263,6 +273,7 @@ function RemovalReasonConsent({
         >
           <button
             type="button"
+            aria-label="Skip suggested removal reasons for now"
             disabled={pending !== null}
             onClick={() => void postAction('/api/lighthouse/dashboard/removal-reasons/dismiss')}
             style={secondaryButtonStyle}
@@ -272,6 +283,7 @@ function RemovalReasonConsent({
           <button
             type="button"
             autoFocus
+            aria-label="Install suggested Lighthouse removal reasons"
             disabled={pending !== null}
             onClick={() => void postAction('/api/lighthouse/dashboard/removal-reasons/install')}
             style={primaryButtonStyle}
@@ -314,14 +326,14 @@ function CalibrationBanner({
   }
 
   return (
-    <section className="lh-calibration-banner">
+    <section aria-labelledby="lh-calibration-title" className="lh-calibration-banner" role="status">
       <div className="lh-calibration-icon" aria-hidden="true">
         <span />
         <span />
         <span />
       </div>
       <div className="lh-calibration-copy">
-        <p className="lh-calibration-title" style={{ color: colors.ink }}>
+        <p id="lh-calibration-title" className="lh-calibration-title" style={{ color: colors.ink }}>
           {recommendation.autoApplied
             ? `Threshold auto-tuned to ${recommendation.autoApplied.to.toFixed(2)}.`
             : `Lighthouse recommends ${action} your flag threshold to ${recommendation.recommended.toFixed(2)}.`}
@@ -351,6 +363,7 @@ function CalibrationBanner({
           <div className="lh-calibration-actions">
             <button
               type="button"
+              aria-label={`Apply recommended flag threshold ${recommendation.recommended.toFixed(2)}`}
               disabled={pending !== null}
               onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/apply')}
               style={accentButtonStyle}
@@ -359,6 +372,7 @@ function CalibrationBanner({
             </button>
             <button
               type="button"
+              aria-label="Dismiss the threshold recommendation"
               disabled={pending !== null}
               onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/dismiss')}
               style={textButtonStyle}
@@ -371,6 +385,7 @@ function CalibrationBanner({
           <div className="lh-calibration-actions">
             <button
               type="button"
+              aria-label="Undo the automatic threshold change"
               disabled={pending !== null}
               onClick={() => void postAction('/api/lighthouse/dashboard/recommendation/undo')}
               style={secondaryButtonStyle}
@@ -404,7 +419,7 @@ function DashboardSkeleton() {
 
 function LoadingState({ title, body }: { title: string; body: string }) {
   return (
-    <div style={stateCardStyle} aria-busy="true">
+    <div style={stateCardStyle} aria-busy="true" role="status">
       <SkeletonLine width="130px" height={16} />
       <p style={{ ...typography.heading, color: colors.ink, marginTop: spacing.sm }}>{title}</p>
       <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.xs }}>{body}</p>
@@ -422,7 +437,7 @@ function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div style={stateCardStyle}>
+    <div style={stateCardStyle} role="status">
       <p style={{ ...typography.heading, color: colors.ink }}>{title}</p>
       <p style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}>{body}</p>
       {children ? (

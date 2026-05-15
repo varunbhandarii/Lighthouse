@@ -49,6 +49,7 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
             </span>
             <button
               type="button"
+              aria-label="Show previous top offender"
               disabled={mobileSafeIndex === 0}
               onClick={() => setMobileIndex((index) => Math.max(0, index - 1))}
               style={pagerButtonStyle}
@@ -57,6 +58,7 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
             </button>
             <button
               type="button"
+              aria-label="Show next top offender"
               disabled={mobileSafeIndex >= topOffenders.length - 1}
               onClick={() =>
                 setMobileIndex((index) => Math.min(topOffenders.length - 1, index + 1))
@@ -113,6 +115,7 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
     <div className="lh-offender-row">
       <button
         type="button"
+        aria-label={`Open profile for u/${offender.username}`}
         className="lh-offender-user"
         onClick={() => navigateTo(offender.profileUrl)}
         style={{ ...linkButtonStyle, color: colors.ink, paddingLeft: 0 }}
@@ -126,16 +129,26 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
       <div className="lh-row-actions">
         <button
           type="button"
+          aria-label={`View profile for u/${offender.username}`}
           onClick={() => navigateTo(offender.profileUrl)}
           style={smallButtonStyle}
         >
           View profile
         </button>
-        <button type="button" onClick={() => void addNote()} style={smallButtonStyle}>
+        <button
+          type="button"
+          aria-label={`Add mod note for u/${offender.username}`}
+          onClick={() => void addNote()}
+          style={smallButtonStyle}
+        >
           Add mod note
         </button>
       </div>
-      {status ? <span className="lh-row-status">{status}</span> : null}
+      {status ? (
+        <span className="lh-row-status" role="status">
+          {status}
+        </span>
+      ) : null}
     </div>
   );
 }

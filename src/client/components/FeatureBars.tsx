@@ -59,7 +59,11 @@ function FeatureBar({ feature, color }: { feature: FeatureScoreView; color: stri
         </span>
       </div>
       <div
-        aria-hidden="true"
+        aria-label={`${feature.label}: score ${feature.score.toFixed(2)}, weight ${feature.weight.toFixed(2)}, contribution ${feature.contribution.toFixed(3)}`}
+        aria-valuemax={1}
+        aria-valuemin={0}
+        aria-valuenow={Number(feature.score.toFixed(2))}
+        role="meter"
         style={{
           background: colors.surfaceSubtle,
           borderRadius: radii.pill,
