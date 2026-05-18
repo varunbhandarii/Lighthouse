@@ -22,6 +22,10 @@ describe('moderator UI state copy', () => {
       'Local signals',
       'LLM review',
       'The local detector scored this item without an LLM call.',
+      'The local detector scored this item because LLM review is disabled.',
+      'The local score is shown because no LLM API key is configured.',
+      'LLM review is disabled in app settings',
+      'no LLM API key is configured',
       'Signal details are unavailable for this older cached score.',
     ];
 

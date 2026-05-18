@@ -194,8 +194,26 @@ describe('unified detection pipeline', () => {
     });
 
     expect(verdict.stage).toBe('STAGE_2_DEGRADED');
+    expect(verdict.routingReason).toBe('PROVIDER_UNAVAILABLE');
     expect(verdict.pStage2).toBeUndefined();
     expect(calls).toBe(2);
+  });
+
+  it('records missing LLM key as the reason for a degraded gray-zone score', async () => {
+    const verdict = await score(BODY, {
+      redis: createRedis(),
+      settings: settingsSource({
+        enableStage2: true,
+        minBodyLength: 1,
+        stage2ThresholdLow: 0,
+        stage2ThresholdHigh: 1,
+      }),
+      subredditName: 'LighthouseLab',
+      kind: 'post',
+    });
+
+    expect(verdict.stage).toBe('STAGE_2_DEGRADED');
+    expect(verdict.routingReason).toBe('LLM_KEY_MISSING');
   });
 });
 

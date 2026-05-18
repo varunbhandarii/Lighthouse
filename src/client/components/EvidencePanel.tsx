@@ -180,7 +180,7 @@ function Stage2Evidence({ verdict, color }: { verdict: VerdictView; color: strin
   if (!verdict.stage.includes('STAGE_1_2')) {
     return (
       <p style={{ ...typography.standard, color: colors.muted }}>
-        LLM review skipped: {reviewReason(verdict.stage)}.
+        LLM review skipped: {reviewReason(verdict)}.
       </p>
     );
   }
@@ -632,10 +632,18 @@ function summaryForScore(verdict: VerdictView): string {
     return 'The local score is shown because the daily LLM budget is exhausted.';
   }
   if (verdict.stage === 'STAGE_2_DEGRADED') {
+    if (verdict.routingReason === 'LLM_KEY_MISSING') {
+      return 'The local score is shown because no LLM API key is configured.';
+    }
+
     return 'The local score is shown because the LLM provider was unavailable.';
   }
   if (verdict.stage.startsWith('SKIPPED')) {
     return 'This item was skipped by the scoring rules.';
+  }
+
+  if (verdict.routingReason === 'STAGE2_DISABLED') {
+    return 'The local detector scored this item because LLM review is disabled.';
   }
 
   return 'The local detector scored this item without an LLM call.';
@@ -654,17 +662,29 @@ function mobileEvidenceSummary(verdict: VerdictView): string {
   return 'Detailed signal values are not available for this cached score.';
 }
 
-function reviewReason(stage: string): string {
-  if (stage === 'BUDGET_EXHAUSTED') {
-    return 'budget exhausted';
+function reviewReason(verdict: VerdictView): string {
+  if (verdict.routingReason === 'STAGE2_DISABLED') {
+    return 'LLM review is disabled in app settings';
   }
-  if (stage === 'STAGE_2_DEGRADED') {
-    return 'provider unavailable';
+  if (verdict.routingReason === 'LLM_KEY_MISSING') {
+    return 'no LLM API key is configured';
   }
-  if (stage === 'SKIPPED_TOO_SHORT') {
+  if (verdict.routingReason === 'PROVIDER_UNAVAILABLE') {
+    return 'the LLM provider was unavailable';
+  }
+  if (verdict.routingReason === 'BUDGET_EXHAUSTED' || verdict.stage === 'BUDGET_EXHAUSTED') {
+    return 'daily LLM budget exhausted';
+  }
+  if (verdict.routingReason === 'CONFIDENT_HUMAN') {
+    return 'local score was below the borderline range';
+  }
+  if (verdict.routingReason === 'CONFIDENT_AI') {
+    return 'local score was above the borderline range';
+  }
+  if (verdict.routingReason === 'TOO_SHORT' || verdict.stage === 'SKIPPED_TOO_SHORT') {
     return 'content shorter than the minimum length';
   }
-  if (stage === 'SKIPPED_MOD_AUTHOR') {
+  if (verdict.stage === 'SKIPPED_MOD_AUTHOR') {
     return 'moderator or app-authored content';
   }
 

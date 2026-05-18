@@ -6,7 +6,9 @@ export type RoutingReason =
   | 'CONFIDENT_AI'
   | 'TOO_SHORT'
   | 'STAGE2_DISABLED'
-  | 'BUDGET_EXHAUSTED';
+  | 'BUDGET_EXHAUSTED'
+  | 'LLM_KEY_MISSING'
+  | 'PROVIDER_UNAVAILABLE';
 
 export interface RoutingDecision {
   runStage2: boolean;
