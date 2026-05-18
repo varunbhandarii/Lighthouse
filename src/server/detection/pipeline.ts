@@ -57,7 +57,10 @@ interface AuditCapableRedis extends Stage2Redis {
 }
 
 interface PipelineSettingsSource {
-  get<T = string | number | boolean | string[] | undefined>(name: string): Promise<T | undefined>;
+  get?<T = string | number | boolean | string[] | undefined>(
+    name: string,
+  ): Promise<T | undefined>;
+  getAll?<T extends Record<string, unknown> = Record<string, unknown>>(): Promise<T>;
 }
 
 export interface DetectionPipelineContext extends FeatureContext {
@@ -400,74 +403,90 @@ function resolveProviders(
 }
 
 async function resolvePipelineSettings(source?: PipelineSettingsSource): Promise<PipelineSettings> {
+  const allSettings = await source?.getAll?.().catch(() => undefined);
+
   return {
     enableStage2: await getBooleanSetting(
       source,
+      allSettings,
       'enableStage2',
       DEFAULT_DETECTION_SETTINGS.enableStage2,
     ),
     stage2ThresholdLow: await getNumberSetting(
       source,
+      allSettings,
       'thresholdLow',
       DEFAULT_DETECTION_SETTINGS.stage2ThresholdLow,
       'stage2ThresholdLow',
     ),
     stage2ThresholdHigh: await getNumberSetting(
       source,
+      allSettings,
       'thresholdHigh',
       DEFAULT_DETECTION_SETTINGS.stage2ThresholdHigh,
       'stage2ThresholdHigh',
     ),
     minBodyLength: await getNumberSetting(
       source,
+      allSettings,
       'minBodyLength',
       DEFAULT_DETECTION_SETTINGS.minBodyLength,
     ),
     dailyBudgetUsd: await getNumberSetting(
       source,
+      allSettings,
       'dailyBudgetUSD',
       DEFAULT_DETECTION_SETTINGS.dailyBudgetUsd,
       'dailyBudgetUsd',
     ),
     fusionWeightLlm: await getNumberSetting(
       source,
+      allSettings,
       'fusionWeightLlm',
       DEFAULT_DETECTION_SETTINGS.fusionWeightLlm,
     ),
-    fusionMode: await getFusionModeSetting(source, DEFAULT_DETECTION_SETTINGS.fusionMode),
+    fusionMode: await getFusionModeSetting(
+      source,
+      allSettings,
+      DEFAULT_DETECTION_SETTINGS.fusionMode,
+    ),
     shareSubredditWithLlm: await getBooleanSetting(
       source,
+      allSettings,
       'shareSubredditWithLlm',
       DEFAULT_DETECTION_SETTINGS.shareSubredditWithLlm,
     ),
     llmProvider: await getStringSetting(
       source,
+      allSettings,
       'llmProvider',
       DEFAULT_DETECTION_SETTINGS.llmProvider,
     ).then((value) => value ?? DEFAULT_DETECTION_SETTINGS.llmProvider),
-    llmApiKey: await getStringSetting(source, 'llmApiKey'),
-    geminiApiKey: await getStringSetting(source, 'geminiApiKey'),
-    groqApiKey: await getStringSetting(source, 'groqApiKey'),
-    testKey: await getStringSetting(source, 'testKey'),
+    llmApiKey: await getStringSetting(source, allSettings, 'llmApiKey'),
+    geminiApiKey: await getStringSetting(source, allSettings, 'geminiApiKey'),
+    groqApiKey: await getStringSetting(source, allSettings, 'groqApiKey'),
+    testKey: await getStringSetting(source, allSettings, 'testKey'),
   };
 }
 
 async function getStringSetting(
   source: PipelineSettingsSource | undefined,
+  allSettings: Record<string, unknown> | undefined,
   name: string,
   fallback?: string,
 ): Promise<string | undefined> {
-  const value = await source?.get<unknown>(name);
+  const value = await readSetting(source, allSettings, name);
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : fallback;
 }
 
 async function getNumberSetting(
   source: PipelineSettingsSource | undefined,
+  allSettings: Record<string, unknown> | undefined,
   name: string,
   fallback: number,
   legacyName?: string,
 ): Promise<number> {
-  const value = await source?.get<unknown>(name);
+  const value = await readSetting(source, allSettings, name);
   if (typeof value === 'number' && Number.isFinite(value)) {
     return value;
   }
@@ -477,7 +496,7 @@ async function getNumberSetting(
   }
 
   if (legacyName) {
-    return getNumberSetting(source, legacyName, fallback);
+    return getNumberSetting(source, allSettings, legacyName, fallback);
   }
 
   return fallback;
@@ -485,10 +504,11 @@ async function getNumberSetting(
 
 async function getBooleanSetting(
   source: PipelineSettingsSource | undefined,
+  allSettings: Record<string, unknown> | undefined,
   name: string,
   fallback: boolean,
 ): Promise<boolean> {
-  const value = await source?.get<unknown>(name);
+  const value = await readSetting(source, allSettings, name);
   if (typeof value === 'boolean') {
     return value;
   }
@@ -501,10 +521,26 @@ async function getBooleanSetting(
 
 async function getFusionModeSetting(
   source: PipelineSettingsSource | undefined,
+  allSettings: Record<string, unknown> | undefined,
   fallback: FusionMode,
 ): Promise<FusionMode> {
-  const value = await source?.get<unknown>('fusionMode');
+  const value = await readSetting(source, allSettings, 'fusionMode');
   return value === 'weighted' || value === 'logit' ? value : fallback;
+}
+
+async function readSetting(
+  source: PipelineSettingsSource | undefined,
+  allSettings: Record<string, unknown> | undefined,
+  name: string,
+): Promise<unknown> {
+  if (source?.get) {
+    const value = await source.get<unknown>(name).catch(() => undefined);
+    if (value !== undefined) {
+      return value;
+    }
+  }
+
+  return allSettings?.[name];
 }
 
 async function incrementParseFailure(

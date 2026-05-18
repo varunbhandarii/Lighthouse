@@ -41,6 +41,61 @@ describe('unified detection pipeline', () => {
     expect(verdict.pAi).toBeLessThanOrEqual(1);
   });
 
+  it('reads Devvit-style getAll settings when scoring submitted content', async () => {
+    const redis = createRedis();
+    const provider = fakeProvider(async () => stage2Response(0.78));
+
+    const verdict = await score(BODY, {
+      redis,
+      settings: settingsSourceFromGetAll({
+        enableStage2: true,
+        llmApiKey: 'gemini-key',
+        llmProvider: 'gemini_flash',
+        minBodyLength: 1,
+        thresholdLow: 0,
+        thresholdHigh: 1,
+        dailyBudgetUSD: 1,
+      }),
+      subredditName: 'LighthouseLab',
+      kind: 'post',
+      primaryProvider: provider,
+    });
+
+    expect(verdict).toMatchObject({
+      stage: 'STAGE_1_2',
+      pStage2: 0.78,
+      routingReason: 'GRAY_ZONE',
+    });
+  });
+
+  it('lets individual settings override getAll settings when both are available', async () => {
+    const redis = createRedis();
+    const provider = fakeProvider(async () => stage2Response(0.78));
+
+    const verdict = await score(BODY, {
+      redis,
+      settings: {
+        async getAll() {
+          return {
+            enableStage2: false,
+            llmApiKey: 'gemini-key',
+            thresholdLow: 0,
+            thresholdHigh: 1,
+            minBodyLength: 1,
+          };
+        },
+        async get(name) {
+          return name === 'enableStage2' ? true : undefined;
+        },
+      },
+      subredditName: 'LighthouseLab',
+      kind: 'post',
+      primaryProvider: provider,
+    });
+
+    expect(verdict.stage).toBe('STAGE_1_2');
+  });
+
   it('uses cached Stage 2 verdicts without calling the provider again', async () => {
     const redis = createRedis();
     let calls = 0;
@@ -176,6 +231,16 @@ function settingsSource(values: Record<string, unknown>): {
   return {
     async get<T = string | number | boolean | string[] | undefined>(name: string) {
       return values[name] as T | undefined;
+    },
+  };
+}
+
+function settingsSourceFromGetAll(values: Record<string, unknown>): {
+  getAll<T extends Record<string, unknown> = Record<string, unknown>>(): Promise<T>;
+} {
+  return {
+    async getAll<T extends Record<string, unknown> = Record<string, unknown>>() {
+      return values as T;
     },
   };
 }
