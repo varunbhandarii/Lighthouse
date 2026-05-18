@@ -8,7 +8,6 @@ import { estimateStage2CostUsd } from './stage2/cost/estimate';
 import { callWithFailover } from './stage2/failover';
 import { fuseProbabilities } from './stage2/fusion';
 import { buildPrompt, PROMPT_VERSION } from './stage2/prompts';
-import { gemini, groq } from './stage2/providers';
 import { decide } from './stage2/router';
 import { STAGE2_RESPONSE_JSON_SCHEMA, parseStage2ResponseText } from './stage2/schemas';
 import { settleBudget, todayUtc, tryReserveBudget } from './stage2/budget';
@@ -382,20 +381,21 @@ function resolveProviders(
   ctx: DetectionPipelineContext,
   settings: PipelineSettings,
 ): ResolvedProviders {
-  const fallbackProvider = ctx.fallbackProvider ?? groq;
   const selectedPrimary = ctx.primaryProvider ?? providerForSetting(settings.llmProvider);
-  const selectedFallback =
-    ctx.fallbackProvider ?? (selectedPrimary.id === 'groq' ? gemini : fallbackProvider);
+  const selectedFallback = ctx.fallbackProvider;
   const legacyPrimaryKey = settings.geminiApiKey ?? settings.testKey ?? settings.groqApiKey;
   const primaryKey =
     settings.llmApiKey ??
     providerKey(selectedPrimary.id, settings) ??
     (ctx.primaryProvider ? legacyPrimaryKey : undefined);
-  const fallbackKey = providerKey(selectedFallback.id, settings);
+  const fallbackKey = selectedFallback ? providerKey(selectedFallback.id, settings) : undefined;
 
   return {
     primary: primaryKey ? { provider: selectedPrimary, apiKey: primaryKey } : undefined,
-    fallback: fallbackKey ? { provider: selectedFallback, apiKey: fallbackKey } : undefined,
+    fallback:
+      selectedFallback && fallbackKey
+        ? { provider: selectedFallback, apiKey: fallbackKey }
+        : undefined,
   };
 }
 

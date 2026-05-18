@@ -1,7 +1,7 @@
 import { providers } from '../detection/stage2/providers';
 import type { ProviderId } from '../detection/stage2/providers';
 
-export type LlmProviderId = 'gemini_flash' | 'groq_llama' | 'openai' | 'anthropic';
+export type LlmProviderId = 'gemini_flash' | 'openai';
 
 export interface LighthouseSettingsValues {
   llmProvider?: string;
@@ -91,9 +91,7 @@ export const LIGHTHOUSE_SETTINGS_DEFAULTS = {
 
 export const LLM_PROVIDER_OPTIONS: Array<{ label: string; value: LlmProviderId }> = [
   { label: 'Gemini Flash', value: 'gemini_flash' },
-  { label: 'Groq Llama', value: 'groq_llama' },
   { label: 'OpenAI', value: 'openai' },
-  { label: 'Anthropic', value: 'anthropic' },
 ];
 
 export function normalizeLighthouseSettings(
@@ -192,12 +190,15 @@ export function validateSettingValue(
     return parsed >= 0 && parsed <= 50 ? undefined : 'Daily budget must be from $0 to $50.';
   }
 
-  if (name === 'enableStage2' || name === 'llmApiKey') {
-    return validateStage2KeyRequirement(settings);
+  if (name === 'llmProvider') {
+    const providerValue = typeof value === 'string' && value.trim() ? value.trim() : value;
+    return isLlmProviderId(providerValue)
+      ? validateStage2KeyRequirement(settings)
+      : providerError();
   }
 
-  if (name === 'llmProvider' && !isLlmProviderId(settings.llmProvider)) {
-    return 'Choose one of Gemini Flash, Groq Llama, OpenAI, or Anthropic.';
+  if (name === 'enableStage2' || name === 'llmApiKey') {
+    return validateStage2KeyRequirement(settings);
   }
 
   return thresholdError ?? validateStage2KeyRequirement(settings);
@@ -206,6 +207,9 @@ export function validateSettingValue(
 export function validateAllSettings(rawSettings: LighthouseSettingsValues): string[] {
   const settings = normalizeLighthouseSettings(rawSettings);
   return [
+    rawSettings.llmProvider && !isLlmProviderId(rawSettings.llmProvider)
+      ? providerError()
+      : undefined,
     validateThresholdOrder(settings),
     validateSettingValue('minBodyLength', settings.minBodyLength, settings),
     validateSettingValue('dailyBudgetUSD', settings.dailyBudgetUSD, settings),
@@ -215,12 +219,8 @@ export function validateAllSettings(rawSettings: LighthouseSettingsValues): stri
 
 export function providerIdForSetting(provider: string | undefined): ProviderId {
   switch (normalizeProvider(provider)) {
-    case 'groq_llama':
-      return 'groq';
     case 'openai':
       return 'openai';
-    case 'anthropic':
-      return 'anthropic';
     case 'gemini_flash':
     default:
       return 'gemini';
@@ -240,9 +240,6 @@ export function apiKeyForSettings(raw: LighthouseSettingsValues): string | undef
   }
   if (providerId === 'gemini') {
     return settings.geminiApiKey ?? settings.testKey;
-  }
-  if (providerId === 'groq') {
-    return settings.groqApiKey;
   }
 
   return undefined;
@@ -298,12 +295,11 @@ function normalizeProvider(value: unknown): LlmProviderId {
 }
 
 function isLlmProviderId(value: unknown): value is LlmProviderId {
-  return (
-    value === 'gemini_flash' ||
-    value === 'groq_llama' ||
-    value === 'openai' ||
-    value === 'anthropic'
-  );
+  return value === 'gemini_flash' || value === 'openai';
+}
+
+function providerError(): string {
+  return 'Choose Gemini Flash or OpenAI.';
 }
 
 function numberValue(value: unknown, fallback: number): number {

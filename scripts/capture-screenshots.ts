@@ -667,7 +667,7 @@ function settingsShot(): string {
               ['Provider', 'Gemini Flash'],
               ['Model', 'gemini-2.5-flash'],
               ['API key', 'Connected'],
-              ['Fallback provider', 'Groq'],
+              ['Alternate provider', 'OpenAI'],
               ['Prompt version', 'stage2_v1'],
             ])}
             ${settingSection('Cost controls and privacy', [

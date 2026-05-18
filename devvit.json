@@ -118,7 +118,7 @@
         "type": "string",
         "label": "LLM Provider - API key",
         "helpText": "Paste the API key for the selected provider. This is stored as a normal subreddit app setting so moderators who can manage app settings may be able to view or replace it.",
-        "placeholder": "Paste a Gemini, Groq, OpenAI, or Anthropic API key"
+        "placeholder": "Paste a Gemini or OpenAI API key"
       },
       "llmProvider": {
         "type": "select",
@@ -130,16 +130,8 @@
             "value": "gemini_flash"
           },
           {
-            "label": "Groq Llama",
-            "value": "groq_llama"
-          },
-          {
             "label": "OpenAI",
             "value": "openai"
-          },
-          {
-            "label": "Anthropic",
-            "value": "anthropic"
           }
         ],
         "defaultValue": "gemini_flash",
@@ -243,12 +235,7 @@
     "payments": false,
     "http": {
       "enable": true,
-      "domains": [
-        "generativelanguage.googleapis.com",
-        "api.groq.com",
-        "api.openai.com",
-        "api.anthropic.com"
-      ]
+      "domains": ["generativelanguage.googleapis.com", "api.openai.com"]
     }
   },
   "scripts": {

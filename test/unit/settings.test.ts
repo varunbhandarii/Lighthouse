@@ -32,7 +32,7 @@ describe('settings schema', () => {
     expect(devvit.settings.global).toEqual({});
     expect(devvit.settings.subreddit.llmApiKey).toMatchObject({
       type: 'string',
-      placeholder: 'Paste a Gemini, Groq, OpenAI, or Anthropic API key',
+      placeholder: 'Paste a Gemini or OpenAI API key',
     });
     expect(devvit.settings.subreddit.llmApiKey).not.toHaveProperty('isSecret');
     expect(devvit.settings.subreddit.llmApiKey).not.toHaveProperty('defaultValue');
@@ -85,12 +85,19 @@ describe('settings validation', () => {
     ).toBeUndefined();
   });
 
+  it('rejects providers outside the current Devvit allowlist', () => {
+    expect(validateSettingValue('llmProvider', 'groq_llama')).toMatch('Gemini Flash or OpenAI');
+    expect(validateAllSettings({ llmProvider: 'anthropic' })).toEqual([
+      'Choose Gemini Flash or OpenAI.',
+    ]);
+  });
+
   it('normalizes legacy settings and provider ids', () => {
     const normalized = normalizeLighthouseSettings({
       stage2ThresholdLow: 0.2,
       stage2ThresholdHigh: 0.8,
       dailyBudgetUsd: 2,
-      llmProvider: 'groq_llama',
+      llmProvider: 'openai',
       llmApiKey: 'primary',
       enableStage2: true,
     });
@@ -101,9 +108,18 @@ describe('settings validation', () => {
       dailyBudgetUSD: 2,
       enableStage2: true,
     });
-    expect(providerIdForSetting(normalized.llmProvider)).toBe('groq');
+    expect(providerIdForSetting(normalized.llmProvider)).toBe('openai');
     expect(apiKeyForSettings(normalized)).toBe('primary');
     expect(isStage2Active(normalized)).toBe(true);
+  });
+
+  it('falls back from older disallowed provider settings', () => {
+    const normalized = normalizeLighthouseSettings({
+      llmProvider: 'groq_llama',
+    });
+
+    expect(normalized.llmProvider).toBe('gemini_flash');
+    expect(providerIdForSetting('anthropic')).toBe('gemini');
   });
 
   it('uses plain setup copy in the Devvit settings surface', () => {

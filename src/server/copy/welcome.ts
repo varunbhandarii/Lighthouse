@@ -8,6 +8,7 @@ export function welcomeModmailBody(subredditName: string): string {
     '',
     `Settings: https://developers.reddit.com/r/${encodedSubreddit}/apps/lighthouse-lh`,
     'Gemini key: https://aistudio.google.com/app/apikey',
+    'OpenAI key: https://platform.openai.com/api-keys',
     'Privacy notes: https://github.com/varunbhandarii/Lighthouse/blob/main/PRIVACY.md',
     'Support: https://github.com/varunbhandarii/Lighthouse/issues',
     '',
