@@ -1,5 +1,6 @@
 import { navigateTo } from '@devvit/web/client';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type {
   LighthouseRoute,
   ModeratorFeedback,
@@ -8,42 +9,47 @@ import type {
   RemovalReasonsResponse,
   VerdictView,
 } from '../../shared/api';
-import { Badge } from './Badge';
-import { bandForBadge, badgeLabel } from './badgeLogic';
-import { FeatureBars } from './FeatureBars';
-import { colors, confidenceColors, radii, spacing, typography } from '../theme';
+import { BeamGauge, LhMark, SignalBar, VerdictChip } from './DesignPrimitives';
+import { labelForScore } from './verdictTheme';
 import { useVerdict } from '../hooks/useVerdict';
+import { useCompactViewport } from '../hooks/useCompactViewport';
 
 export function EvidencePanel({ route }: { route: Extract<LighthouseRoute, { kind: 'panel' }> }) {
   const { loading, verdict, error, retry } = useVerdict(route.targetId);
 
   if (loading) {
     return (
-      <div className="lh-panel mx-auto flex w-full max-w-5xl flex-col" style={panelChromeStyle}>
-        <EvidenceSkeleton />
-      </div>
+      <ReviewShell title="Loading review">
+        <section className="card review-card skeleton-review" aria-busy="true">
+          <span className="skeleton title" />
+          <span className="skeleton large-line" />
+          <span className="skeleton block" />
+        </section>
+      </ReviewShell>
     );
   }
 
   if (error) {
     return (
-      <PanelState
-        title="Could not score this item"
-        body={friendlyPanelError(error)}
-        actionLabel="Try again"
-        onAction={retry}
-      />
+      <ReviewShell title="Review unavailable">
+        <PanelState title="Could not score this item" body={friendlyPanelError(error)}>
+          <button className="btn btn-primary" type="button" onClick={retry}>
+            Try again
+          </button>
+        </PanelState>
+      </ReviewShell>
     );
   }
 
   if (!verdict) {
     return (
-      <PanelState
-        title="No score yet"
-        body="Score this item now, or open the original if it was already removed."
-        actionLabel="Score now"
-        onAction={retry}
-      />
+      <ReviewShell title="Review unavailable">
+        <PanelState title="No score yet" body="Score this item now, or open the original item.">
+          <button className="btn btn-primary" type="button" onClick={retry}>
+            Score now
+          </button>
+        </PanelState>
+      </ReviewShell>
     );
   }
 
@@ -57,168 +63,297 @@ function EvidencePanelBody({
   route: Extract<LighthouseRoute, { kind: 'panel' }>;
   verdict: VerdictView;
 }) {
-  const [showFullEvidence, setShowFullEvidence] = useState(false);
-  const band = bandForBadge({ pAi: verdict.pAi, stage: verdict.stage, forceVisible: true });
-  const accent = accentForBand(band);
+  const [showAllSignals, setShowAllSignals] = useState(false);
+  const compact = useCompactViewport();
   const originalUrl = verdict.permalink ? `https://www.reddit.com${verdict.permalink}` : undefined;
+  const featureRows = showAllSignals ? verdict.features ?? [] : (verdict.features ?? []).slice(0, 3);
+
+  if (compact) {
+    return <MobileEvidencePanelBody route={route} verdict={verdict} />;
+  }
 
   return (
-    <div
-      className="lh-panel mx-auto flex w-full max-w-5xl flex-col"
-      style={{
-        background: colors.surface,
-        color: colors.ink,
-        minWidth: 0,
-      }}
-    >
-      <section
-        className="lh-panel-header grid gap-4"
-        style={{
-          borderBottom: `1px solid ${colors.line}`,
-          paddingBottom: spacing.lg,
-        }}
-      >
-        <div className="flex min-w-0 flex-col" style={{ gap: spacing.xs }}>
-          <Badge
-            pAi={verdict.pAi}
-            stage={verdict.stage}
-            version={verdict.weightsVersion}
-            forceVisible
-          />
-          <h2 style={{ ...typography.heading, color: colors.ink }}>{badgeLabel(verdict.pAi)}</h2>
-          <p style={{ ...typography.standard, color: colors.muted, overflowWrap: 'anywhere' }}>
-            {verdict.authorName ? `u/${verdict.authorName}` : verdict.authorId}
-            {verdict.createdAt ? ` | submitted ${relativeTime(verdict.createdAt)}` : ''}
-          </p>
-        </div>
-        <div
-          className="flex min-w-0 flex-wrap items-start justify-start sm:justify-end"
-          style={{ gap: spacing.sm }}
-        >
-          {originalUrl ? (
+    <ReviewShell title={`Review ${route.targetId}`}>
+      <article className="card review-card">
+        <header className="review-hero">
+          <div className="review-copy">
+            <VerdictChip value={verdict.pAi} label={labelForScore(verdict.pAi)} />
+            <h1>{labelForScore(verdict.pAi)}</h1>
+            <p>
+              {verdict.authorName ? `u/${verdict.authorName}` : verdict.authorId}
+              {verdict.createdAt ? ` | submitted ${relativeTime(verdict.createdAt)}` : ''}
+            </p>
+            <div className="review-target">
+              {originalUrl ? (
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={() => navigateTo(originalUrl)}
+                >
+                  Open original
+                </button>
+              ) : null}
+              <span>
+                {route.targetKind === 'comment' ? 'Comment' : 'Post'} {route.targetId}
+              </span>
+            </div>
+          </div>
+          <BeamGauge value={verdict.pAi} />
+        </header>
+
+        <section className="content-quote" aria-label="Content excerpt">
+          <p>{verdict.excerpt ?? fallbackExcerpt(verdict)}</p>
+        </section>
+
+        <section className="review-summary">
+          <p>{summaryForScore(verdict)}</p>
+        </section>
+
+        <ActionRow verdict={verdict} originalUrl={originalUrl} targetKind={route.targetKind} />
+
+        <section className="signals">
+          <div className="section-title">
+            <div>
+              <h2>Local signals</h2>
+              <p>{verdict.features?.length ? 'Highest contribution features' : 'Cached score'}</p>
+            </div>
+            {verdict.features && verdict.features.length > 3 ? (
+              <button
+                className="link-btn"
+                type="button"
+                aria-expanded={showAllSignals}
+                onClick={() => setShowAllSignals((value) => !value)}
+              >
+                {showAllSignals ? 'Show fewer' : `Show all ${verdict.features.length}`}
+              </button>
+            ) : null}
+          </div>
+          {featureRows.length > 0 ? (
+            <div className="signal-list">
+              {featureRows.map((feature) => (
+                <SignalBar
+                  key={feature.id}
+                  contribution={feature.contribution}
+                  label={feature.label}
+                  score={feature.score}
+                  weight={feature.weight}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="empty-copy">Feature details are not available for this cached score.</p>
+          )}
+        </section>
+
+        <Stage2Evidence verdict={verdict} />
+
+        <footer className="review-provenance">
+          {provenanceParts(verdict).map((part) => (
+            <span key={part.label}>
+              {part.label}: {part.value}
+            </span>
+          ))}
+        </footer>
+      </article>
+    </ReviewShell>
+  );
+}
+
+function MobileEvidencePanelBody({
+  route,
+  verdict,
+}: {
+  route: Extract<LighthouseRoute, { kind: 'panel' }>;
+  verdict: VerdictView;
+}) {
+  const [tab, setTab] = useState<'summary' | 'signals' | 'llm'>('summary');
+  const originalUrl = verdict.permalink ? `https://www.reddit.com${verdict.permalink}` : undefined;
+  const title = labelForScore(verdict.pAi);
+
+  return (
+    <ReviewShell title={`Review ${route.targetId}`}>
+      <article className="mobile-shell mobile-review" aria-label="Lighthouse mobile review">
+        <header className="mobile-brand-row">
+          <LhMark size={34} />
+          <div>
+            <p>Lighthouse</p>
+            <span>Review {route.targetId}</span>
+          </div>
+        </header>
+
+        <section className="mobile-review-hero">
+          <div className="mobile-review-copy">
+            <VerdictChip value={verdict.pAi} label={labelForScore(verdict.pAi)} compact />
+            <h1>{title}</h1>
+            <p>
+              {verdict.authorName ? `u/${verdict.authorName}` : verdict.authorId}
+              {verdict.createdAt ? ` | ${relativeTime(verdict.createdAt)}` : ''}
+            </p>
+            <div className="mobile-target-row">
+              {originalUrl ? (
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={() => navigateTo(originalUrl)}
+                >
+                  Open original
+                </button>
+              ) : null}
+              <span>
+                {route.targetKind === 'comment' ? 'Comment' : 'Post'} {route.targetId}
+              </span>
+            </div>
+          </div>
+          <BeamGauge value={verdict.pAi} size={68} />
+        </section>
+
+        <ActionRow
+          compact
+          verdict={verdict}
+          originalUrl={originalUrl}
+          targetKind={route.targetKind}
+        />
+
+        <nav className="mobile-section-tabs mobile-review-tabs" aria-label="Review sections">
+          {(['summary', 'signals', 'llm'] as const).map((item) => (
             <button
+              key={item}
               type="button"
-              aria-label="Open the original Reddit item"
-              onClick={() => navigateTo(originalUrl)}
-              style={secondaryButtonStyle}
+              aria-current={tab === item ? 'page' : undefined}
+              onClick={() => setTab(item)}
             >
-              Open original
+              {reviewTabLabel(item)}
             </button>
-          ) : null}
-          <span
-            className="lh-target-chip"
-            style={{
-              ...typography.compact,
-              color: colors.muted,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {route.targetKind === 'comment' ? 'Comment' : 'Post'} {route.targetId}
-          </span>
-        </div>
-      </section>
+          ))}
+        </nav>
 
-      <section className="lh-score-section">
-        <p style={{ ...typography.compact, color: colors.muted }}>AI likelihood</p>
-        <div className="lh-score-grid grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:items-end">
-          <p className="lh-score-value" style={{ color: colors.ink }}>
-            {Math.round(verdict.pAi * 100)}%
-          </p>
-          <p style={{ ...typography.standard, color: colors.muted, maxWidth: 620 }}>
-            {summaryForScore(verdict)}
-          </p>
-        </div>
-      </section>
+        <section className="mobile-review-pane">
+          {tab === 'summary' ? (
+            <MobileReviewSummary verdict={verdict} />
+          ) : tab === 'signals' ? (
+            <MobileSignalPane features={verdict.features ?? []} />
+          ) : (
+            <MobileLlmPane verdict={verdict} />
+          )}
+        </section>
+      </article>
+    </ReviewShell>
+  );
+}
 
-      <ActionRow verdict={verdict} originalUrl={originalUrl} targetKind={route.targetKind} />
+function MobileReviewSummary({ verdict }: { verdict: VerdictView }) {
+  const summaryEvidence = mobileSummaryEvidence(verdict);
 
-      <section className="lh-mobile-summary" style={{ borderTop: `1px solid ${colors.line}` }}>
-        <p style={{ ...typography.compact, color: colors.muted }}>Evidence summary</p>
-        <p style={{ ...typography.standard, color: colors.ink }}>
-          {mobileEvidenceSummary(verdict)}
-        </p>
-        <button
-          type="button"
-          aria-expanded={showFullEvidence}
-          aria-controls="lh-full-evidence"
-          className="lh-evidence-expander"
-          onClick={() => setShowFullEvidence((value) => !value)}
-          style={secondaryButtonStyle}
-        >
-          {showFullEvidence ? 'Hide full evidence' : 'Show full evidence'}
-        </button>
-      </section>
-
-      <section
-        id="lh-full-evidence"
-        className={`lh-detail-sections grid min-w-0 gap-6${showFullEvidence ? ' is-expanded' : ''}`}
-      >
-        <div className="flex flex-col" style={{ gap: spacing.md }}>
-          <SectionTitle title="Local signals" />
-          <FeatureBars features={verdict.features} color={accent} />
-        </div>
-        <div className="flex flex-col" style={{ gap: spacing.md }}>
-          <SectionTitle title="LLM review" />
-          <Stage2Evidence verdict={verdict} color={accent} />
-        </div>
-      </section>
-
-      <footer className="lh-provenance" style={{ ...typography.compact, color: colors.muted }}>
+  return (
+    <div className="mobile-review-summary">
+      <p className="mobile-summary-copy">{mobileSummaryCopy(verdict)}</p>
+      <div className="mobile-summary-evidence">
+        {summaryEvidence.map((item) => (
+          <blockquote key={item}>{item}</blockquote>
+        ))}
+      </div>
+      <div className="mobile-provenance">
         {provenanceParts(verdict).map((part) => (
           <span key={part.label}>
             {part.label}: {part.value}
           </span>
         ))}
-      </footer>
+      </div>
     </div>
   );
 }
 
-function Stage2Evidence({ verdict, color }: { verdict: VerdictView; color: string }) {
-  if (!verdict.stage.includes('STAGE_1_2')) {
-    return (
-      <p style={{ ...typography.standard, color: colors.muted }}>
-        LLM review skipped: {reviewReason(verdict)}.
-      </p>
-    );
+function MobileSignalPane({ features }: { features: NonNullable<VerdictView['features']> }) {
+  const [page, setPage] = useState(0);
+  const pageSize = 3;
+  const pageCount = Math.max(1, Math.ceil(features.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const visible = features.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
+  if (features.length === 0) {
+    return <p className="empty-copy">Signal details are unavailable for this older cached score.</p>;
   }
 
-  if (verdict.evidence.length === 0) {
+  return (
+    <>
+      <div className="mobile-signal-list">
+        {visible.map((feature) => (
+          <div key={feature.id} className="mobile-signal-row">
+            <div>
+              <span>{feature.label}</span>
+              <small>
+                w {feature.weight.toFixed(2)} | c {feature.contribution.toFixed(3)}
+              </small>
+            </div>
+            <strong>{feature.score.toFixed(2)}</strong>
+            <i style={{ width: `${Math.round(Math.max(0, Math.min(1, feature.score)) * 100)}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mobile-pager">
+        <button
+          className="btn btn-secondary"
+          type="button"
+          disabled={safePage === 0}
+          onClick={() => setPage((value) => Math.max(0, value - 1))}
+        >
+          Prev
+        </button>
+        <span>
+          {safePage + 1}/{pageCount}
+        </span>
+        <button
+          className="btn btn-primary"
+          type="button"
+          disabled={safePage >= pageCount - 1}
+          onClick={() => setPage((value) => Math.min(pageCount - 1, value + 1))}
+        >
+          Next
+        </button>
+      </div>
+    </>
+  );
+}
+
+function MobileLlmPane({ verdict }: { verdict: VerdictView }) {
+  if (!verdict.stage.includes('STAGE_1_2')) {
     return (
-      <p style={{ ...typography.standard, color: colors.muted }}>
-        The LLM review did not return short evidence phrases.
-      </p>
+      <div className="mobile-llm-pane">
+        <h2>LLM review</h2>
+        <p>Skipped: {reviewReason(verdict)}.</p>
+        <div className="mobile-provenance">
+          {provenanceParts(verdict).map((part) => (
+            <span key={part.label}>
+              {part.label}: {part.value}
+            </span>
+          ))}
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col" style={{ gap: spacing.sm }}>
-      {verdict.evidence.slice(0, 5).map((phrase) => (
-        <blockquote
-          key={phrase}
-          style={{
-            ...typography.standard,
-            borderLeft: `3px solid ${color}`,
-            color: colors.ink,
-            fontStyle: 'italic',
-            margin: 0,
-            padding: `${spacing.xs}px 0 ${spacing.xs}px ${spacing.md}px`,
-          }}
-        >
-          "{phrase}"
-        </blockquote>
-      ))}
+    <div className="mobile-llm-pane">
+      <h2>LLM review</h2>
+      <p>{verdict.model ?? 'configured provider'}</p>
+      <div className="mobile-quote-list">
+        {verdict.evidence.length > 0 ? (
+          verdict.evidence.slice(0, 3).map((phrase) => <blockquote key={phrase}>{phrase}</blockquote>)
+        ) : (
+          <p>The model did not return short evidence phrases.</p>
+        )}
+      </div>
     </div>
   );
 }
 
 function ActionRow({
+  compact = false,
   verdict,
   originalUrl,
   targetKind,
 }: {
+  compact?: boolean;
   verdict: VerdictView;
   originalUrl: string | undefined;
   targetKind: 'post' | 'comment';
@@ -306,12 +441,7 @@ function ActionRow({
       contentId: verdict.contentId,
     });
     setPendingAction(null);
-
-    if (response.status === 'ok') {
-      setStatus({ tone: 'success', message: response.message });
-    } else {
-      setStatus({ tone: 'error', message: response.message });
-    }
+    setStatus({ tone: response.status === 'ok' ? 'success' : 'error', message: response.message });
   }
 
   async function addModNote() {
@@ -324,12 +454,7 @@ function ActionRow({
       contentId: verdict.contentId,
     });
     setPendingAction(null);
-
-    if (response.status === 'ok') {
-      setStatus({ tone: 'success', message: response.message });
-    } else {
-      setStatus({ tone: 'error', message: response.message });
-    }
+    setStatus({ tone: response.status === 'ok' ? 'success' : 'error', message: response.message });
   }
 
   return (
@@ -347,83 +472,68 @@ function ActionRow({
         />
       ) : null}
 
-      <div
-        className="lh-action-row"
-        style={{
-          background: colors.surface,
-          borderTop: `1px solid ${colors.line}`,
-          gap: spacing.sm,
-          marginTop: spacing.sm,
-        }}
+      <section
+        className={`action-tray${compact ? ' is-compact' : ''}`}
+        aria-label="Moderator actions"
       >
-        <div className="lh-action-group" aria-label="Verdict feedback">
+        <div className="verdict-actions">
           {(['YES', 'NO', 'UNSURE'] as const).map((feedback) => (
             <button
               key={feedback}
               type="button"
-              aria-label={`${feedbackLabel(feedback)}: mark this score as ${feedbackDescription(feedback)}`}
               aria-pressed={feedbackRecorded[feedback] === true}
+              className={`verdict-btn ${feedbackRecorded[feedback] ? 'is-selected' : ''}`}
               disabled={pendingAction !== null || feedbackRecorded[feedback] === true}
               onClick={() => void recordFeedback(feedback)}
-              style={feedbackRecorded[feedback] ? selectedButtonStyle : secondaryButtonStyle}
             >
-              {feedbackRecorded[feedback] ? 'Thanks' : feedbackLabel(feedback)}
+              {feedbackRecorded[feedback] ? 'Done' : feedbackLabel(feedback, compact)}
             </button>
           ))}
         </div>
-        <div className="lh-action-group" aria-label="Moderator actions">
+        <div className="button-row">
           <button
-            className="lh-action-secondary"
+            className="btn btn-primary"
             type="button"
-            aria-label="Apply a Reddit removal reason to this item"
             disabled={pendingAction !== null}
             onClick={() => void openRemovalDialog()}
-            style={primaryButtonStyle}
           >
-            {pendingAction === 'remove' ? 'Loading reasons...' : 'Apply removal reason'}
+            {pendingAction === 'remove' ? 'Loading' : compact ? 'Remove' : 'Apply removal reason'}
           </button>
           <button
-            className="lh-action-secondary"
+            className="btn btn-secondary"
             type="button"
-            aria-label="Add a Reddit mod note for this item"
             disabled={pendingAction !== null}
             onClick={() => void addModNote()}
-            style={secondaryButtonStyle}
           >
-            {pendingAction === 'mod-note' ? 'Adding note...' : 'Add mod note'}
+            {pendingAction === 'mod-note' ? 'Adding' : compact ? 'Note' : 'Add mod note'}
           </button>
           <button
-            className="lh-action-dismiss"
+            className="link-btn"
             type="button"
-            aria-label="Dismiss this review and return to the original item"
             onClick={() => (originalUrl ? navigateTo(originalUrl) : history.back())}
-            style={linkButtonStyle}
           >
-            Dismiss
+            {compact ? 'Skip' : 'Dismiss'}
           </button>
         </div>
         {status ? (
-          <div
-            aria-live="polite"
-            className="basis-full"
+          <p
+            className={`inline-notice ${status.tone}`}
             role={status.tone === 'error' ? 'alert' : 'status'}
-            style={{ ...typography.compact, color: statusColor(status) }}
           >
             {status.message}
             {status.undoable ? (
               <button
+                className="link-btn"
                 type="button"
-                aria-label="Undo the removal action"
                 disabled={pendingAction !== null}
                 onClick={() => void undoRemoval()}
-                style={{ ...linkButtonStyle, color: colors.ink, marginLeft: spacing.sm }}
               >
                 Undo
               </button>
             ) : null}
-          </div>
+          </p>
         ) : null}
-      </div>
+      </section>
     </>
   );
 }
@@ -444,184 +554,151 @@ function RemovalDialog({
   onConfirm: () => void;
 }) {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-describedby="removal-description"
-      aria-labelledby="removal-title"
-      className="fixed inset-0 z-10 flex items-end justify-center p-4 sm:items-center"
-      style={{ background: 'rgba(17, 24, 39, 0.42)' }}
-    >
-      <div
-        className="w-full max-w-lg"
-        style={{
-          background: colors.surface,
-          border: `1px solid ${colors.line}`,
-          borderRadius: radii.md,
-          boxShadow: '0 20px 60px rgba(17, 24, 39, 0.25)',
-          padding: spacing.lg,
-        }}
-      >
-        <h3 id="removal-title" style={{ ...typography.heading, color: colors.ink }}>
-          Remove this {targetKind}?
-        </h3>
-        <p
-          id="removal-description"
-          style={{ ...typography.standard, color: colors.muted, marginTop: spacing.sm }}
-        >
-          Choose an existing removal reason, then confirm. Cancel is the safe default.
-        </p>
-
-        <div className="flex flex-col" style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="removal-title">
+      <section className="card modal-card">
+        <h2 id="removal-title">Remove this {targetKind}?</h2>
+        <p>Choose an existing removal reason, then confirm.</p>
+        <div className="reason-list">
           {state.reasons.length > 0 ? (
             state.reasons.map((reason) => (
-              <label
-                key={reason.id}
-                className="flex items-start"
-                style={{
-                  border: `1px solid ${colors.line}`,
-                  borderRadius: radii.md,
-                  gap: spacing.sm,
-                  padding: spacing.md,
-                }}
-              >
+              <label key={reason.id} className="reason-option">
                 <input
-                  type="radio"
-                  name="removal-reason"
                   checked={state.selectedReasonId === reason.id}
+                  name="removal-reason"
+                  type="radio"
                   onChange={() => onSelectReason(reason.id)}
                 />
                 <span>
-                  <span style={{ ...typography.compact, color: colors.ink }}>
-                    {reason.title}
-                    {reason.aiRelated ? ' - AI related' : ''}
-                  </span>
-                  <span
-                    className="line-clamp-2"
-                    style={{ ...typography.compact, color: colors.muted, display: 'block' }}
-                  >
-                    {reason.message.replaceAll('{kind}', targetKind)}
-                  </span>
+                  <strong>{reason.title}</strong>
+                  <small>{reason.message.replaceAll('{kind}', targetKind)}</small>
                 </span>
               </label>
             ))
           ) : (
-            <div
-              style={{
-                border: `1px solid ${colors.line}`,
-                borderRadius: radii.md,
-                padding: spacing.md,
-              }}
-            >
-              <p style={{ ...typography.standard, color: colors.muted }}>
-                No removal reasons are configured yet for r/{state.subredditName}.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigateTo(state.manageUrl)}
-                style={{ ...linkButtonStyle, color: colors.ink, paddingLeft: 0 }}
-              >
-                Create one now
+            <div className="reason-option">
+              <p>No removal reasons are configured yet for r/{state.subredditName}.</p>
+              <button className="link-btn" type="button" onClick={() => navigateTo(state.manageUrl)}>
+                Open removal reasons
               </button>
             </div>
           )}
         </div>
-
-        <div
-          className="flex flex-wrap justify-end"
-          style={{ gap: spacing.sm, marginTop: spacing.lg }}
-        >
-          <button type="button" autoFocus onClick={onCancel} style={secondaryButtonStyle}>
+        <div className="button-row modal-actions">
+          <button className="btn btn-secondary" type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" disabled={pending} onClick={onConfirm} style={dangerButtonStyle}>
-            {pending ? 'Removing...' : 'Remove'}
+          <button className="btn btn-danger" type="button" disabled={pending} onClick={onConfirm}>
+            {pending ? 'Removing' : 'Remove'}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
 
-function EvidenceSkeleton() {
+function Stage2Evidence({ verdict }: { verdict: VerdictView }) {
+  if (!verdict.stage.includes('STAGE_1_2')) {
+    return (
+      <section className="llm-review">
+        <div className="section-title">
+          <div>
+            <h2>LLM review</h2>
+            <p>Skipped</p>
+          </div>
+        </div>
+        <p>LLM review skipped: {reviewReason(verdict)}.</p>
+      </section>
+    );
+  }
+
   return (
-    <div className="flex flex-col" style={{ gap: spacing.lg }}>
-      <SkeletonLine width="110px" />
-      <SkeletonLine width="45%" height={32} />
-      <SkeletonLine width="100%" />
-      <div className="grid gap-4 md:grid-cols-2">
-        <SkeletonBlock />
-        <SkeletonBlock />
+    <section className="llm-review">
+      <div className="section-title">
+        <div>
+          <h2>LLM review</h2>
+          <p>{verdict.model ?? 'configured provider'}</p>
+        </div>
       </div>
-      <SkeletonLine width="60%" />
-    </div>
+      {verdict.evidence.length > 0 ? (
+        <div className="quote-grid">
+          {verdict.evidence.slice(0, 5).map((phrase) => (
+            <blockquote key={phrase}>{phrase}</blockquote>
+          ))}
+        </div>
+      ) : (
+        <p>The model did not return short evidence phrases.</p>
+      )}
+    </section>
+  );
+}
+
+function ReviewShell({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="console review-console">
+      <header className="console-topbar">
+        <div className="brand">
+          <LhMark />
+          <div>
+            <p>Lighthouse</p>
+            <span>{title}</span>
+          </div>
+        </div>
+      </header>
+      <section className="console-main review-main">{children}</section>
+    </main>
   );
 }
 
 function PanelState({
   title,
   body,
-  actionLabel,
-  onAction,
+  children,
 }: {
   title: string;
   body: string;
-  actionLabel: string;
-  onAction: () => void;
+  children: ReactNode;
 }) {
   return (
-    <div className="lh-panel mx-auto flex w-full max-w-5xl flex-col" style={panelChromeStyle}>
-      <h2 style={{ ...typography.heading, color: colors.ink }}>{title}</h2>
-      <p style={{ ...typography.standard, color: colors.muted }}>{body}</p>
-      <button type="button" onClick={onAction} style={primaryButtonStyle}>
-        {actionLabel}
-      </button>
-    </div>
+    <section className="card state-card">
+      <h1>{title}</h1>
+      <p>{body}</p>
+      <div className="button-row">{children}</div>
+    </section>
   );
 }
 
-function SectionTitle({ title }: { title: string }) {
-  return <h3 style={{ ...typography.heading, color: colors.ink }}>{title}</h3>;
+function reviewTabLabel(tab: string): string {
+  if (tab === 'summary') {
+    return 'Summary';
+  }
+  if (tab === 'signals') {
+    return 'Signals';
+  }
+  if (tab === 'llm') {
+    return 'LLM';
+  }
+  return 'Actions';
 }
 
-function SkeletonLine({ width, height = 20 }: { width: string; height?: number }) {
-  return (
-    <div
-      style={{
-        background: colors.surfaceSubtle,
-        borderRadius: radii.pill,
-        height,
-        width,
-      }}
-    />
-  );
+function mobileSummaryCopy(verdict: VerdictView): string {
+  if ((verdict.stage === 'STAGE_1_2' || verdict.stage === 'STAGE_1_2_CACHED') && verdict.evidence.length > 0) {
+    return 'Second review found these phrases most useful for the call.';
+  }
+
+  return summaryForScore(verdict);
 }
 
-function SkeletonBlock() {
-  return (
-    <div
-      style={{
-        background: colors.surfaceSubtle,
-        border: `1px solid ${colors.line}`,
-        borderRadius: radii.md,
-        height: 180,
-      }}
-    />
-  );
-}
-
-function accentForBand(band: string): string {
-  if (band === 'red') {
-    return confidenceColors.red_85_plus;
-  }
-  if (band === 'orange') {
-    return confidenceColors.orange_65_85;
-  }
-  if (band === 'gray') {
-    return confidenceColors.gray_uncertain;
+function mobileSummaryEvidence(verdict: VerdictView): string[] {
+  if ((verdict.stage === 'STAGE_1_2' || verdict.stage === 'STAGE_1_2_CACHED') && verdict.evidence.length > 0) {
+    return verdict.evidence.slice(0, 2);
   }
 
-  return confidenceColors.green_below_20;
+  const features = verdict.features ?? [];
+  if (features.length > 0) {
+    return features.slice(0, 2).map((feature) => `${feature.label}: ${Math.round(feature.score * 100)}% signal strength`);
+  }
+
+  return [reviewReason(verdict)];
 }
 
 function summaryForScore(verdict: VerdictView): string {
@@ -635,31 +712,19 @@ function summaryForScore(verdict: VerdictView): string {
     if (verdict.routingReason === 'LLM_KEY_MISSING') {
       return 'The local score is shown because no LLM API key is configured.';
     }
-
     return 'The local score is shown because the LLM provider was unavailable.';
   }
   if (verdict.stage.startsWith('SKIPPED')) {
     return 'This item was skipped by the scoring rules.';
   }
-
   if (verdict.routingReason === 'STAGE2_DISABLED') {
     return 'The local detector scored this item because LLM review is disabled.';
   }
+  if (verdict.routingReason === 'LLM_KEY_MISSING') {
+    return 'The local detector scored this item because no LLM API key is configured.';
+  }
 
   return 'The local detector scored this item without an LLM call.';
-}
-
-function mobileEvidenceSummary(verdict: VerdictView): string {
-  if (verdict.stage.includes('STAGE_1_2') && verdict.evidence.length > 0) {
-    return `LLM evidence: ${verdict.evidence.slice(0, 2).join(' | ')}`;
-  }
-
-  const topFeature = verdict.features?.[0];
-  if (topFeature) {
-    return `Top local signal: ${topFeature.label} (${topFeature.score.toFixed(2)}).`;
-  }
-
-  return 'Detailed signal values are not available for this cached score.';
 }
 
 function reviewReason(verdict: VerdictView): string {
@@ -701,6 +766,10 @@ function provenanceParts(verdict: VerdictView): Array<{ label: string; value: st
   ];
 }
 
+function fallbackExcerpt(verdict: VerdictView): string {
+  return verdict.evidence.find((item) => item.trim().length > 0) ?? 'No excerpt is available.';
+}
+
 function friendlyPanelError(error: string): string {
   return error.toLowerCase().includes('removed')
     ? 'This item may already have been removed. Open the original to confirm.'
@@ -717,28 +786,14 @@ async function postPanelAction(path: string, body: unknown): Promise<PanelAction
   return (await response.json()) as PanelActionResponse;
 }
 
-function feedbackLabel(feedback: ModeratorFeedback): string {
+function feedbackLabel(feedback: ModeratorFeedback, compact = false): string {
   if (feedback === 'YES') {
-    return 'Yes';
+    return compact ? 'AI' : 'Yes';
   }
   if (feedback === 'NO') {
-    return 'No';
+    return compact ? 'Human' : 'No';
   }
   return 'Unsure';
-}
-
-function feedbackDescription(feedback: ModeratorFeedback): string {
-  if (feedback === 'YES') {
-    return 'AI-generated';
-  }
-  if (feedback === 'NO') {
-    return 'not AI-generated';
-  }
-  return 'uncertain';
-}
-
-function statusColor(status: ActionStatus): string {
-  return status.tone === 'success' ? colors.successText : confidenceColors.red_85_plus;
 }
 
 function relativeTime(ts: number): string {
@@ -756,53 +811,6 @@ function relativeTime(ts: number): string {
   }
   return `${Math.round(deltaHours / 24)}d ago`;
 }
-
-const secondaryButtonStyle = {
-  ...typography.compact,
-  alignItems: 'center',
-  border: `1px solid ${colors.line}`,
-  borderRadius: radii.pill,
-  color: colors.ink,
-  display: 'inline-flex',
-  minHeight: 44,
-  padding: `${spacing.sm}px ${spacing.lg}px`,
-  whiteSpace: 'nowrap',
-};
-
-const primaryButtonStyle = {
-  ...secondaryButtonStyle,
-  background: colors.ink,
-  border: `1px solid ${colors.ink}`,
-  color: colors.surface,
-};
-
-const selectedButtonStyle = {
-  ...secondaryButtonStyle,
-  background: colors.surfaceSubtle,
-  color: colors.muted,
-};
-
-const dangerButtonStyle = {
-  ...secondaryButtonStyle,
-  background: confidenceColors.red_85_plus,
-  border: `1px solid ${confidenceColors.red_85_plus}`,
-  color: colors.surface,
-};
-
-const linkButtonStyle = {
-  ...typography.compact,
-  color: colors.muted,
-  minHeight: 44,
-  padding: `${spacing.sm}px`,
-  textDecoration: 'underline',
-};
-
-const panelChromeStyle = {
-  background: colors.surface,
-  color: colors.ink,
-  gap: spacing.md,
-  minWidth: 0,
-};
 
 type ActionStatus = {
   tone: 'success' | 'error';

@@ -2,6 +2,7 @@ import { keys } from './keys';
 
 export type AuditEntryType =
   | 'SETTINGS_CHANGED'
+  | 'LLM_CONNECTION_TESTED'
   | 'FEEDBACK'
   | 'AUTO_MOD_NOTE'
   | 'MOD_NOTE_CREATED'

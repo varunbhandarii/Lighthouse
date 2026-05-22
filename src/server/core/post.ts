@@ -2,6 +2,8 @@ import { context, reddit } from '@devvit/web/server';
 import { dashboardPostData, panelPostData } from '../ui/customPost';
 import type { LighthouseTargetKind } from '../ui/customPost';
 
+const LIGHTHOUSE_EMBED_HEIGHT = 560;
+
 export const createPost = async () => {
   return await createDashboardPost();
 };
@@ -12,7 +14,7 @@ export const createDashboardPost = async () => {
     entry: 'lighthouse',
     postData: dashboardPostData(),
     styles: {
-      heightPixels: 512,
+      heightPixels: LIGHTHOUSE_EMBED_HEIGHT,
     },
     textFallback: {
       text: 'Lighthouse dashboard custom post.',
@@ -29,7 +31,7 @@ export const createPanelPost = async (targetId: string, targetKind: LighthouseTa
     entry: 'lighthouse',
     postData: panelPostData(targetId, targetKind),
     styles: {
-      heightPixels: 512,
+      heightPixels: LIGHTHOUSE_EMBED_HEIGHT,
     },
     textFallback: {
       text: `Lighthouse evidence panel for ${targetId}.`,

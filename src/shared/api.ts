@@ -42,6 +42,8 @@ export type VerdictView = {
   contentId: string;
   authorId: string;
   authorName?: string;
+  kind?: 'post' | 'comment';
+  excerpt?: string;
   pAi: number;
   stage: string;
   scoreStage1: number;
@@ -96,6 +98,7 @@ export type DashboardResponse =
       status: 'ok';
       subredditName: string;
       activeThreshold: number;
+      rangeDays: 7 | 30 | 90;
       recommendation: DashboardRecommendationView | null;
       removalReasonPrompt: RemovalReasonPromptView | null;
       removalReasonManageUrl: string;
@@ -220,6 +223,73 @@ export type RemovalReasonsResponse =
       reasons: RemovalReasonView[];
       defaultReasonId: string;
       manageUrl: string;
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
+export type LighthouseSettingsEditableView = {
+  llmProvider: string;
+  enableStage2: boolean;
+  thresholdLow: number;
+  thresholdHigh: number;
+  flagThreshold: number;
+  autoModNoteAt: number;
+  minBodyLength: number;
+  dailyBudgetUSD: number;
+  scopePosts: boolean;
+  scopeComments: boolean;
+  ignoreModerators: boolean;
+  ignoreContributors: boolean;
+  calibrationAuto: boolean;
+  weeklyDigestEnabled: boolean;
+};
+
+export type LighthouseProviderOptionView = {
+  label: string;
+  value: string;
+  model: string;
+};
+
+export type LighthouseSettingsResponse =
+  | {
+      status: 'ok';
+      subredditName: string;
+      values: LighthouseSettingsEditableView;
+      providerOptions: LighthouseProviderOptionView[];
+      hasLlmApiKey: boolean;
+      keySource: 'devvit_secret' | 'missing';
+      settingsUrl: string;
+      errors: string[];
+      notices: string[];
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
+export type LighthouseSettingsUpdateResponse =
+  | {
+      status: 'ok';
+      message: string;
+      values: LighthouseSettingsEditableView;
+      errors: string[];
+    }
+  | {
+      status: 'error';
+      message: string;
+      errors?: string[];
+    };
+
+export type LighthouseSettingsTestResponse =
+  | {
+      status: 'ok';
+      message: string;
+      provider: string;
+      model: string;
+      latencyMs: number;
+      costUsd: number;
     }
   | {
       status: 'error';

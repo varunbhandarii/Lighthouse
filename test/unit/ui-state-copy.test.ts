@@ -54,41 +54,50 @@ describe('moderator UI state copy', () => {
 
   it('keeps dashboard polish hooks in place', () => {
     const css = read('src/client/index.css');
-    const topOffenders = read('src/client/components/TopOffenders.tsx');
-    const chart = read('src/client/components/TimeSeriesChart.tsx');
+    const primitives = read('src/client/components/DesignPrimitives.tsx');
     const dashboard = read('src/client/lighthouse.tsx');
 
-    expect(css).toContain('.lh-offender-row + .lh-offender-row');
-    expect(css).toContain('@media (max-width: 540px)');
-    expect(css).toContain('.lh-chart-axis span:not(.is-major)');
-    expect(css).toContain('.lh-calibration-banner');
-    expect(css).toContain('animation: lh-fade-in 200ms ease-out both');
-    expect(topOffenders).toContain('truncateUsername');
-    expect(chart).toContain('index % 5 === 0');
-    expect(dashboard).toContain(
-      "Threshold updated. Lighthouse will continue learning from your team's feedback.",
-    );
+    expect(css).toContain('.offender-row');
+    expect(css).toContain('.feed-row');
+    expect(css).toContain('.calib-card');
+    expect(css).toContain('.range-switch');
+    expect(css).toContain('.settings-grid');
+    expect(css).toContain('@media (max-width: 720px)');
+    expect(css).toContain('.chart-axis span:not(.is-major)');
+    expect(css).toContain('animation: pulse 1.2s ease-in-out infinite');
+    expect(primitives).toContain('role="img"');
+    expect(primitives).toContain('tabIndex={0}');
+    expect(primitives).toContain('role="meter"');
+    expect(dashboard).toContain('/api/lighthouse/dashboard?range=');
+    expect(dashboard).toContain('/api/lighthouse/settings');
+    expect(dashboard).toContain('/api/lighthouse/settings/test-connection');
+    expect(dashboard).toContain('Open app settings');
   });
 
   it('keeps mobile evidence and tap-target hooks in place', () => {
     const css = read('src/client/index.css');
     const evidencePanel = read('src/client/components/EvidencePanel.tsx');
-    const recentFeed = read('src/client/components/RecentFeed.tsx');
-    const topOffenders = read('src/client/components/TopOffenders.tsx');
     const dashboard = read('src/client/lighthouse.tsx');
 
-    expect(evidencePanel).toContain('Show full evidence');
-    expect(evidencePanel).toContain('lh-detail-sections');
+    expect(evidencePanel).toContain('showAllSignals');
+    expect(evidencePanel).toContain('Show all');
+    expect(evidencePanel).toContain('signal-list');
+    expect(evidencePanel).toContain('review-main');
+    expect(evidencePanel).toContain('review-card');
     expect(evidencePanel).not.toContain('flex-col overflow-hidden');
-    expect(css).toContain('height: auto');
-    expect(css).toContain('.lh-detail-sections:not(.is-expanded)');
-    expect(css).toContain('.lh-detail-sections.is-expanded');
-    expect(css).toContain('.lh-feed-section');
-    expect(css).toContain('height: 48px');
+    expect(css).toContain('height: min(560px, 100vh)');
+    expect(css).toContain('.mobile-overview-pane.has-recommendation');
+    expect(css).toContain('height: 100vh');
+    expect(css).toContain('overflow: hidden');
+    expect(css).toContain('.review-main');
+    expect(css).toContain('.feed-row');
+    expect(css).toContain('.button-row');
     expect(css).toContain('min-height: 44px');
-    expect(recentFeed).toContain('minHeight: 44');
-    expect(topOffenders).toContain('minHeight: 44');
-    expect(dashboard).toContain('minHeight: 44');
+    expect(css).toContain('@media (max-width: 430px)');
+    expect(dashboard).toContain('nav-tabs');
+    expect(dashboard).toContain('filter-tabs');
+    expect(dashboard).toContain('inline-feedback');
+    expect(dashboard).toContain('has-recommendation');
   });
 });
 

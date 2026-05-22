@@ -3,11 +3,10 @@ import { maybeCreateAutoModNote } from '../actions/autoModNotes';
 import { score } from '../detection/stage1/pipeline';
 import { DEFAULT_STAGE1_WEIGHTS } from '../detection/stage1/weights';
 import { recordDashboardVerdict } from '../dashboard/metrics';
-import { getEffectiveSettings } from '../settings/effective';
+import { effectiveSettingsSource, getEffectiveSettings } from '../settings/effective';
 import { getVerdict, putVerdict } from '../storage/verdicts';
 import type { VerdictRecord, VerdictStage } from '../storage/verdicts';
 
-const MIN_LENGTH = 80;
 const INTERNAL_AUTHORS = new Set(['lighthouse-lh']);
 
 export async function handleCommentSubmit(input: unknown): Promise<void> {
@@ -64,14 +63,17 @@ async function scoreAndPersist(input: {
     return;
   }
 
-  if (input.text.trim().length < MIN_LENGTH) {
+  const cfg = await currentSettings();
+  if (input.text.trim().length < cfg.minBodyLength) {
     await persistSkipped(input, 'SKIPPED_TOO_SHORT');
     return;
   }
 
   const verdict = await score(input.text, {
     redis,
-    settings,
+    settings: context.subredditName
+      ? effectiveSettingsSource(redis, settings, context.subredditName)
+      : settings,
     subredditName: context.subredditName,
     kind: input.kind,
   });
@@ -93,7 +95,6 @@ async function scoreAndPersist(input: {
     features: verdict.featureScores,
   };
   await putVerdict(redis, record);
-  const cfg = await currentSettings();
   await recordDashboardVerdict(redis, context.subredditName, record, cfg.flagThreshold);
   await maybeCreateAutoModNote({
     redis,
@@ -158,13 +159,21 @@ function logPersisted(
   );
 }
 
-async function currentSettings(): Promise<{ flagThreshold: number; autoModNoteAt: number }> {
+async function currentSettings(): Promise<{
+  flagThreshold: number;
+  autoModNoteAt: number;
+  minBodyLength: number;
+}> {
   if (!context.subredditName) {
-    return { flagThreshold: 0.75, autoModNoteAt: 1 };
+    return { flagThreshold: 0.75, autoModNoteAt: 1, minBodyLength: 80 };
   }
 
   const cfg = await getEffectiveSettings(redis, settings, context.subredditName);
-  return { flagThreshold: cfg.flagThreshold, autoModNoteAt: cfg.autoModNoteAt };
+  return {
+    flagThreshold: cfg.flagThreshold,
+    autoModNoteAt: cfg.autoModNoteAt,
+    minBodyLength: cfg.minBodyLength,
+  };
 }
 
 function firstString(

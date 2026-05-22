@@ -40,12 +40,22 @@ import {
   undoRecommendationApplication,
 } from '../calibration/storedRecommendation';
 import { shouldShowRecommendation } from '../calibration/recommend';
-import { getEffectiveSettings } from '../settings/effective';
+import {
+  EDITABLE_SETTING_NAMES,
+  effectiveSettingsSource,
+  getEffectiveSettings,
+  saveSettingsOverrides,
+} from '../settings/effective';
 import { recordDashboardVerdict } from '../dashboard/metrics';
 import { createPanelPost } from '../core/post';
 import { redditPostUrl } from '../menu/actions';
 import { getBreakerState } from '../detection/stage2/breaker';
-import { providerForSetting } from '../settings';
+import {
+  LLM_PROVIDER_OPTIONS,
+  apiKeyForSettings,
+  providerForSetting,
+  validateAllSettings,
+} from '../settings';
 import type {
   DashboardActionResponse,
   DashboardRecommendationView,
@@ -56,19 +66,30 @@ import type {
   IncrementResponse,
   InitResponse,
   LighthouseInitResponse,
+  LighthouseProviderOptionView,
   OffenderView,
   PanelActionResponse,
   RecentDetectionView,
   RemovalReasonsResponse,
+  LighthouseSettingsEditableView,
+  LighthouseSettingsResponse,
+  LighthouseSettingsTestResponse,
+  LighthouseSettingsUpdateResponse,
   SystemHealthView,
   VerdictResponse,
   VerdictView,
 } from '../../shared/api';
+import type { EditableSettingName, EditableSettingsOverrides } from '../settings/effective';
+import type { LighthouseSettingsValues } from '../settings';
 import type { VerdictRecord } from '../storage/verdicts';
 
 type ErrorResponse = {
   status: 'error';
   message: string;
+};
+
+type SettingsUpdatePayload = {
+  values?: Partial<LighthouseSettingsEditableView>;
 };
 
 export const api = new Hono();
@@ -185,6 +206,7 @@ api.get('/lighthouse/dashboard', async (c) => {
 
     const subredditName = requireSubredditName();
     const cfg = await getEffectiveSettings(redis, settings, subredditName);
+    const rangeDays = dashboardRange(c.req.query('range'));
     const stored = await getStoredRecommendation(redis, subredditName);
     const recommendation = stored
       ? await toDashboardRecommendation(subredditName, stored, cfg.flagThreshold)
@@ -193,7 +215,7 @@ api.get('/lighthouse/dashboard', async (c) => {
     const now = Date.now();
     const [cards, chart, offenders, recent, health, removalReasonPrompt] = await Promise.all([
       loadHeadlineCards(subredditName, now),
-      loadChart(subredditName, now),
+      loadChart(subredditName, now, rangeDays),
       loadTopOffenders(subredditName),
       loadRecentDetections(subredditName, moderator.username, now),
       loadSystemHealth(subredditName, cfg, stored?.computedAt, recommendation),
@@ -204,6 +226,7 @@ api.get('/lighthouse/dashboard', async (c) => {
       status: 'ok',
       subredditName,
       activeThreshold: cfg.flagThreshold,
+      rangeDays,
       recommendation,
       removalReasonPrompt,
       removalReasonManageUrl: `https://www.reddit.com/r/${subredditName}/about/removal`,
@@ -220,6 +243,157 @@ api.get('/lighthouse/dashboard', async (c) => {
 
     return c.json<DashboardResponse>(
       { status: 'error', message: safeMessage(error, 'Could not load dashboard data.') },
+      400,
+    );
+  }
+});
+
+api.get('/lighthouse/settings', async (c) => {
+  try {
+    await requireCurrentModerator();
+
+    const subredditName = requireSubredditName();
+    const cfg = await getEffectiveSettings(redis, settings, subredditName);
+    const hasLlmApiKey = Boolean(apiKeyForSettings(cfg));
+    const errors = validateAllSettings(cfg);
+
+    return c.json<LighthouseSettingsResponse>({
+      status: 'ok',
+      subredditName,
+      values: toEditableSettingsView(cfg),
+      providerOptions: providerOptionsView(),
+      hasLlmApiKey,
+      keySource: hasLlmApiKey ? 'devvit_secret' : 'missing',
+      settingsUrl: appSettingsUrl(subredditName),
+      errors,
+      notices: settingsNotices(cfg, hasLlmApiKey),
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<LighthouseSettingsResponse>({ status: 'error', message: error.message }, 403);
+    }
+
+    return c.json<LighthouseSettingsResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not load settings.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/settings', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = requireSubredditName();
+    const body = (await c.req.json().catch(() => null)) as SettingsUpdatePayload | null;
+    const updates = sanitizeSettingsUpdate(body?.values);
+    const raw: LighthouseSettingsValues = await settings
+      .getAll<LighthouseSettingsValues>()
+      .catch(() => ({}));
+    const candidate: LighthouseSettingsValues = {
+      ...raw,
+      ...(await getEffectiveSettings(redis, settings, subredditName)),
+      ...updates,
+    };
+    const errors = validateAllSettings(candidate);
+    if (errors.length > 0) {
+      return c.json<LighthouseSettingsUpdateResponse>(
+        {
+          status: 'error',
+          message: errors[0] ?? 'Settings need attention.',
+          errors,
+        },
+        400,
+      );
+    }
+
+    const now = Date.now();
+    await saveSettingsOverrides(redis, subredditName, updates, now);
+    const saved = await getEffectiveSettings(redis, settings, subredditName);
+    await appendAudit(redis, subredditName, {
+      type: 'SETTINGS_CHANGED',
+      actor: `u/${moderator.username}`,
+      ts: now,
+      meta: { fields: Object.keys(updates).sort() },
+    });
+
+    return c.json<LighthouseSettingsUpdateResponse>({
+      status: 'ok',
+      message: 'Settings saved.',
+      values: toEditableSettingsView(saved),
+      errors: validateAllSettings(saved),
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<LighthouseSettingsUpdateResponse>(
+        { status: 'error', message: error.message },
+        403,
+      );
+    }
+
+    return c.json<LighthouseSettingsUpdateResponse>(
+      { status: 'error', message: safeMessage(error, 'Could not save settings.') },
+      400,
+    );
+  }
+});
+
+api.post('/lighthouse/settings/test-connection', async (c) => {
+  try {
+    const moderator = await requireCurrentModerator();
+    const subredditName = requireSubredditName();
+    const cfg = await getEffectiveSettings(redis, settings, subredditName);
+    const apiKey = apiKeyForSettings(cfg);
+    if (!apiKey) {
+      return c.json<LighthouseSettingsTestResponse>(
+        {
+          status: 'error',
+          message: 'No LLM API key is configured in secure app settings.',
+        },
+        400,
+      );
+    }
+
+    const provider = providerForSetting(cfg.llmProvider);
+    const response = await provider.call(
+      {
+        prompt: 'Reply with JSON only: {"status":"ok"}',
+        maxTokens: 24,
+        temperature: 0,
+        timeoutMs: 5_000,
+        thinkingBudget: 0,
+      },
+      apiKey,
+    );
+    const ts = Date.now();
+    await appendAudit(redis, subredditName, {
+      type: 'LLM_CONNECTION_TESTED',
+      actor: `u/${moderator.username}`,
+      ts,
+      meta: {
+        provider: provider.id,
+        model: response.model,
+        latencyMs: response.latencyMs,
+      },
+    });
+
+    return c.json<LighthouseSettingsTestResponse>({
+      status: 'ok',
+      message: 'Connection passed.',
+      provider: provider.id,
+      model: response.model,
+      latencyMs: response.latencyMs,
+      costUsd: response.costUsd,
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return c.json<LighthouseSettingsTestResponse>(
+        { status: 'error', message: error.message },
+        403,
+      );
+    }
+
+    return c.json<LighthouseSettingsTestResponse>(
+      { status: 'error', message: safeMessage(error, 'Connection test failed.') },
       400,
     );
   }
@@ -511,9 +685,10 @@ api.get('/lighthouse/verdict/:contentId', async (c) => {
     }
 
     const scored = await scoreOnDemand(contentId);
+    const metadata = await loadContentMetadata(contentId).catch(() => undefined);
     return c.json<VerdictResponse>({
       status: 'ok',
-      verdict: toVerdictView(scored, 'scored'),
+      verdict: toVerdictView(scored, 'scored', metadata),
     });
   } catch (error) {
     return c.json<VerdictResponse>(
@@ -772,6 +947,112 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
   }
 });
 
+function dashboardRange(value: string | undefined): 7 | 30 | 90 {
+  if (value === '7') {
+    return 7;
+  }
+  if (value === '90') {
+    return 90;
+  }
+
+  return 30;
+}
+
+function toEditableSettingsView(
+  cfg: Awaited<ReturnType<typeof getEffectiveSettings>>,
+): LighthouseSettingsEditableView {
+  return {
+    llmProvider: cfg.llmProvider,
+    enableStage2: cfg.enableStage2,
+    thresholdLow: cfg.thresholdLow,
+    thresholdHigh: cfg.thresholdHigh,
+    flagThreshold: cfg.flagThreshold,
+    autoModNoteAt: cfg.autoModNoteAt,
+    minBodyLength: cfg.minBodyLength,
+    dailyBudgetUSD: cfg.dailyBudgetUSD,
+    scopePosts: cfg.scopePosts,
+    scopeComments: cfg.scopeComments,
+    ignoreModerators: cfg.ignoreModerators,
+    ignoreContributors: cfg.ignoreContributors,
+    calibrationAuto: cfg.calibrationAuto,
+    weeklyDigestEnabled: cfg.weeklyDigestEnabled,
+  };
+}
+
+function providerOptionsView(): LighthouseProviderOptionView[] {
+  return LLM_PROVIDER_OPTIONS.map((option) => {
+    const provider = providerForSetting(option.value);
+    return {
+      label: option.label,
+      value: option.value,
+      model: provider.model ?? provider.id,
+    };
+  });
+}
+
+function settingsNotices(
+  cfg: Awaited<ReturnType<typeof getEffectiveSettings>>,
+  hasLlmApiKey: boolean,
+): string[] {
+  const notices = ['API keys stay in Devvit app settings and are not stored in this custom post.'];
+  if (!cfg.enableStage2) {
+    notices.push('LLM review is off. Borderline items will use the local detector only.');
+  } else if (!hasLlmApiKey) {
+    notices.push('Add an API key in secure app settings before LLM review can run.');
+  } else {
+    notices.push('Borderline items can use the configured LLM provider.');
+  }
+
+  return notices;
+}
+
+function appSettingsUrl(subredditName: string): string {
+  return `https://www.reddit.com/r/${encodeURIComponent(subredditName)}/about/edit?page=apps`;
+}
+
+function sanitizeSettingsUpdate(
+  input: Partial<LighthouseSettingsEditableView> | undefined,
+): EditableSettingsOverrides {
+  const updates: EditableSettingsOverrides = {};
+  if (!input) {
+    return updates;
+  }
+
+  for (const name of EDITABLE_SETTING_NAMES) {
+    const value = input[name];
+    if (value === undefined) {
+      continue;
+    }
+    if (name === 'llmProvider') {
+      Object.assign(updates, { [name]: String(value) });
+      continue;
+    }
+    if (isBooleanSettingName(name)) {
+      Object.assign(updates, { [name]: value === true || value === 'true' });
+      continue;
+    }
+
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      Object.assign(updates, { [name]: parsed });
+    }
+  }
+
+  return updates;
+}
+
+function isBooleanSettingName(name: EditableSettingName): boolean {
+  return (
+    name === 'enableStage2' ||
+    name === 'scopePosts' ||
+    name === 'scopeComments' ||
+    name === 'ignoreModerators' ||
+    name === 'ignoreContributors' ||
+    name === 'calibrationAuto' ||
+    name === 'weeklyDigestEnabled'
+  );
+}
+
 async function loadHeadlineCards(subredditName: string, now: number): Promise<HeadlineCardView[]> {
   const scored = await countZsetWindow(keys.scored(subredditName), now - THIRTY_DAYS_MS, now);
   const scoredPrev = await countZsetWindow(
@@ -824,8 +1105,12 @@ async function loadHeadlineCards(subredditName: string, now: number): Promise<He
   ];
 }
 
-async function loadChart(subredditName: string, now: number): Promise<DailyFlagCountView[]> {
-  const start = startOfUtcDay(now - 29 * 24 * 60 * 60 * 1000);
+async function loadChart(
+  subredditName: string,
+  now: number,
+  rangeDays: 7 | 30 | 90,
+): Promise<DailyFlagCountView[]> {
+  const start = startOfUtcDay(now - (rangeDays - 1) * 24 * 60 * 60 * 1000);
   const flaggedRows = await redis.zRange(keys.flagged(subredditName), start, now, {
     by: 'score',
   });
@@ -841,7 +1126,7 @@ async function loadChart(subredditName: string, now: number): Promise<DailyFlagC
   }
 
   const buckets = new Map<string, DailyFlagCountView>();
-  for (let i = 0; i < 30; i += 1) {
+  for (let i = 0; i < rangeDays; i += 1) {
     const day = start + i * 24 * 60 * 60 * 1000;
     buckets.set(dayKey(day), { date: dayKey(day), confirmedAi: 0, awaitingFeedback: 0 });
   }
@@ -965,7 +1250,9 @@ async function scoreOnDemand(contentId: string): Promise<VerdictRecord> {
   const content = await loadContentForScoring(contentId);
   const verdict = await score(content.text, {
     redis,
-    settings,
+    settings: context.subredditName
+      ? effectiveSettingsSource(redis, settings, context.subredditName)
+      : settings,
     subredditName: context.subredditName,
     kind: content.kind,
   });
@@ -1037,6 +1324,7 @@ async function loadContentMetadata(contentId: string): Promise<{
   authorName: string;
   permalink: string;
   createdAt: number;
+  kind: 'post' | 'comment';
   text: string;
 }> {
   const content = await loadContentForScoring(contentId);
@@ -1044,6 +1332,7 @@ async function loadContentMetadata(contentId: string): Promise<{
     authorName: content.authorName,
     permalink: content.permalink,
     createdAt: content.createdAt,
+    kind: content.kind,
     text: content.text,
   };
 }
@@ -1055,12 +1344,16 @@ function toVerdictView(
     authorName: string;
     permalink: string;
     createdAt: number;
+    kind?: 'post' | 'comment';
+    text?: string;
   },
 ): VerdictView {
   return {
     contentId: record.contentId,
     authorId: record.authorId,
     authorName: record.authorName ?? metadata?.authorName,
+    kind: metadata?.kind ?? targetKindFromId(record.contentId),
+    excerpt: excerptFromVerdict(record, metadata),
     pAi: record.pAi,
     stage: record.stage,
     scoreStage1: record.scoreStage1,
@@ -1236,5 +1529,7 @@ function requireSubredditName(): string {
 }
 
 function safeMessage(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message.slice(0, 180) : fallback;
+  return error instanceof Error
+    ? error.message.replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]').slice(0, 180)
+    : fallback;
 }

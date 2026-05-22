@@ -14,6 +14,26 @@ interface SettingsRedis {
 
 export type EffectiveLighthouseSettings = ReturnType<typeof normalizeLighthouseSettings>;
 
+export const EDITABLE_SETTING_NAMES = [
+  'llmProvider',
+  'enableStage2',
+  'thresholdLow',
+  'thresholdHigh',
+  'flagThreshold',
+  'autoModNoteAt',
+  'minBodyLength',
+  'dailyBudgetUSD',
+  'scopePosts',
+  'scopeComments',
+  'ignoreModerators',
+  'ignoreContributors',
+  'calibrationAuto',
+  'weeklyDigestEnabled',
+] as const satisfies ReadonlyArray<keyof LighthouseSettingsValues>;
+
+export type EditableSettingName = (typeof EDITABLE_SETTING_NAMES)[number];
+export type EditableSettingsOverrides = Partial<Pick<LighthouseSettingsValues, EditableSettingName>>;
+
 export async function getEffectiveSettings(
   redis: Pick<SettingsRedis, 'hGetAll'>,
   settings: SettingsSource,
@@ -22,14 +42,73 @@ export async function getEffectiveSettings(
   const raw: LighthouseSettingsValues = await settings
     .getAll<LighthouseSettingsValues>()
     .catch(() => ({}));
-  const overrides: Record<string, string> =
-    (await redis.hGetAll(keys.cfg(subredditName)).catch(() => undefined)) ?? {};
+  const overrides = await getSettingsOverrides(redis, subredditName);
 
   return normalizeLighthouseSettings({
     ...raw,
-    flagThreshold: numberOverride(overrides?.flagThreshold, raw.flagThreshold),
-    calibrationAuto: booleanOverride(overrides?.calibrationAuto, raw.calibrationAuto),
+    ...overrides,
   });
+}
+
+export async function getSettingsOverrides(
+  redis: Pick<SettingsRedis, 'hGetAll'>,
+  subredditName: string,
+): Promise<EditableSettingsOverrides> {
+  const raw =
+    (await redis.hGetAll(keys.cfg(subredditName)).catch(() => undefined)) ??
+    ({} as Record<string, string>);
+  const overrides: EditableSettingsOverrides = {};
+
+  for (const name of EDITABLE_SETTING_NAMES) {
+    const value = raw[name];
+    if (value !== undefined) {
+      Object.assign(overrides, { [name]: parseStoredSetting(name, value) });
+    }
+  }
+
+  return overrides;
+}
+
+export async function saveSettingsOverrides(
+  redis: Pick<SettingsRedis, 'hSet'>,
+  subredditName: string,
+  values: EditableSettingsOverrides,
+  now = Date.now(),
+): Promise<void> {
+  const fieldValues: Record<string, string> = {
+    settingsUpdatedAt: String(now),
+  };
+
+  for (const name of EDITABLE_SETTING_NAMES) {
+    const value = values[name];
+    if (value !== undefined) {
+      fieldValues[name] = serializeSetting(value);
+    }
+  }
+
+  await redis.hSet(keys.cfg(subredditName), fieldValues);
+}
+
+export function effectiveSettingsSource(
+  redis: Pick<SettingsRedis, 'hGetAll'>,
+  settings: SettingsSource,
+  subredditName: string,
+): SettingsSource & { get<T = unknown>(name: string): Promise<T | undefined> } {
+  let cached: Promise<EffectiveLighthouseSettings> | undefined;
+  const load = () => {
+    cached ??= getEffectiveSettings(redis, settings, subredditName);
+    return cached;
+  };
+
+  return {
+    async getAll<T extends object = LighthouseSettingsValues>(): Promise<T> {
+      return (await load()) as T;
+    },
+    async get<T = unknown>(name: string): Promise<T | undefined> {
+      const allSettings = (await load()) as Record<string, unknown>;
+      return allSettings[name] as T | undefined;
+    },
+  };
 }
 
 export async function saveFlagThresholdOverride(
@@ -44,35 +123,23 @@ export async function saveFlagThresholdOverride(
   });
 }
 
-function numberOverride(value: string | undefined, fallback: unknown): number | undefined {
-  const parsed = Number(value);
-  if (Number.isFinite(parsed)) {
-    return parsed;
+function parseStoredSetting(name: EditableSettingName, value: string): string | number | boolean {
+  const defaultValue = LIGHTHOUSE_SETTINGS_DEFAULTS[name];
+  if (typeof defaultValue === 'boolean') {
+    return value === 'true';
   }
-  if (typeof fallback === 'number') {
-    return fallback;
-  }
-  if (typeof fallback === 'string') {
-    const fallbackParsed = Number(fallback);
-    return Number.isFinite(fallbackParsed) ? fallbackParsed : undefined;
+  if (typeof defaultValue === 'number') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : defaultValue;
   }
 
-  return LIGHTHOUSE_SETTINGS_DEFAULTS.flagThreshold;
+  return value;
 }
 
-function booleanOverride(value: string | undefined, fallback: unknown): boolean | undefined {
-  if (value === 'true') {
-    return true;
-  }
-  if (value === 'false') {
-    return false;
-  }
-  if (typeof fallback === 'boolean') {
-    return fallback;
-  }
-  if (typeof fallback === 'string') {
-    return fallback.toLowerCase() === 'true';
+function serializeSetting(value: string | number | boolean | undefined): string {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? String(value) : value.toFixed(3);
   }
 
-  return LIGHTHOUSE_SETTINGS_DEFAULTS.calibrationAuto;
+  return String(value ?? '');
 }
