@@ -29,6 +29,11 @@ npm.cmd run deploy
 npm.cmd exec -- devvit publish --public
 ```
 
+Policy links for the Devvit listing:
+
+- Privacy: https://github.com/varunbhandarii/Lighthouse/blob/main/PRIVACY.md
+- Terms: https://github.com/varunbhandarii/Lighthouse/blob/main/TERMS.md
+
 Moderators configure Lighthouse from the dashboard `Settings` tab or Reddit's app settings page:
 
 - Choose Gemini Flash or OpenAI.
