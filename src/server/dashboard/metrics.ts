@@ -2,7 +2,7 @@ import { keys } from '../storage/keys';
 
 import type { VerdictRecord } from '../storage/verdicts';
 
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const DASHBOARD_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
 
 export interface DashboardMetricRedis {
   zAdd(key: string, member: { member: string; score: number }): Promise<unknown>;
@@ -44,6 +44,6 @@ export async function recordDashboardVerdict(
     });
   }
 
-  await redis.zRemRangeByScore(keys.scored(subredditName), 0, now - THIRTY_DAYS_MS);
-  await redis.zRemRangeByScore(keys.flagged(subredditName), 0, now - THIRTY_DAYS_MS);
+  await redis.zRemRangeByScore(keys.scored(subredditName), 0, now - DASHBOARD_RETENTION_MS);
+  await redis.zRemRangeByScore(keys.flagged(subredditName), 0, now - DASHBOARD_RETENTION_MS);
 }

@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type {
   AuditEntryView,
   DashboardActionResponse,
+  DashboardRangeDays,
   DashboardRecommendationView,
   DashboardResponse,
   HeadlineCardView,
@@ -34,7 +35,7 @@ type InitState =
   | { status: 'ready'; route: LighthouseRoute };
 
 type ConsoleView = 'overview' | 'queue' | 'settings';
-type RangeDays = 7 | 30 | 90;
+type RangeDays = DashboardRangeDays;
 
 function LighthouseApp() {
   const [state, setState] = useState<InitState>({ status: 'loading' });
@@ -771,7 +772,7 @@ function OverviewView({
 
       <div className="dash-grid">
         <ChartCard data={data} rangeDays={rangeDays} />
-        <TopOffendersCard offenders={data.offenders} />
+        <TopOffendersCard offenders={data.offenders} rangeDays={rangeDays} />
       </div>
 
       <RecentDetectionsCard rows={data.recent} refresh={refresh} />
@@ -970,14 +971,20 @@ function ChartCard({ data, rangeDays }: { data: DashboardOk; rangeDays: RangeDay
   );
 }
 
-function TopOffendersCard({ offenders }: { offenders: OffenderView[] }) {
+function TopOffendersCard({
+  offenders,
+  rangeDays,
+}: {
+  offenders: OffenderView[];
+  rangeDays: RangeDays;
+}) {
   const [limit, setLimit] = useState(3);
   return (
     <section className="card offenders-card">
       <div className="section-title">
         <div>
           <h2>Top offenders</h2>
-          <p>High-confidence flags, 30d</p>
+          <p>High-confidence flags, {rangeDays}d</p>
         </div>
         {offenders.length > 3 ? (
           <button className="link-btn" type="button" onClick={() => setLimit(limit === 3 ? 10 : 3)}>
@@ -1017,7 +1024,9 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
       <a href={offender.profileUrl} onClick={(event) => openViaNavigate(event, offender.profileUrl)}>
         u/{offender.username}
       </a>
-      <strong>{offender.count} in 30d</strong>
+      <strong>
+        {offender.count} in {offender.windowDays}d
+      </strong>
       <span>{relativeTime(offender.lastFlagAt)}</span>
       <div className="row-actions">
         <button
@@ -1751,7 +1760,9 @@ function deltaLabel(card: HeadlineCardView): string {
     return 'no change';
   }
 
-  return `${delta > 0 ? '+' : ''}${formatNumber(delta)} vs last week`;
+  return `${delta > 0 ? '+' : ''}${formatNumber(delta)} vs ${
+    card.comparisonLabel ?? 'previous window'
+  }`;
 }
 
 function formatNumber(value: number): string {

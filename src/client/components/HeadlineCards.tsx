@@ -20,14 +20,26 @@ export function HeadlineCards({ cards }: { cards: HeadlineCardView[] }) {
             {card.label}
           </p>
           <p className="lh-headline-value">{formatValue(card)}</p>
-          <Delta current={card.value} previous={card.prevValue} />
+          <Delta
+            current={card.value}
+            previous={card.prevValue}
+            comparisonLabel={card.comparisonLabel}
+          />
         </article>
       ))}
     </section>
   );
 }
 
-function Delta({ current, previous }: { current: number; previous: number }) {
+function Delta({
+  current,
+  previous,
+  comparisonLabel = 'previous window',
+}: {
+  current: number;
+  previous: number;
+  comparisonLabel?: string | undefined;
+}) {
   if (previous === 0 && current === 0) {
     return null;
   }
@@ -39,9 +51,9 @@ function Delta({ current, previous }: { current: number; previous: number }) {
   const label =
     previous === 0
       ? current > 0
-        ? 'new vs last week'
+        ? `new vs ${comparisonLabel}`
         : 'no change'
-      : `${delta > 0 ? '+' : ''}${Math.round(delta * 100)}% vs last week`;
+      : `${delta > 0 ? '+' : ''}${Math.round(delta * 100)}% vs ${comparisonLabel}`;
 
   return (
     <p

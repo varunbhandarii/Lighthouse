@@ -4,16 +4,19 @@ import { colors, confidenceColors, radii, spacing, typography } from '../theme';
 export function TimeSeriesChart({
   rows,
   threshold,
+  rangeDays,
 }: {
   rows: DailyFlagCountView[];
   threshold: number;
+  rangeDays?: number;
 }) {
   const max = Math.max(1, ...rows.map((row) => row.confirmedAi + row.awaitingFeedback));
   const lineY = Math.max(8, Math.min(92, 100 - threshold * 100));
   const totalFlags = rows.reduce((sum, row) => sum + row.confirmedAi + row.awaitingFeedback, 0);
   const confirmedFlags = rows.reduce((sum, row) => sum + row.confirmedAi, 0);
   const awaitingFlags = rows.reduce((sum, row) => sum + row.awaitingFeedback, 0);
-  const chartDescription = `Daily flag counts over the last 30 days: ${totalFlags} total, ${confirmedFlags} confirmed AI, ${awaitingFlags} awaiting feedback. Current threshold ${threshold.toFixed(2)}.`;
+  const windowDays = rangeDays ?? rows.length;
+  const chartDescription = `Daily flag counts over the last ${windowDays} days: ${totalFlags} total, ${confirmedFlags} confirmed AI, ${awaitingFlags} awaiting feedback. Current threshold ${threshold.toFixed(2)}.`;
 
   return (
     <section className="lh-chart-section" style={sectionStyle} aria-labelledby="lh-chart-title">
@@ -22,7 +25,7 @@ export function TimeSeriesChart({
           <h2 id="lh-chart-title" style={{ ...typography.heading, color: colors.ink }}>
             Daily flags
           </h2>
-          <p style={{ ...typography.compact, color: colors.muted }}>Last 30 days</p>
+          <p style={{ ...typography.compact, color: colors.muted }}>Last {windowDays} days</p>
         </div>
         <p style={{ ...typography.compact, color: colors.muted }}>
           Current threshold {threshold.toFixed(2)}
@@ -33,7 +36,7 @@ export function TimeSeriesChart({
       </p>
       <div
         aria-describedby="lh-chart-description"
-        aria-label="Daily flag counts over the last 30 days"
+        aria-label={`Daily flag counts over the last ${windowDays} days`}
         className="lh-chart"
         role="img"
         tabIndex={0}

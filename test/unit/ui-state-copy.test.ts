@@ -9,8 +9,11 @@ describe('moderator UI state copy', () => {
     const headlines = read('src/client/components/HeadlineCards.tsx');
 
     expect(recentFeed).toContain('Lighthouse has not seen anything to flag yet.');
-    expect(topOffenders).toContain('No high-confidence repeats this week. Nice work.');
+    expect(topOffenders).toContain('High-confidence flags, {topOffenders[0]?.windowDays ?? 30}d');
+    expect(topOffenders).toContain('{offender.count} in {offender.windowDays}d');
     expect(headlines).toContain('previous === 0 && current === 0');
+    expect(headlines).toContain("comparisonLabel = 'previous window'");
+    expect(headlines).toContain('comparisonLabel');
   });
 
   it('uses moderator-facing score language in panel states', () => {
@@ -36,20 +39,24 @@ describe('moderator UI state copy', () => {
     expect(featureBars).not.toContain('cached verdict');
   });
 
-  it('documents the checked empty, loading, and error states', () => {
-    const audit = read('docs/state-audit.md');
+  it('keeps checked empty, loading, and error states in source', () => {
+    const dashboard = read('src/client/lighthouse.tsx');
+    const evidencePanel = read('src/client/components/EvidencePanel.tsx');
+    const combined = `${dashboard}\n${evidencePanel}`;
 
-    for (const surface of [
-      'Settings',
-      'Evidence panel',
-      'Dashboard',
-      'Headline cards',
-      'Top offenders',
-      'Recent feed',
+    for (const copy of [
+      'Preparing the console',
+      'Could not open Lighthouse',
+      'Loading settings',
+      'Could not load settings',
+      'Dashboard unavailable',
+      'No flags recorded yet.',
+      'No high-confidence repeat authors yet.',
+      'New flags will appear here as soon as the detector records them.',
+      'No score yet',
     ]) {
-      expect(audit).toMatch(new RegExp(`\\|\\s*${escapeRegExp(surface)}\\s*\\|`));
+      expect(combined).toContain(copy);
     }
-    expect(audit).toContain('Fresh Install Walkthrough Notes');
   });
 
   it('keeps dashboard polish hooks in place', () => {
@@ -63,15 +70,35 @@ describe('moderator UI state copy', () => {
     expect(css).toContain('.range-switch');
     expect(css).toContain('.settings-grid');
     expect(css).toContain('@media (max-width: 720px)');
+    expect(css).toContain('.chart-plot');
     expect(css).toContain('.chart-axis span:not(.is-major)');
+    expect(css).toContain('repeat(var(--chart-count, 30), minmax(0, 1fr))');
     expect(css).toContain('animation: pulse 1.2s ease-in-out infinite');
     expect(primitives).toContain('role="img"');
     expect(primitives).toContain('tabIndex={0}');
+    expect(primitives).toContain("'--chart-count': String(Math.max(rows.length, 1))");
+    expect(primitives).toContain('const labels = axisLabels(rows)');
+    expect(primitives).toContain('gridColumn: `${label.start + 1} / span ${label.span}`');
+    expect(primitives).toContain("parsed.toLocaleDateString('en-US'");
     expect(primitives).toContain('role="meter"');
     expect(dashboard).toContain('/api/lighthouse/dashboard?range=');
+    expect(dashboard).toContain('High-confidence flags, {rangeDays}d');
+    expect(dashboard).toContain('{offender.count} in {offender.windowDays}d');
+    expect(dashboard).toContain("card.comparisonLabel ?? 'previous window'");
     expect(dashboard).toContain('/api/lighthouse/settings');
     expect(dashboard).toContain('/api/lighthouse/settings/test-connection');
     expect(dashboard).toContain('Open app settings');
+  });
+
+  it('keeps dashboard range windows wired through the API', () => {
+    const api = read('src/server/routes/api.ts');
+
+    expect(api).toContain('loadHeadlineCards(subredditName, now, rangeDays)');
+    expect(api).toContain('loadTopOffenders(subredditName, now, rangeDays)');
+    expect(api).toContain('Items scored ${rangeDays}d');
+    expect(api).toContain('Items flagged ${rangeDays}d');
+    expect(api).toContain('now - daysToMs(rangeDays)');
+    expect(api).toContain('windowDays: rangeDays');
   });
 
   it('keeps mobile evidence and tap-target hooks in place', () => {
@@ -100,10 +127,6 @@ describe('moderator UI state copy', () => {
     expect(dashboard).toContain('has-recommendation');
   });
 });
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 function read(filePath: string): string {
   return fs.readFileSync(path.resolve(filePath), 'utf8');

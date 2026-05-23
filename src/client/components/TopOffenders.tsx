@@ -40,7 +40,9 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
           <h2 id="lh-offenders-title" style={{ ...typography.heading, color: colors.ink }}>
             Top offenders
           </h2>
-          <p style={{ ...typography.compact, color: colors.muted }}>High-confidence flags, 30d</p>
+          <p style={{ ...typography.compact, color: colors.muted }}>
+            High-confidence flags, {topOffenders[0]?.windowDays ?? 30}d
+          </p>
         </div>
         {compact && topOffenders.length > 1 ? (
           <div className="lh-mobile-pager" aria-label="Top offenders pager">
@@ -81,7 +83,7 @@ export function TopOffenders({ offenders }: { offenders: OffenderView[] }) {
       </div>
       {offenders.length === 0 ? (
         <p style={{ ...typography.standard, color: colors.muted }}>
-          No high-confidence repeats this week. Nice work.
+          No high-confidence repeat authors yet.
         </p>
       ) : (
         <div className="lh-offender-list">
@@ -124,7 +126,9 @@ function OffenderRow({ offender }: { offender: OffenderView }) {
         <span className="lh-offender-user-full">u/{offender.username}</span>
         <span className="lh-offender-user-short">u/{shortName}</span>
       </button>
-      <span className="lh-offender-count">{offender.count} in 30d</span>
+      <span className="lh-offender-count">
+        {offender.count} in {offender.windowDays}d
+      </span>
       <span className="lh-offender-age">{relativeTime(offender.lastFlagAt)}</span>
       <div className="lh-row-actions">
         <button

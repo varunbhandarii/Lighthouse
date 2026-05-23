@@ -58,6 +58,7 @@ import {
 } from '../settings';
 import type {
   DashboardActionResponse,
+  DashboardRangeDays,
   DashboardRecommendationView,
   DashboardResponse,
   DailyFlagCountView,
@@ -94,8 +95,7 @@ type SettingsUpdatePayload = {
 
 export const api = new Hono();
 
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const APP_VERSION = 'v0.4.0';
 
 api.get('/init', async (c) => {
@@ -214,9 +214,9 @@ api.get('/lighthouse/dashboard', async (c) => {
     const moderator = await requireCurrentModerator();
     const now = Date.now();
     const [cards, chart, offenders, recent, health, removalReasonPrompt] = await Promise.all([
-      loadHeadlineCards(subredditName, now),
+      loadHeadlineCards(subredditName, now, rangeDays),
       loadChart(subredditName, now, rangeDays),
-      loadTopOffenders(subredditName),
+      loadTopOffenders(subredditName, now, rangeDays),
       loadRecentDetections(subredditName, moderator.username, now),
       loadSystemHealth(subredditName, cfg, stored?.computedAt, recommendation),
       getRemovalReasonPrompt({ redis, reddit, subredditName }),
@@ -947,7 +947,7 @@ api.post('/lighthouse/actions/mod-note', async (c) => {
   }
 });
 
-function dashboardRange(value: string | undefined): 7 | 30 | 90 {
+function dashboardRange(value: string | undefined): DashboardRangeDays {
   if (value === '7') {
     return 7;
   }
@@ -956,6 +956,10 @@ function dashboardRange(value: string | undefined): 7 | 30 | 90 {
   }
 
   return 30;
+}
+
+function daysToMs(days: DashboardRangeDays): number {
+  return days * DAY_MS;
 }
 
 function toEditableSettingsView(
@@ -1053,22 +1057,30 @@ function isBooleanSettingName(name: EditableSettingName): boolean {
   );
 }
 
-async function loadHeadlineCards(subredditName: string, now: number): Promise<HeadlineCardView[]> {
-  const scored = await countZsetWindow(keys.scored(subredditName), now - THIRTY_DAYS_MS, now);
+async function loadHeadlineCards(
+  subredditName: string,
+  now: number,
+  rangeDays: DashboardRangeDays,
+): Promise<HeadlineCardView[]> {
+  const rangeMs = daysToMs(rangeDays);
+  const currentStart = now - rangeMs;
+  const previousStart = currentStart - rangeMs;
+  const comparisonLabel = `previous ${rangeDays}d`;
+  const scored = await countZsetWindow(keys.scored(subredditName), currentStart, now);
   const scoredPrev = await countZsetWindow(
     keys.scored(subredditName),
-    now - THIRTY_DAYS_MS - SEVEN_DAYS_MS,
-    now - THIRTY_DAYS_MS,
+    previousStart,
+    currentStart,
   );
-  const flagged = await countZsetWindow(keys.flagged(subredditName), now - THIRTY_DAYS_MS, now);
+  const flagged = await countZsetWindow(keys.flagged(subredditName), currentStart, now);
   const flaggedPrev = await countZsetWindow(
     keys.flagged(subredditName),
-    now - THIRTY_DAYS_MS - SEVEN_DAYS_MS,
-    now - THIRTY_DAYS_MS,
+    previousStart,
+    currentStart,
   );
   const [confirmed, confirmedPrev] = await Promise.all([
-    countFeedback(subredditName, 'YES', now - THIRTY_DAYS_MS, now),
-    countFeedback(subredditName, 'YES', now - THIRTY_DAYS_MS - SEVEN_DAYS_MS, now - THIRTY_DAYS_MS),
+    countFeedback(subredditName, 'YES', currentStart, now),
+    countFeedback(subredditName, 'YES', previousStart, currentStart),
   ]);
   const spendToday =
     Number((await redis.get(keys.budget(subredditName, todayUtc()))) ?? '0') / 1_000_000;
@@ -1076,17 +1088,21 @@ async function loadHeadlineCards(subredditName: string, now: number): Promise<He
   return [
     {
       id: 'scored30d',
-      label: 'Items scored 30d',
+      label: `Items scored ${rangeDays}d`,
       value: scored,
       prevValue: scoredPrev,
       format: 'count',
+      windowDays: rangeDays,
+      comparisonLabel,
     },
     {
       id: 'flagged30d',
-      label: 'Items flagged 30d',
+      label: `Items flagged ${rangeDays}d`,
       value: flagged,
       prevValue: flaggedPrev,
       format: 'count',
+      windowDays: rangeDays,
+      comparisonLabel,
     },
     {
       id: 'confirmedAi',
@@ -1094,6 +1110,8 @@ async function loadHeadlineCards(subredditName: string, now: number): Promise<He
       value: confirmed,
       prevValue: confirmedPrev,
       format: 'count',
+      windowDays: rangeDays,
+      comparisonLabel,
     },
     {
       id: 'budgetToday',
@@ -1108,9 +1126,9 @@ async function loadHeadlineCards(subredditName: string, now: number): Promise<He
 async function loadChart(
   subredditName: string,
   now: number,
-  rangeDays: 7 | 30 | 90,
+  rangeDays: DashboardRangeDays,
 ): Promise<DailyFlagCountView[]> {
-  const start = startOfUtcDay(now - (rangeDays - 1) * 24 * 60 * 60 * 1000);
+  const start = startOfUtcDay(now - (rangeDays - 1) * DAY_MS);
   const flaggedRows = await redis.zRange(keys.flagged(subredditName), start, now, {
     by: 'score',
   });
@@ -1146,26 +1164,54 @@ async function loadChart(
   return [...buckets.values()];
 }
 
-async function loadTopOffenders(subredditName: string): Promise<OffenderView[]> {
-  const [rows, rawMeta] = await Promise.all([
-    redis.zRange(keys.offenders(subredditName), 0, 9, {
-      by: 'rank',
-      reverse: true,
-    }),
-    redis.hGetAll(keys.offenderMeta(subredditName)),
-  ]);
-
-  return rows.map((row) => {
-    const meta = parseOffenderMeta(rawMeta[row.member], row.member);
-    return {
-      authorId: row.member,
-      username: meta.authorName,
-      count: row.score,
-      lastFlagAt: meta.lastFlagAt,
-      lastContentId: meta.lastContentId,
-      profileUrl: `https://www.reddit.com/user/${encodeURIComponent(meta.authorName)}/`,
-    };
+async function loadTopOffenders(
+  subredditName: string,
+  now: number,
+  rangeDays: DashboardRangeDays,
+): Promise<OffenderView[]> {
+  const rows = await redis.zRange(keys.flagged(subredditName), now - daysToMs(rangeDays), now, {
+    by: 'score',
   });
+  const grouped = new Map<
+    string,
+    {
+      authorId: string;
+      username: string;
+      count: number;
+      lastFlagAt: number;
+      lastContentId: `t1_${string}` | `t3_${string}`;
+    }
+  >();
+
+  for (const row of rows) {
+    const verdict = await getVerdict(redis, row.member);
+    if (!verdict) {
+      continue;
+    }
+
+    const authorId = verdict.authorId || verdict.authorName || 'unknown';
+    const current = grouped.get(authorId);
+    const lastFlagAt = Math.max(current?.lastFlagAt ?? 0, row.score);
+    grouped.set(authorId, {
+      authorId,
+      username: verdict.authorName ?? current?.username ?? authorId,
+      count: (current?.count ?? 0) + 1,
+      lastFlagAt,
+      lastContentId:
+        row.score >= (current?.lastFlagAt ?? 0) && isThingId(row.member)
+          ? row.member
+          : (current?.lastContentId ?? 't3_unknown'),
+    });
+  }
+
+  return [...grouped.values()]
+    .sort((a, b) => b.count - a.count || b.lastFlagAt - a.lastFlagAt)
+    .slice(0, 10)
+    .map((offender) => ({
+      ...offender,
+      windowDays: rangeDays,
+      profileUrl: `https://www.reddit.com/user/${encodeURIComponent(offender.username)}/`,
+    }));
 }
 
 async function loadRecentDetections(
@@ -1411,33 +1457,6 @@ function parseFeedbackEntry(input: string): { contentId: string; feedback: strin
   }
 
   return null;
-}
-
-function parseOffenderMeta(
-  input: string | undefined,
-  fallbackAuthorId: string,
-): { authorName: string; lastFlagAt: number; lastContentId: `t1_${string}` | `t3_${string}` } {
-  if (input) {
-    try {
-      const parsed = JSON.parse(input) as {
-        authorName?: unknown;
-        lastFlagAt?: unknown;
-        lastContentId?: unknown;
-      };
-      return {
-        authorName:
-          typeof parsed.authorName === 'string' && parsed.authorName.trim().length > 0
-            ? parsed.authorName
-            : fallbackAuthorId,
-        lastFlagAt: typeof parsed.lastFlagAt === 'number' ? parsed.lastFlagAt : 0,
-        lastContentId: isThingId(parsed.lastContentId) ? parsed.lastContentId : 't3_unknown',
-      };
-    } catch {
-      // Fall through.
-    }
-  }
-
-  return { authorName: fallbackAuthorId, lastFlagAt: 0, lastContentId: 't3_unknown' };
 }
 
 function excerptFromVerdict(

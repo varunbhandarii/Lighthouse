@@ -81,6 +81,7 @@ export type VerdictResponse =
     };
 
 export type ModeratorFeedback = 'YES' | 'NO' | 'UNSURE';
+export type DashboardRangeDays = 7 | 30 | 90;
 
 export type PanelActionResponse =
   | {
@@ -98,7 +99,7 @@ export type DashboardResponse =
       status: 'ok';
       subredditName: string;
       activeThreshold: number;
-      rangeDays: 7 | 30 | 90;
+      rangeDays: DashboardRangeDays;
       recommendation: DashboardRecommendationView | null;
       removalReasonPrompt: RemovalReasonPromptView | null;
       removalReasonManageUrl: string;
@@ -159,6 +160,8 @@ export type HeadlineCardView = {
   value: number;
   prevValue: number;
   format: 'count' | 'currency';
+  windowDays?: DashboardRangeDays;
+  comparisonLabel?: string;
 };
 
 export type DailyFlagCountView = {
@@ -171,6 +174,7 @@ export type OffenderView = {
   authorId: string;
   username: string;
   count: number;
+  windowDays: DashboardRangeDays;
   lastFlagAt: number;
   lastContentId: string;
   profileUrl: string;

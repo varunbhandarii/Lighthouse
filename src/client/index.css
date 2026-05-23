@@ -549,6 +549,10 @@ select:disabled {
   position: relative;
 }
 
+.chart-plot {
+  position: relative;
+}
+
 .chart-bars {
   align-items: end;
   display: grid;
@@ -556,11 +560,12 @@ select:disabled {
   grid-template-columns: repeat(var(--chart-count, 30), minmax(0, 1fr));
   height: 210px;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
 }
 
 .flags-chart .chart-bars {
-  grid-template-columns: repeat(30, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--chart-count, 30), minmax(0, 1fr));
 }
 
 .chart-column {
@@ -599,9 +604,10 @@ select:disabled {
 .chart-threshold span {
   background: var(--surface);
   color: var(--muted);
+  display: inline-block;
   padding-right: 8px;
   position: relative;
-  top: -12px;
+  top: 6px;
 }
 
 .chart-axis {
@@ -609,16 +615,26 @@ select:disabled {
   display: grid;
   font-size: 12px;
   gap: 6px;
-  grid-template-columns: repeat(30, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--chart-count, 30), minmax(0, 1fr));
+  line-height: 1.2;
   margin-top: 10px;
-  min-height: 16px;
+  min-height: 20px;
 }
 
 .chart-axis span {
-  overflow: hidden;
+  min-width: 0;
+  overflow: visible;
   text-align: center;
   text-overflow: clip;
   white-space: nowrap;
+}
+
+.chart-axis .align-start {
+  text-align: left;
+}
+
+.chart-axis .align-end {
+  text-align: right;
 }
 
 .legend {
@@ -2037,6 +2053,10 @@ select:disabled {
     height: 170px;
   }
 
+  .chart-axis {
+    gap: 4px;
+  }
+
   .chart-axis span:not(.is-major) {
     visibility: hidden;
   }
@@ -2285,6 +2305,11 @@ select:disabled {
   .chart-bars {
     gap: 2px;
     height: 142px;
+  }
+
+  .chart-axis {
+    font-size: 11px;
+    gap: 2px;
   }
 
   .legend {

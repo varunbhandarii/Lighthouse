@@ -2,8 +2,8 @@
 
 The committed benchmark lives in:
 
-- `human.jsonl`: 100 records labelled `human`
-- `ai.jsonl`: 100 records labelled `ai`
+- `human.jsonl`: 100 records labeled `human`
+- `ai.jsonl`: 100 records labeled `ai`
 - `split.json`: deterministic train/test split
 - `REVIEW.md`: manual review notes and length-balance summary
 
@@ -43,6 +43,8 @@ Each line in `human.jsonl` and `ai.jsonl` is one JSON object.
 }
 ```
 
+## Validation
+
 Run validation:
 
 ```powershell
@@ -66,7 +68,7 @@ $env:REDDIT_USER_AGENT = "LighthouseBenchmark/0.1 by u/your_username"
 npm.cmd run benchmark:fetch-human
 ```
 
-The default output is `human.candidates.jsonl`, which is ignored by Git. Review it before writing the final fixture:
+The default output is `human.candidates.jsonl`, which is ignored by Git. Review the candidates before writing the final fixture:
 
 ```powershell
 npm.cmd run benchmark:select-human
