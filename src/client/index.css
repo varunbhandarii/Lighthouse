@@ -179,12 +179,31 @@ select:disabled {
   flex: 0 0 auto;
 }
 
-.lh-mark rect {
+.lh-mark-bg {
   fill: var(--surface-2);
   stroke: var(--line);
 }
 
-.lh-mark path:not(:first-of-type) {
+.lh-mark-beam {
+  mix-blend-mode: screen;
+}
+
+.lh-mark-roof,
+.lh-mark-lantern {
+  fill: var(--surface);
+  stroke: var(--beam);
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.lh-mark-cutout {
+  fill: none;
+  opacity: 0.52;
+  stroke: var(--beam-ink);
+  stroke-width: 1.8;
+}
+
+.lh-mark-base {
   fill: none;
   stroke: var(--beam);
   stroke-linecap: round;
@@ -889,29 +908,16 @@ select:disabled {
   flex: 0 0 auto;
   font-size: 14px;
   font-weight: 900;
-  gap: 8px;
+  gap: 9px;
   line-height: 1;
   max-width: 100%;
-  padding: 8px 13px 8px 9px;
+  padding: 9px 15px;
   white-space: nowrap;
 }
 
 .verdict-chip.is-compact {
   font-size: 13px;
-  padding: 7px 10px 7px 8px;
-}
-
-.chip-icon {
-  align-items: center;
-  border: 2px solid currentColor;
-  border-radius: 999px;
-  display: inline-flex;
-  font-size: 11px;
-  font-weight: 900;
-  height: 22px;
-  justify-content: center;
-  line-height: 1;
-  width: 22px;
+  padding: 8px 11px;
 }
 
 .verdict-low {

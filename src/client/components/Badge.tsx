@@ -36,9 +36,6 @@ export function Badge({
       title={version ? `Lighthouse ${version}` : `Lighthouse ${label}`}
       style={style}
     >
-      <span aria-hidden="true" style={iconStyleForBand(band)}>
-        L
-      </span>
       <span className="truncate">{label}</span>
       <span>{percent}</span>
     </span>
@@ -74,27 +71,9 @@ function badgeStyleForBand(band: Exclude<BadgeBand, 'hidden'>): CSSProperties {
     color: foreground,
     display: 'inline-flex',
     gap: spacing.xs,
-    maxWidth: 110,
+    maxWidth: 104,
     minHeight: 24,
     padding: `${spacing.xs}px ${spacing.sm}px`,
     whiteSpace: 'nowrap',
-  };
-}
-
-function iconStyleForBand(band: Exclude<BadgeBand, 'hidden'>): CSSProperties {
-  const solid = band === 'red' || band === 'orange';
-
-  return {
-    alignItems: 'center',
-    border: solid ? `1px solid ${colors.badgeOnSolid}` : `1px solid ${colors.muted}`,
-    borderRadius: radii.pill,
-    display: 'inline-flex',
-    flex: '0 0 auto',
-    fontSize: 9,
-    fontWeight: 800,
-    height: 14,
-    justifyContent: 'center',
-    lineHeight: '14px',
-    width: 14,
   };
 }

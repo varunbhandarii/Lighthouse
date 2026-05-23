@@ -14,15 +14,22 @@ export function LhMark({ size = 30 }: { size?: number }) {
       width={size}
     >
       <defs>
-        <linearGradient id={`${id}-beam`} x1="7" x2="35" y1="32" y2="9">
-          <stop offset="0" stopColor="var(--beam)" />
-          <stop offset="1" stopColor="var(--sev-mid)" />
+        <linearGradient id={`${id}-beam`} x1="14" x2="37" y1="16" y2="8">
+          <stop offset="0" stopColor="var(--beam)" stopOpacity="0.72" />
+          <stop offset="1" stopColor="var(--beam)" stopOpacity="0.08" />
+        </linearGradient>
+        <linearGradient id={`${id}-tower`} x1="14" x2="27" y1="9" y2="34">
+          <stop offset="0" stopColor="rgb(255 183 75)" />
+          <stop offset="1" stopColor="var(--beam)" />
         </linearGradient>
       </defs>
-      <rect height="42" rx="12" width="42" />
-      <path d="M13 32V10h7v22h-7Zm12 0V10h5v22h-5Z" fill={`url(#${id}-beam)`} />
-      <path d="M8 33h26" />
-      <path d="M30 11l5-3" />
+      <rect className="lh-mark-bg" height="42" rx="12" width="42" />
+      <path className="lh-mark-beam" d="M23 13 37 7v13l-14-4z" fill={`url(#${id}-beam)`} />
+      <path className="lh-mark-tower" d="M12 34h18l-3.1-19.5h-11.8z" fill={`url(#${id}-tower)`} />
+      <path className="lh-mark-roof" d="M14 14.5h14l-2.7-4.2h-8.6z" />
+      <path className="lh-mark-lantern" d="M17.2 8.5h7.6v5.8h-7.6z" />
+      <path className="lh-mark-cutout" d="M17.3 33.7 20.7 16h2.7l3.3 17.7" />
+      <path className="lh-mark-base" d="M9 34.5h24" />
     </svg>
   );
 }
@@ -40,9 +47,6 @@ export function VerdictChip({
   const band = bandFor(value);
   return (
     <span className={`verdict-chip verdict-${band}${compact ? ' is-compact' : ''}`}>
-      <span className="chip-icon" aria-hidden="true">
-        L
-      </span>
       <span>{label ?? labelForScore(value)}</span>
       <strong>{percent}%</strong>
     </span>
